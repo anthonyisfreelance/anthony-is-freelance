@@ -262,14 +262,15 @@ export function runStrip(brand, runs = []) {
   </section>`;
 }
 
-export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = '', runs = [] }) {
+export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = '', runs = [], aside = '', footer = '' }) {
   const body = `
   ${masthead('Insights', brand.name)}
   ${theme === 'site' ? '' : `<h1>${eyebrow(TABS.find(([k]) => k === active)?.[1] || 'Brand')}${esc(brand.name)}</h1>`}
-  ${tabsNav(brand, active, href)}
+  ${aside ? `<div class="tabs-row">${tabsNav(brand, active, href)}<div class="aside">${aside}</div></div>` : tabsNav(brand, active, href)}
   ${runStrip(brand, runs)}
   ${content}
-  ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}`;
+  ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
+  ${footer}`;
   const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Brands')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }

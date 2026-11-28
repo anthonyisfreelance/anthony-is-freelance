@@ -15,7 +15,7 @@ import { visibilityContent, answerBody } from './dashboard.js';
 import { brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } from './pages.js';
 import { runAudit, periodFrom, trafficOf } from './audit.js';
 import { ga4Tab } from './ga4view.js';
-import { overviewTab } from './overview.js';
+import { overviewTab, overviewOf, overviewAside, overviewFooter } from './overview.js';
 import { behaviourTab, readDay, fakeExport } from './clarity.js';
 import { FAKE_SVG } from './cover.js';
 import { competitorsTab } from './competitors.js';
@@ -180,7 +180,7 @@ async function sampleReports() {
   const first = runs[0];
   const last = runs[runs.length - 1];
   const brand = SAMPLE_BRAND;
-  const screen = { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z' };
+  const screen = { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#e8c9b8', taken_at: '2026-11-02T06:05:00Z' };
   const audit = await sampleAudit();
   const traffic = trafficOf(audit);
   const after = { ...freezeRun(last.run, last.rows, brand), screen, traffic };
@@ -271,7 +271,10 @@ export async function samples(request, env, url, parts, ctx) {
       phone: { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z' },
     };
     const days = Array.from({ length: 21 }, (_, i) => ({ day: new Date(Date.UTC(2026, 9, 13 + i)).toISOString().slice(0, 10), data: readDay(fakeExport({}), fakeExport({ dimension1: 'URL' })) }));
-    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', content: overviewTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit: await sampleAudit(), today: '2026-11-03', hrefs, media, days }) })));
+    const audit = await sampleAudit();
+    const o = overviewOf({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03' });
+    const footer = overviewFooter(o, hrefs, { next: '2026-11-10', days });
+    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03', hrefs, media, days }) })));
   }
   if (slug === 'ai-ga4') {
     const a = await sampleAudit();
