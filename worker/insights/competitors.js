@@ -12,7 +12,7 @@
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
 import { leaderboard, safeLink, groupKeys } from './dashboard.js';
-import { nameKey, namePattern, domainOf, isOwnDomain } from './text.js';
+import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
 
@@ -96,12 +96,22 @@ export function competitorsOf(rows, brand, prevRows = null) {
   const rivalSites = new Set(rivals.map((r) => r.site).filter(Boolean));
   const ownSite = (d) => isOwnDomain(d, brand.match_domains);
   const theirSite = (d) => [...rivalSites].some((s) => d === s || d.endsWith(`.${s}`));
+  const out = leftOut(brand);
+  // A business's own site, cited in an answer that names it: haydonpower.co.uk for "Haydon Power".
+  const squash = (x) => nameKey(x).replace(/[^a-z0-9]/g, '');
+  const namesSite = (d, names) => {
+    const stem = d.replace(/^www\./, '').split('.')[0].replace(/[^a-z0-9]/g, '');
+    return stem.length >= 4 && names.some((n) => {
+      const k = squash(n);
+      return k.length >= 4 && (k === stem || k.startsWith(stem) || stem.startsWith(k));
+    });
+  };
   const pages = new Map();
   for (const r of open) {
     const others = r.recommended.filter((x) => !x.is_brand).map((x) => x.name);
     for (const c of r.citations) {
       const d = domainOf(c.url);
-      if (!d || ownSite(d) || theirSite(d)) continue;
+      if (!d || ownSite(d) || theirSite(d) || out.site(d) || namesSite(d, others)) continue;
       const p = pages.get(c.url) || { url: c.url, title: c.title || '', domain: d, without: 0, with: 0, names: new Map() };
       if (r.brand_named) p.with++;
       else if (others.length) {

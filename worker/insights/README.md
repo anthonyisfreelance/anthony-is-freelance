@@ -125,7 +125,12 @@ a glance (four fixed numbers), the spotlight (the share of orders or enquiries t
 search or an AI answer, in words and as one big figure), the journey (seen, visited, bought or got in
 touch), visits week by week, the shop floor (the homepage on a phone and the Clarity numbers, only
 with a screenshot or Clarity), what to do next, Go deeper, and the footer (next update, contact, where
-the numbers come from, who it is for). Shops say orders, services say enquiries, from the GA4 goal. It
+the numbers come from, who it is for). Shops say orders, services say enquiries, from the GA4 goal. The shop floor shows the homepage
+like the site's innovation tiles (a bare screen in a blurred copy of itself) and, once a whole-page
+shot is saved (`shots.tall`, taken with each screenshot, cookie banners closed), scrolls it down and
+back up in CSS. The spotlight figure counts up once in view. **Leave out of the advice** in Settings
+(`brands.ignore_list`, one per line) keeps searches and sites out of the next steps, the headline
+and Where to get listed; a business's own site cited in an answer that names it is left out too. It
 reads only what is already saved (the latest finished run, the run before it, and the latest GA4
 audit), so it costs nothing to open (`overview.js`).
 

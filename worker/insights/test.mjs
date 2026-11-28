@@ -580,6 +580,19 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
   assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
   assert.equal(shareWords(31), 'About a third of');
+  // Leave out of the advice: a search and a site, and the biggest page-one drop by how often seen.
+  const { leftOut } = await import('./text.js');
+  const lo = leftOut({ ignore_list: 'bliss web design\nagency.example' });
+  assert.equal(lo.search('Bliss Web Design Cornwall'), true);
+  assert.equal(lo.search('shopify designer'), false);
+  assert.equal(lo.site('www.agency.example'), true);
+  const o3 = overviewOf({ brand: { ...brand, ignore_list: 'shopify website design' }, audit, today: '2026-11-28' });
+  assert.ok(!overviewActions(o3, { ga4: '/g/', check: '/g/#check' }).some((a) => /shopify website design/.test(a.title)));
+  const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
+  assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
+  // The journey's arrows sit beside the words, as their own block.
+  assert.match(html, /<span class="ov-capline"><i class="ov-ic chg/);
+  assert.match(html, /data-count="55"/);
   assert.equal(shareWords(5), 'A small share of');
   const { coverTitle } = await import('./overview.js');
   assert.equal(coverTitle(overviewOf({ brand, today: '2026-11-28' })), 'How people find you');

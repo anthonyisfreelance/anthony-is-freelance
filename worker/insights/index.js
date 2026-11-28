@@ -343,7 +343,7 @@ async function brandPages(env, url, brand, rest) {
     return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: answerBody(a, brand, { back }) }));
   }
   if (tab === 'screen' && rest.length === 1) {
-    const img = await screenImage(env, brand.id);
+    const img = await screenImage(env, brand.id, { tall: url.searchParams.get('tall') === '1' });
     if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
@@ -397,7 +397,7 @@ async function brandPages(env, url, brand, rest) {
     const media = {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
       coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
-      phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
+      phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
     const o = overviewOf({ brand, run: run || null, rows, prevRows, audit, today });
     media.headline = await headlineFor(env, o);
@@ -539,6 +539,7 @@ function brandFields(f, { isNew }) {
     ga4_goal: /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(clip(f.ga4_goal, 40)) ? clip(f.ga4_goal, 40) : '',
     cover_url: /^https:\/\/[^\s"'<>]+$/.test(clip(f.cover_url, 1000)) ? clip(f.cover_url, 1000) : '',
     clarity_project: /^[A-Za-z0-9]{1,40}$/.test(clip(f.clarity_project, 40)) ? clip(f.clarity_project, 40) : '',
+    ignore_list: String(f.ignore_list || '').split(/\r?\n/).map((l) => l.trim().toLowerCase()).map((t) => (/\s/.test(t) ? t : t.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''))).filter(Boolean).slice(0, 100).join('\n').slice(0, 4000),
     uk_only: f.uk_only ? 1 : 0,
     asks_per_week: Math.min(10, Math.max(1, Math.round(Number(f.asks_per_week) || 3))),
     run_weekday: Math.min(6, Math.max(0, Math.round(Number(f.run_weekday ?? 1)))),
@@ -558,9 +559,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, clarity_project, cover_url, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, clarity_project, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
   }
@@ -636,8 +637,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, cover_url = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.uk_only, v.asks_per_week, v.run_weekday, v.active, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {

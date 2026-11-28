@@ -8,6 +8,7 @@
 import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
+import { leftOut } from './text.js';
 import { rangeCaps, changeWords, num, money, arrow } from './ga4view.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame } from './dashboard.js';
@@ -46,7 +47,10 @@ export function overviewOf({ brand, run = null, rows = [], prevRows = null, audi
   const ai = c && c.n ? c : null;
   const x = audit?.data && audit.data.totals ? audit.data : null;
   const s = x?.search && !x.search.error ? x.search : null;
-  const p = s?.positions && s.positions.total?.now ? s.positions : null;
+  const out = leftOut(brand);
+  const p0 = s?.positions && s.positions.total?.now ? s.positions : null;
+  const keep = (list) => (list || []).filter((r) => !out.search(r.query));
+  const p = p0 ? { ...p0, top: keep(p0.top), up: keep(p0.up), down: keep(p0.down), nearly: keep(p0.nearly) } : null;
   const pageOne = (k) => (p ? p.bands.filter((b) => b.key === 'top3' || b.key === 'page1').reduce((n, b) => n + (b[k] ?? 0), 0) : null);
   const google = x ? (x.sources || []).find((e) => e.name === GOOGLE) || null : null;
   return {
@@ -109,7 +113,8 @@ export function overviewActions(o, h) {
   if (!o.run) out.push({ title: 'Run AI visibility', why: 'There is no finished run yet, so there is nothing on AI answers or competitors.', todo: 'Add the prompts in Settings, then press Run now on the AI visibility tab.', where: [h.ai, 'AI visibility'] });
   if (!o.audit) out.push({ title: 'Run a GA4 audit', why: 'There is no audit yet, so there is nothing on Google positions, visits or enquiries.', todo: `Give the platform read access to GA4 and Search Console (the steps are on the GA4 tab), then run an audit.`, where: [h.ga4, 'The GA4 tab'] });
   else if (o.stale) out.push({ title: 'Run a fresh GA4 audit', why: `The latest audit is ${plural(o.auditAge, 'day')} old.`, todo: 'Run a new one for the last 28 or 90 days, so the Google and visits numbers line up with the AI run.', where: [h.ga4, 'The GA4 tab'] });
-  const drop = o.positions?.down?.find((r) => r.before < 10.5) || null;
+  // The page-one drop that matters most: the most seen, where the audit saved how often it was seen.
+  const drop = (o.positions?.down || []).filter((r) => r.before < 10.5 && (r.impressions == null || r.impressions >= 30)).sort((a, b) => (b.impressions || 0) - (a.impressions || 0))[0] || null;
   if (drop) {
     const gone = drop.now >= 10.5;
     out.push({
@@ -204,7 +209,7 @@ function stat({ value, label, chg, caption, href, linkText }) {
   return `<div class="ov-stat">
     <dd class="ov-num${value === '–' ? ' none' : ''}">${value}</dd>
     <dt>${esc(label)}</dt>
-    <dd class="ov-cap">${chg ? `<span class="chg ${chg.cls}">${arrow(chg)}${esc(chg.text)}.</span> ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</dd>
+    <dd class="ov-cap">${chg && arrow(chg) ? `<span class="ov-ic chg ${chg.cls}">${arrow(chg)}</span>` : ''}<span>${chg ? `<span class="chg ${chg.cls}">${esc(chg.text)}.</span> ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
   </div>`;
 }
 
@@ -261,7 +266,7 @@ function spotlightBlock(o) {
   const pb = tb ? Math.round((found(o, 'before') / tb) * 100) : null;
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant">${p}%</p>
+    <p class="ov-giant" data-count="${p}">${p}%</p>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
       <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
@@ -309,7 +314,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b><span>${chg ? `<i class="chg ${chg.cls}">${esc(chg.text)}.</i> ` : ''}${esc(small)}</span></td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(chg, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -327,7 +332,25 @@ function journeyBlock(o) {
   </section>`;
 }
 
+// A caption under a big number: the up or down arrow as its own block beside the words, so a
+// second line wraps under the words and not under the arrow.
+function capLine(chg, small) {
+  const icon = chg && arrow(chg) ? `<i class="ov-ic chg ${chg.cls}">${arrow(chg)}</i>` : '';
+  return `<span class="ov-capline">${icon}<span>${chg ? `<i class="chg ${chg.cls}">${esc(chg.text)}.</i> ` : ''}${esc(small)}</span></span>`;
+}
+
 const tint = (t) => (/^#[0-9a-f]{6}$/i.test(String(t || '')) ? t : '#d8d8d8');
+
+// The homepage as on the site's innovation tiles: a bare screen standing at the bottom of a
+// square, in a blurred copy of itself. With the whole page saved, the screen scrolls slowly down
+// and back up, like the case study recordings; it holds still for reduced motion.
+function phoneTile(o, phone) {
+  const alt = `${o.brand.name}'s homepage on a phone${phone.taken_at ? `, ${fmtDate(phone.taken_at)}` : ''}`;
+  return `<figure class="ov-phone">
+    <div class="ov-phone-blur" aria-hidden="true"><img src="${esc(phone.src)}" alt=""></div>
+    <div class="ov-screen${phone.tall ? ' tall' : ''}"><img src="${esc(phone.tall || phone.src)}" alt="${esc(alt)}"></div>
+  </figure>`;
+}
 
 function floorBlock(o, h, media, days) {
   const b = days?.length ? behaviourOf(days) : null;
@@ -349,9 +372,8 @@ function floorBlock(o, h, media, days) {
         ${w ? `<div><dd class="ov-num small">${esc(path(w.url))}</dd><dt>${esc(pageLine(w))}</dt></div>` : `<div><dd class="ov-num">${pct(b.totals.quickback)}</dd><dt>Visits that went straight back</dt></div>`}
       </dl>`
     : '';
-  const t = tint(media.phone?.tint);
   return `<section class="ov-floor">
-    ${media.phone ? `<figure class="ov-phone" style="background:linear-gradient(135deg, color-mix(in srgb, ${t} 45%, #fff), color-mix(in srgb, ${t} 15%, #fff))">${phoneFrame(media.phone)}</figure>` : ''}
+    ${media.phone ? phoneTile(o, media.phone) : ''}
     <div class="ov-copy">
       ${heading('Behaviour', 'On the shop floor', 2, has ? behaviourHeadline(b) : 'Connect Microsoft Clarity to see where people get stuck: rage clicks, dead clicks and quick backs, page by page.')}
       ${two}
@@ -375,7 +397,7 @@ function detailBlock(o, h) {
     [h.ga4, `Visits and ${sales(o)}`, o.x ? 'By source, week by week, and Google positions' : 'Connect GA4 and Search Console'],
     [h.behaviour, 'Behaviour', 'The pages where people get stuck'],
   ];
-  return `<section class="ov-sec">${heading('The detail', 'Go deeper', 2, 'Every number above has a page behind it.')}<nav class="ov-index" aria-label="The detail">${items.map(([href, t, d]) => `<a href="${esc(href)}"><b>${esc(t)}</b><span>${esc(d)}<em>Open${ARROW}</em></span></a>`).join('')}</nav></section>`;
+  return `<section class="ov-sec">${heading('The detail', 'Go deeper', 2, 'Every number above has a page behind it.')}<nav class="ov-index" aria-label="The detail">${items.map(([href, t, d]) => `<a href="${esc(href)}"><b>${esc(t)}</b><span>${esc(d)}</span><em>Open${ARROW}</em></a>`).join('')}</nav></section>`;
 }
 
 // The back page: when the next update is, how to reach Anthony, where the numbers come from, and
@@ -504,7 +526,6 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-cap { order: 3; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.35 var(--display); letter-spacing: 0.02em; color: var(--muted); }
 .ov-cap a { color: var(--ink); }
 .ov-cap .chg, .ov-table .chg { font-style: normal; color: var(--ink); }
-.ov-cap .chg svg { width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
 .ov-spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: end; }
 .ov-giant { margin: 0; font: 500 clamp(120px, 19vw, 280px)/0.85 var(--display); letter-spacing: -0.03em; color: var(--blue); }
 .ov-spot .ov-body { color: var(--muted); }
@@ -525,7 +546,14 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-table td { padding: 32px 24px 32px 0; vertical-align: top; border-top: 1px solid var(--line); }
 .ov-table td b { display: block; font: 500 80px/1 var(--display); letter-spacing: -0.01em; }
 .ov-table td b.blue { color: var(--blue); }
-.ov-table td span { display: block; margin-top: 12px; font: 400 14px/1.45 var(--serif); color: var(--muted); }
+.ov-table td .ov-capline { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font: 400 14px/1.45 var(--serif); color: var(--muted); }
+.ov-table td .ov-capline i { font-style: normal; }
+.ov-ic { flex: none; display: inline-flex; padding-top: 2px; }
+.ov-ic svg { width: 14px; height: 14px; }
+.ov-cap { display: flex; gap: 8px; align-items: flex-start; }
+.ov-cap .ov-ic { padding-top: 1px; }
+.ov-cap .ov-ic svg { width: 12px; height: 12px; }
+.chg.good { color: var(--blue); }
 .ov-chart { margin-top: 40px; }
 .ov-key { display: flex; justify-content: flex-end; gap: 24px; margin: 0; font: 500 14px/1.3 var(--display); }
 .ov-key .now { color: var(--blue); }
@@ -540,15 +568,23 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-floor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: center; }
 .ov-floor > .ov-copy { padding: 80px 24px 80px 0; }
 .ov-floor > .ov-copy:only-child { grid-column: 1 / -1; padding-left: 24px; }
-.ov-phone { display: flex; justify-content: center; margin: 0; padding: 64px 24px 0; overflow: hidden; align-self: stretch; }
-.ov-phone .iphone { width: 300px; margin-bottom: -40px; }
+.ov-phone { position: relative; margin: 0; aspect-ratio: 1 / 1; overflow: hidden; background: #ffffff; }
+.ov-phone-blur { position: absolute; inset: 0; transform: scale(1.25); filter: blur(60px); }
+.ov-phone-blur img { width: 100%; height: 100%; object-fit: cover; }
+.ov-phone::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, 0.2); pointer-events: none; }
+.ov-screen { position: absolute; bottom: 0; left: 24.5%; right: 24.5%; z-index: 1; aspect-ratio: 216 / 376; overflow: hidden; container-type: size; background: #ffffff; }
+.ov-screen img { display: block; width: 100%; height: auto; }
+.ov-screen:not(.tall) img { height: 100%; object-fit: cover; object-position: top; }
+.ov-screen.tall img { animation: ov-scroll 26s ease-in-out infinite; }
+@keyframes ov-scroll { 0%, 8% { transform: translateY(0); } 46%, 54% { transform: translateY(calc(-100% + 100cqh)); } 92%, 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .ov-screen.tall img { animation: none; } }
 .ov-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin: 16px 0 0; }
 .ov-two > div { display: flex; flex-direction: column; gap: 16px; }
 .ov-two dt { order: 2; padding-top: 12px; border-top: 1px solid var(--line); font: 500 18px/1.4 var(--display); }
-.ov-index { display: flex; flex-direction: column; margin-top: 40px; border-bottom: 1px solid var(--line); }
-.ov-index a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.ov-index { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; column-gap: 40px; margin-top: 40px; border-bottom: 1px solid var(--line); }
+.ov-index a { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; padding: 24px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .ov-index b { font: 500 26px/1.1 var(--display); text-transform: uppercase; }
-.ov-index span { display: inline-flex; align-items: center; gap: 16px; font: 400 16px/1.5 var(--serif); color: var(--muted); }
+.ov-index span { font: 400 16px/1.5 var(--serif); color: var(--muted); }
 .ov-index em { display: inline-flex; align-items: center; gap: 4px; font: 500 14px/1 var(--display); font-style: normal; text-transform: uppercase; color: var(--ink); }
 .ov-foot { padding: 80px 24px 0; }
 .ov-foot-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; padding-bottom: 80px; }
@@ -576,6 +612,9 @@ a.ov-badge:hover { border-color: var(--ink); }
   .ov-stand { font-size: 22px; }
   .ov-small.right { text-align: left; }
   .tabs-row { flex-wrap: wrap; }
+  .ov-index { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-index span { grid-column: 1; grid-row: 2; margin-top: 8px; }
+  .ov-index em { grid-column: 2; grid-row: 1 / 3; }
   .tabs-row > .aside { order: -1; width: 100%; padding: 0 0 12px; }
 }
 @media (max-width: 560px) {
@@ -589,7 +628,7 @@ body.site .sheet > :not(.mast):not(.doc-tabs):not(.tabs-row):not(.ov-hero):not(.
 body.site .sheet > .run-strip { margin: 32px 24px 0; }
 body.site .sheet > .engine-switch { margin-top: 40px; }
 body.site .sheet > .run-bar { margin-top: 40px; }
-body.site .run-bar { padding: 16px 0; background: transparent; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+body.site .run-bar { padding: 0; background: transparent; border: 0; }
 body.site .run-bar .grow { font-size: 16px; }
 body.site .run-bar .grow > span { margin-top: 4px; font: 400 14px/1.4 var(--serif); }
 body.site .summary { margin: 40px 0 0; padding: 80px 24px; --ink: #ffffff; --muted: #c9c9c9; --line: #393939; --on-desk: #ffffff; --box: #1c1c1c; background: #111111; color: #ffffff; }
@@ -618,6 +657,7 @@ body.site .sec:not(.full) h2 { margin-bottom: 0; }
 body.site .sec > h3, body.site .sub-h { margin: 48px 0 24px; font: 500 26px/1.15 var(--display); text-transform: uppercase; }
 body.site .sec-note, body.site .note { font: 400 16px/1.5 var(--serif); letter-spacing: 0; color: var(--muted); }
 body.site .sec.full > h2 + .sec-note { margin: -16px 0 32px; }
+body.site .ov-table tbody th { font: 500 26px/1.1 var(--display); }
 body.site th { padding-bottom: 16px; font: 500 14px/1.3 var(--display); text-transform: uppercase; color: var(--ink); }
 body.site td { padding: 16px 24px 16px 0; font: 500 16px/1.35 var(--display); }
 body.site td .url, body.site .url { font: 400 13px/1.4 var(--serif); }

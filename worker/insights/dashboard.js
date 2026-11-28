@@ -9,7 +9,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { parse } from './db.js';
-import { nameKey, namePattern, domainOf, isOwnDomain } from './text.js';
+import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
 import { engineName } from './engine.js';
 
@@ -290,7 +290,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     for (const r of rows) {
       if (r.brand_named) continue;
       for (const c of r.citations || []) {
-        if (isOwnDomain(domainOf(c.url), brand.match_domains) || skip.has(c.url)) continue;
+        if (isOwnDomain(domainOf(c.url), brand.match_domains) || skip.has(c.url) || leftOut(brand).site(domainOf(c.url))) continue;
         map.set(c.url, (map.get(c.url) || 0) + 1);
       }
     }

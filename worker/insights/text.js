@@ -60,3 +60,15 @@ export function list(text, max = 20) {
     .filter(Boolean)
     .slice(0, max);
 }
+
+// Searches and sites a brand has asked to leave out of the advice (Settings, one per line). A line
+// with a dot and no spaces is a site; anything else is a search, matched anywhere in the words.
+export function leftOut(brand) {
+  const lines = String(brand?.ignore_list || '').split('\n').map((l) => l.trim().toLowerCase()).filter(Boolean);
+  const sites = lines.filter((l) => !/\s/.test(l) && l.includes('.'));
+  const words = lines.filter((l) => !sites.includes(l));
+  return {
+    search: (q) => words.some((w) => String(q || '').toLowerCase().includes(w)),
+    site: (d) => sites.some((x) => d === x || String(d || '').endsWith(`.${x}`)),
+  };
+}

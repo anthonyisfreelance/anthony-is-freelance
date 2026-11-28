@@ -220,6 +220,9 @@ export const STEPS = [
       PRIMARY KEY (brand_id, ikey)
     )`,
   ],
+  // 10: the whole homepage, top to bottom, for the Overview's scrolling phone (screen.js); and
+  // per brand, searches and sites to leave out of the advice (one per line, set in Settings).
+  [`ALTER TABLE shots ADD COLUMN tall BLOB`, `ALTER TABLE shots ADD COLUMN tall_type TEXT`, `ALTER TABLE brands ADD COLUMN ignore_list TEXT NOT NULL DEFAULT ''`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
