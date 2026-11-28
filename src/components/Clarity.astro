@@ -1,0 +1,32 @@
+---
+// Microsoft Clarity (heatmaps and session recordings), behind the cookie banner like GA4.
+// Nothing loads until the visitor presses Accept, so Lighthouse and visitors who reject never fetch it.
+// Clarity enforces consent for UK and EEA visits, so the choice is passed with consentv2: analytics
+// granted on Accept, ad storage always denied. Reject later turns analytics off for the rest of the visit.
+// Live domain only, so test sites and workers.dev previews don't fill the project with noise.
+import { CLARITY_PROJECT } from '../data/site';
+---
+{CLARITY_PROJECT && (
+  <script is:inline define:vars={{ id: CLARITY_PROJECT }}>
+    (function () {
+      if (location.hostname !== 'anthonyis.uk' && location.hostname !== 'www.anthonyis.uk') return;
+      var loaded = false;
+      function load() {
+        if (loaded) return;
+        loaded = true;
+        window.clarity = window.clarity || function () { (window.clarity.q = window.clarity.q || []).push(arguments); };
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.clarity.ms/tag/' + id;
+        document.head.appendChild(s);
+        window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' });
+      }
+      function update(state) {
+        if (state === 'granted') load();
+        else if (loaded && state === 'denied') window.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
+      }
+      update(window.aifConsent);
+      window.addEventListener('consentchange', function (e) { update(e.detail && e.detail.analytics); });
+    })();
+  </script>
+)}
