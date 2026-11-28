@@ -10,6 +10,7 @@ import { GA4_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
+import { engineName } from './engine.js';
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const TABS = [
@@ -55,6 +56,16 @@ const PAGE_CSS = `
 .form.compare .btn { min-width: 160px; }
 .run-bar > a.ghost { text-decoration: none; }
 .run-bar .meter { margin-top: 8px; height: 8px; background: var(--paper); }
+.run-strip { margin: 0 0 32px; padding: 16px 0; border-top: 1px solid currentColor; border-bottom: 1px solid rgba(127,127,127,.35); }
+.run-strip-h { margin: 0 0 12px; font: 500 14px/1.3 var(--display); text-transform: uppercase; }
+.run-line { display: grid; grid-template-columns: 180px 1fr 130px; gap: 6px 16px; align-items: center; padding: 6px 0; font: 500 14px/1.3 var(--display); }
+.run-line .run-meter { display: block; height: 6px; background: rgba(127,127,127,.25); overflow: hidden; }
+.run-line .run-meter > span { display: block; height: 100%; background: #0059ff; transition: width .6s ease; }
+.run-line .run-count { text-align: right; white-space: nowrap; }
+.run-line .run-left { grid-column: 2 / -1; font-size: 12px; opacity: .7; }
+.run-strip .note { margin: 10px 0 0; font-size: 12px; opacity: .7; }
+body.site .sheet > .run-strip { margin: 24px 24px 0; }
+@media (max-width: 600px) { .run-line { grid-template-columns: 1fr auto; } .run-line .run-meter, .run-line .run-left { grid-column: 1 / -1; } }
 .placeholder { padding: 24px; background: var(--box); }
 .placeholder p + p { margin-top: 1em; }
 @media (max-width: 900px) {
@@ -107,22 +118,33 @@ export const INSIGHTS_SCRIPT = `
       if (opening) { var f = t.querySelector('select, input'); if (f) f.focus(); }
     });
   });
-  var p = document.getElementById('progress');
-  if (p) {
-    var run = p.getAttribute('data-run'), text = p.querySelector('[data-text]'), meter = p.querySelector('.meter > span'), busy = false;
+  // Runs in progress: one strip at the top of every tab, a line per engine. Each step asks the
+  // server to work on the next run in turn and returns all of them; the page reloads when all finish.
+  var strip = document.getElementById('runs');
+  if (strip) {
+    var ids = [].map.call(strip.querySelectorAll('.run-line[data-run]'), function (e) { return e.getAttribute('data-run'); });
+    var turn = 0, busy = false, timer;
     function step() {
       if (busy || document.hidden) return;
       busy = true;
-      post({ action: 'run-step', token: run }).then(function (r) {
+      post({ action: 'runs-step', token: strip.getAttribute('data-brand'), ids: ids.join(','), turn: turn++ }).then(function (r) {
         busy = false;
-        if (!r.ok || !r.progress) return;
-        var g = r.progress;
-        text.textContent = g.label;
-        if (meter) meter.style.width = g.percent + '%';
-        if (g.status === 'complete') { clearInterval(timer); setTimeout(function () { location.reload(); }, 800); }
+        if (!r.ok || !r.runs) return;
+        var going = 0;
+        r.runs.forEach(function (g) {
+          if (g.status !== 'complete') going++;
+          document.querySelectorAll('[data-run="' + g.id + '"]').forEach(function (el) {
+            var m = el.querySelector('.run-meter > span, .meter > span'); if (m) m.style.width = g.percent + '%';
+            var pb = el.querySelector('[role=progressbar]'); if (pb) pb.setAttribute('aria-valuenow', g.percent);
+            var c = el.querySelector('[data-count]'); if (c) c.textContent = g.count;
+            var l = el.querySelector('[data-left]'); if (l) l.textContent = g.left;
+            var t = el.querySelector('[data-text]'); if (t) t.textContent = g.label;
+          });
+        });
+        if (!going) { clearInterval(timer); setTimeout(function () { location.reload(); }, 800); }
       });
     }
-    var timer = setInterval(step, 8000);
+    timer = setInterval(step, 8000);
     setTimeout(step, 1500);
   }
 })();
@@ -224,11 +246,28 @@ export function tabsNav(brand, active, href = (k) => `/admin/brands/${brand.slug
 
 // theme 'site': the anthonyis.uk look (dark, see SITE_CSS in overview.js), with the page's own
 // heading in place of the brand name; tabs move over to it one at a time.
-export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = '' }) {
+// While runs are going: a line per engine with a bar, the count and roughly how long is left.
+export function runStrip(brand, runs = []) {
+  if (!runs.length) return '';
+  const lines = runs.map((g) => `<div class="run-line" data-run="${g.id}">
+      <span class="run-name">${esc(engineName(g.engine))}</span>
+      <span class="run-meter" role="progressbar" aria-label="${esc(engineName(g.engine))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${g.percent}"><span style="width:${g.percent}%"></span></span>
+      <span class="run-count" data-count>${esc(g.count)}</span>
+      <span class="run-left" data-left>${esc(g.left)}</span>
+    </div>`).join('');
+  return `<section class="run-strip" id="runs" data-brand="${esc(brand.slug)}" aria-live="polite">
+    <p class="run-strip-h">Run in progress</p>
+    ${lines}
+    <p class="note">Keep this page open to speed it up. If you close it, the rest carries on every 5 minutes and the numbers update when it finishes.</p>
+  </section>`;
+}
+
+export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = '', runs = [] }) {
   const body = `
   ${masthead('Insights', brand.name)}
   ${theme === 'site' ? '' : `<h1>${eyebrow(TABS.find(([k]) => k === active)?.[1] || 'Brand')}${esc(brand.name)}</h1>`}
   ${tabsNav(brand, active, href)}
+  ${runStrip(brand, runs)}
   ${content}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}`;
   const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Brands')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);

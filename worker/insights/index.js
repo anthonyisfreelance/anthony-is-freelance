@@ -339,7 +339,7 @@ async function brandPages(env, url, brand, rest) {
       .first();
     if (!a) return message(base, 'Answer not found', 'There is no answer at this address.');
     const back = `/admin/brands/${brand.slug}/?run=${a.run_id}&prompt=${a.prompt_id}#answers`;
-    return html(brandShell({ base, brand, active: '', content: answerBody(a, brand, { back }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: answerBody(a, brand, { back }) }));
   }
   if (tab === 'screen' && rest.length === 1) {
     const img = await screenImage(env, brand.id);
@@ -348,23 +348,23 @@ async function brandPages(env, url, brand, rest) {
   }
   if (tab === 'reports' && rest.length === 1) {
     const [{ results: runs }, reports] = await Promise.all([db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all(), listReports(env, brand.id)]);
-    return html(brandShell({ base, brand, active: tab, content: reportsTab({ brand, reports, runs }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: reportsTab({ brand, reports, runs }) }));
   }
   if (tab === 'reports' && rest.length === 2) {
     const report = await getReport(env, 'id', Number(rest[1]) || 0);
     if (!report || report.brand_id !== brand.id) return message(base, 'Not found', 'There is no report here.');
-    return html(brandShell({ base, brand, active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
   }
   if (tab === 'ga4' && rest.length === 1) {
     const audits = await listAudits(env, brand.id);
     const pick = Number(url.searchParams.get('audit')) || audits[0]?.id || 0;
     const audit = pick ? await getAudit(env, brand.id, pick) : null;
-    return html(brandShell({ base, brand, active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
   }
   if (tab === 'behaviour' && rest.length === 1) {
     const today = ukClock().day;
     const [days, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
-    return html(brandShell({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
   }
   if (tab === 'page-shot' && rest.length === 1) {
     const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
@@ -378,7 +378,7 @@ async function brandPages(env, url, brand, rest) {
     const run = (pick && done.find((r) => r.id === pick)) || done[0] || null;
     const prev = run ? done[done.indexOf(run) + 1] || null : null;
     const [rows, prevRows, sites] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id)]) : [[], null, new Map()];
-    return html(brandShell({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
   }
   if (tab === 'overview' && rest.length === 1) {
     const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
@@ -398,7 +398,7 @@ async function brandPages(env, url, brand, rest) {
       coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
-    return html(brandShell({ base, brand, active: tab, theme: 'site', content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -410,9 +410,9 @@ async function brandPages(env, url, brand, rest) {
     if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
-  if (tab === 'schedule') return html(brandShell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
+  if (tab === 'schedule') return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab) return message(base, 'Not found', 'There is no page here.');
-  return html(brandShell({ base, brand, active: '', content: await visibilityTab(env, url, brand) }));
+  return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand) }));
 }
 
 function nextRunDay(brand) {
@@ -673,6 +673,19 @@ async function act(env, body, ctx, request, base) {
 
   if (String(body.action || '').startsWith('report-')) return reportAction(env, body, base);
 
+  // The run strip: work on the next running run in turn, then report on every run the page shows.
+  if (body.action === 'runs-step') {
+    const brand = await getBrand(env, clip(token, 60));
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const ids = String(body.ids || '').split(',').map(Number).filter((n) => n > 0).slice(0, 6);
+    if (!ids.length) return json({ ok: true, runs: [] });
+    const { results: rows } = await d.prepare(`SELECT id, status FROM runs WHERE brand_id = ? AND id IN (${ids.map(() => '?').join(',')}) ORDER BY id`).bind(brand.id, ...ids).all();
+    const going = rows.filter((r) => r.status === 'running');
+    if (going.length) await processBatch(env, { runId: going[(Number(body.turn) || 0) % going.length].id });
+    const runs = (await Promise.all(rows.map((r) => runProgress(env, r.id)))).map((p) => progressOf(p));
+    return json({ ok: true, runs });
+  }
+
   if (['run-step', 'run-stop', 'rescore'].includes(body.action)) {
     const runId = Number(token) || 0;
     const run = await d.prepare(`SELECT id, status FROM runs WHERE id = ?`).bind(runId).first();
@@ -691,6 +704,12 @@ async function act(env, body, ctx, request, base) {
   }
 
   return json({ ok: false, error: 'Not found' }, 404);
+}
+
+// Runs still going for a brand, one line each on every tab.
+async function runsGoing(env, brand) {
+  const { results } = await db(env).prepare(`SELECT id FROM runs WHERE brand_id = ? AND status = 'running' ORDER BY id`).bind(brand.id).all();
+  return (await Promise.all(results.map((r) => runProgress(env, r.id)))).map((p) => progressOf(p)).filter(Boolean);
 }
 
 /* ---------- Cron ---------- */
