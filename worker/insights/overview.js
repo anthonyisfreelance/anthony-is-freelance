@@ -715,8 +715,15 @@ body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border
 body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: #ffffff; }
 body.site .h2h td.beat { color: var(--ink); background: var(--box); }
 html:has(body.site) { background: #ffffff; }
+/* The first section under the tabs (or the run bar) needs no line of its own: the tabs have one. */
+body.site .sheet > :is(.doc-tabs, .tabs-row, .run-bar, .run-strip, .engine-switch) + .sec { border-top: 0; padding-top: 40px; }
 body.site .table-wrap { overflow-x: auto; }
-body.site { min-height: 100vh; }
+body.site { min-height: 100vh; display: flex; flex-direction: column; }
+/* Short pages: the buttons and the footer sit at the bottom of the screen, not halfway up. */
+body.site .sheet { flex: 1 0 auto; display: flex; flex-direction: column; width: 100%; }
+body.site .sheet > .tools { margin-top: auto; padding-top: 80px; }
+body.site .sheet > .ov-foot { margin-top: auto; }
+body.site .sheet > .tools + .ov-foot { margin-top: 0; }
 body.site .sheet > .doc-tabs + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .tabs-row + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .run-strip + :not(.ov-hero):not(.summary) { margin-top: 40px; }
 @media (max-width: 1023px) {
   body.site .sec { grid-template-columns: 1fr; gap: 24px; padding: 64px 0; }
