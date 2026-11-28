@@ -589,7 +589,20 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
   ].join('\n');
 }
 
-export function progressOf(p) {
+// Time left, from how fast this run has gone so far. Google answers move when the page or the cron
+// picks them up, so the estimate settles after the first few.
+export function timeLeft(p, finished, at = Date.now()) {
+  if (p.status === 'complete') return 'Finished';
+  if (!p.waiting) return p.scoring ? 'Scoring the answers' : 'Finishing';
+  const mins = (at - Date.parse(p.started_at)) / 60000;
+  if (finished < 3 || !(mins > 0.5)) return 'Working out how long is left';
+  const left = p.waiting / (finished / mins);
+  if (left < 1) return 'Under a minute left';
+  if (left < 90) return `About ${Math.ceil(left)} minute${Math.ceil(left) === 1 ? '' : 's'} left`;
+  return `About ${Math.round(left / 60)} hours left`;
+}
+
+export function progressOf(p, at = Date.now()) {
   if (!p) return null;
   const total = Number(p.total) || 0;
   const finished = (p.done || 0) + (p.failed || 0) + (p.cancelled || 0);
@@ -598,7 +611,12 @@ export function progressOf(p) {
     : p.waiting
       ? `${finished} of ${total} answers done${p.failed ? ` (${p.failed} failed)` : ''}. Keep this page open to speed it up, or come back later: the rest run every 5 minutes.`
       : `All answered. Scoring ${p.scoring} again…`;
-  return { status: p.status, total, finished, waiting: p.waiting || 0, label, percent: total ? Math.round((finished / total) * 100) : 0 };
+  return {
+    id: p.id, engine: p.engine || 'chatgpt', status: p.status, total, finished, waiting: p.waiting || 0, label,
+    count: `${finished} of ${total}${p.failed ? `, ${p.failed} failed` : ''}`,
+    left: timeLeft(p, finished, at),
+    percent: total ? Math.round((finished / total) * 100) : 0,
+  };
 }
 
 function runBar({ brand, run, promptCount, progress, sample = false }) {

@@ -224,7 +224,7 @@ export async function completeRuns(env) {
 
 export async function runProgress(env, runId) {
   const row = await db(env)
-    .prepare(`SELECT r.id, r.status, r.total, r.started_at, r.completed_at,
+    .prepare(`SELECT r.id, r.engine, r.status, r.total, r.started_at, r.completed_at,
       sum(a.status IN ('done', 'none')) AS done, sum(a.status = 'failed') AS failed, sum(a.status = 'cancelled') AS cancelled,
       sum(a.status IN ('pending', 'working')) AS waiting,
       (SELECT count(*) FROM scores s WHERE s.run_id = r.id AND s.status IN ('pending', 'scoring')) AS scoring

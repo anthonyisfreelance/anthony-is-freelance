@@ -43,8 +43,10 @@ lead event (empty for a shop), a UK-only switch, how many times each
 - **The runner** (`runner.js`) is a job queue in D1. Starting a run inserts one pending answer per
   prompt per attempt. A cron every 5 minutes takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
   saves and scores, and starts each brand's weekly run on its weekday from 6am UK time, once per ISO
-  week. **Run now** queues the run and asks the first batch straight away; while the brand page is
-  open it asks for the next batch every 8 seconds and shows progress, so a 90-answer run takes
+  week. **Run now** queues the run and asks the first batch straight away; while any brand tab is
+  open it asks for the next batch every 8 seconds (`runs-step`, taking each engine's run in turn)
+  and shows a strip at the top with a bar per engine, the count and roughly how long is left (from
+  the pace so far, settling after the first three answers), so a 90-answer run takes
   roughly 10 to 15 minutes watched, or about two hours on the cron alone. Failed answers are
   retried twice, then marked failed; OpenAI rate limits don't use up a try. A run is complete when
   nothing in it is pending, and its failures are shown, not hidden. **Stop run** cancels what is

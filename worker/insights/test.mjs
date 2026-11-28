@@ -21,7 +21,8 @@ import assert from 'node:assert/strict';
 import { parsePromptList, formatPromptList } from './prompts.js';
 import { readResponse, cleanUrl, fakeAnswer } from './engine.js';
 import { ruleScore, placeBrand, cleanModelOutput, scorerInput, scorerSchema, fakeModelScore, flagKey } from './score.js';
-import { summarise, answerText, safeLink, trendChart, leaderboard } from './dashboard.js';
+import { summarise, answerText, safeLink, trendChart, leaderboard, progressOf } from './dashboard.js';
+import { runStrip } from './pages.js';
 import { isoWeek, ukClock } from './runner.js';
 import { namePattern, isOwnDomain, nameKey } from './text.js';
 import { seal } from '../docs/auth.js';
@@ -69,6 +70,23 @@ const BRAND = {
 };
 
 console.log('Unit tests');
+
+await test('run progress: time left from the pace so far, and a line per engine', () => {
+  const at = Date.parse('2026-11-28T12:10:00Z');
+  const base = { id: 7, engine: 'google_aio', status: 'running', total: 30, started_at: '2026-11-28T12:00:00Z', failed: 0, cancelled: 0, scoring: 0 };
+  assert.equal(progressOf({ ...base, done: 2, waiting: 28 }, at).left, 'Working out how long is left');
+  const g = progressOf({ ...base, done: 10, waiting: 20 }, at); // 1 a minute, 20 to go
+  assert.equal(g.left, 'About 20 minutes left');
+  assert.equal(g.count, '10 of 30');
+  assert.equal(g.percent, 33);
+  assert.equal(progressOf({ ...base, done: 29, waiting: 1 }, at).left, 'Under a minute left');
+  assert.equal(progressOf({ ...base, done: 30, waiting: 0, scoring: 4 }, at).left, 'Scoring the answers');
+  assert.equal(progressOf({ ...base, status: 'complete', done: 30, waiting: 0 }, at).left, 'Finished');
+  const html = runStrip({ slug: 'x' }, [g, progressOf({ ...base, id: 8, engine: 'chatgpt', done: 5, waiting: 85, total: 90 }, at)]);
+  assert.match(html, /id="runs" data-brand="x"/);
+  assert.match(html, /Google AI Overviews[\s\S]*ChatGPT/);
+  assert.equal(runStrip({ slug: 'x' }, []), '');
+});
 
 await test('prompt list: groups, numbered and bulleted prompts, skipped notes', () => {
   const p = parsePromptList(LIST);
@@ -790,6 +808,17 @@ if (BASE) {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     runId = Number(page.match(/id="progress" data-run="(\d+)"/)?.[1]);
     assert.ok(runId, 'progress bar on the page');
+    assert.match(page, new RegExp(`id="runs" data-brand="${slug}"[\\s\\S]*data-run="${runId}"`), 'run strip at the top');
+    const other = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(other, /Run in progress/, 'strip on the other tabs too');
+  });
+
+  await test('run strip: one step works on the run and reports time left', async () => {
+    const r = await post('/admin/action', { action: 'runs-step', token: slug, ids: String(runId), turn: 0 }).then((x) => x.json());
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.runs.length, 1);
+    assert.equal(r.runs[0].id, runId);
+    assert.ok(r.runs[0].left && r.runs[0].count, 'left and count');
   });
 
   await test('Run now: refused while a run is still going', async () => {
