@@ -362,7 +362,7 @@ export function positionsOf(nowRows, beforeRows) {
   const both = before
     ? now
         .filter((r) => r.impressions >= R.moverImpressions && was.get(r.query)?.impressions >= R.moverImpressions)
-        .map((r) => ({ query: r.query, now: r.position, before: was.get(r.query).position, change: round2(was.get(r.query).position - r.position) }))
+        .map((r) => ({ query: r.query, now: r.position, before: was.get(r.query).position, change: round2(was.get(r.query).position - r.position), impressions: r.impressions + was.get(r.query).impressions }))
         .filter((r) => Math.abs(r.change) >= R.moverChange)
     : [];
   const avg = (list) => {

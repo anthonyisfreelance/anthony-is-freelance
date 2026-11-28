@@ -20,9 +20,15 @@ export function homepageOf(brand) {
   return d ? `https://${d}/` : null;
 }
 
-// A phone screenshot of any page: { bytes, type, tint }. Throws if the browser can't be used.
-export async function capture(env, url, name) {
-  if (env.INSIGHTS_FAKE_AI === '1') return { bytes: new TextEncoder().encode(placeholderSvg(name)), type: 'image/svg+xml', tint: '#ffffff' };
+// A phone screenshot of any page: { bytes, type, tint, tall? }. Cookie and pop-up banners are
+// closed first (the privacy choice where there is one). With { tall: true } it also takes the
+// whole page, top to bottom, for the Overview's scrolling phone: 1.5x, capped at 5,000 points and
+// kept under the D1 row limit. Throws if the browser can't be used.
+export async function capture(env, url, name, { tall = false } = {}) {
+  if (env.INSIGHTS_FAKE_AI === '1') {
+    const svg = (s) => new TextEncoder().encode(s);
+    return { bytes: svg(placeholderSvg(name)), type: 'image/svg+xml', tint: '#ffffff', ...(tall ? { tall: svg(placeholderTallSvg(name)), tallType: 'image/svg+xml' } : {}) };
+  }
   if (!env.BROWSER) throw new Error('Browser Rendering is not set up (BROWSER binding).');
   const browser = await puppeteer.launch(env.BROWSER);
   try {
@@ -31,11 +37,45 @@ export async function capture(env, url, name) {
     await page.setUserAgent(UA);
     await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
     await new Promise((r) => setTimeout(r, 1500));
+    await page.evaluate(closeBanners).catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+    await new Promise((r) => setTimeout(r, 600));
     const tint = await page.evaluate(topColour).catch(() => '#ffffff');
     const bytes = new Uint8Array(await page.screenshot({ type: 'jpeg', quality: 70 }));
-    return { bytes, type: 'image/jpeg', tint };
+    const out = { bytes, type: 'image/jpeg', tint };
+    if (tall) {
+      // Scroll through once so lazy images load, then back to the top.
+      const height = await page.evaluate(async () => {
+        for (let y = 0; y < document.documentElement.scrollHeight && y < 6000; y += 600) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); }
+        window.scrollTo(0, 0);
+        return document.documentElement.scrollHeight;
+      }).catch(() => 0);
+      await new Promise((r) => setTimeout(r, 800));
+      await page.evaluate(closeBanners).catch(() => {});
+      for (const [h, q] of [[Math.min(height, 5000), 62], [Math.min(height, 3500), 55], [Math.min(height, 2400), 50]]) {
+        if (h < 900) break;
+        const shot = new Uint8Array(await page.screenshot({ type: 'jpeg', quality: q, captureBeyondViewport: true, clip: { x: 0, y: 0, width: PHONE.width, height: h, scale: 0.75 } }));
+        if (shot.length < 1800000) { out.tall = shot; out.tallType = 'image/jpeg'; break; }
+      }
+    }
+    return out;
   } finally {
     await browser.close();
+  }
+}
+
+// Runs in the page: presses the reject (or else accept) button on a cookie banner, and hides
+// anything still fixed to the screen that talks about cookies, so the screenshot shows the page.
+function closeBanners() {
+  const words = /^(reject( all)?|decline( all)?|only necessary|necessary only|deny|refuse|accept( all)?( cookies)?|allow( all)?( cookies)?|agree|i agree|got it|ok|okay|close)$/i;
+  const prefer = /^(reject|decline|only necessary|necessary only|deny|refuse)/i;
+  const buttons = [...document.querySelectorAll('button, [role="button"], a')].filter((b) => words.test((b.innerText || b.textContent || '').trim()) && b.offsetParent);
+  const near = buttons.filter((b) => /cookie|consent|gdpr|privacy|banner/i.test((b.closest('[id], [class]') || b).outerHTML.slice(0, 400) + (b.closest('section, div, dialog')?.innerText || '').slice(0, 400)));
+  const pick = near.find((b) => prefer.test((b.innerText || '').trim())) || near[0];
+  if (pick) pick.click();
+  for (const el of document.querySelectorAll('body *')) {
+    const st = getComputedStyle(el);
+    if ((st.position === 'fixed' || st.position === 'sticky') && /cookie|consent|newsletter|sign up|subscribe/i.test(el.innerText || '') && el.getBoundingClientRect().height < window.innerHeight * 0.9) el.style.setProperty('display', 'none', 'important');
   }
 }
 
@@ -43,17 +83,17 @@ export async function takeScreen(env, brand) {
   const url = homepageOf(brand);
   if (!url) return { ok: false, error: 'Add a domain in Settings first.' };
   if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return { ok: false, error: 'Browser Rendering is not set up (BROWSER binding).' };
-  const { bytes, type, tint } = await capture(env, url, brand.name);
+  const { bytes, type, tint, tall = null, tallType = null } = await capture(env, url, brand.name, { tall: true });
   await db(env)
-    .prepare(`INSERT INTO shots (brand_id, url, type, image, tint, taken_at) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(brand_id) DO UPDATE SET url = excluded.url, type = excluded.type, image = excluded.image, tint = excluded.tint, taken_at = excluded.taken_at`)
-    .bind(brand.id, url, type, bytes, cleanColour(tint), now())
+    .prepare(`INSERT INTO shots (brand_id, url, type, image, tint, taken_at, tall, tall_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(brand_id) DO UPDATE SET url = excluded.url, type = excluded.type, image = excluded.image, tint = excluded.tint, taken_at = excluded.taken_at, tall = excluded.tall, tall_type = excluded.tall_type`)
+    .bind(brand.id, url, type, bytes, cleanColour(tint), now(), tall, tallType)
     .run();
   return { ok: true };
 }
 
 export async function screenInfo(env, brandId) {
-  return db(env).prepare(`SELECT url, tint, taken_at FROM shots WHERE brand_id = ?`).bind(brandId).first();
+  return db(env).prepare(`SELECT url, tint, taken_at, tall IS NOT NULL AS has_tall FROM shots WHERE brand_id = ?`).bind(brandId).first();
 }
 
 // Runs in the page: the page's theme colour if it sets one, otherwise the first solid background
@@ -87,8 +127,9 @@ export function isDark(hex) {
   return 0.299 * r + 0.587 * g + 0.114 * b < 140;
 }
 
-export async function screenImage(env, brandId) {
-  const row = await db(env).prepare(`SELECT type, image FROM shots WHERE brand_id = ?`).bind(brandId).first();
+export async function screenImage(env, brandId, { tall = false } = {}) {
+  const row = await db(env).prepare(`SELECT type, image, tall, tall_type FROM shots WHERE brand_id = ?`).bind(brandId).first();
+  if (tall) return row?.tall ? { type: row.tall_type || 'image/jpeg', bytes: new Uint8Array(row.tall) } : null;
   if (!row?.image) return null;
   return { type: row.type, bytes: new Uint8Array(row.image) };
 }
@@ -106,4 +147,10 @@ export function placeholderSvg(name) {
 <rect x="16" y="722" width="120" height="10" fill="#1d2b36"/><rect x="201" y="722" width="100" height="10" fill="#1d2b36"/>
 <rect x="16" y="740" width="50" height="8" fill="#8a7f70"/><rect x="201" y="740" width="50" height="8" fill="#8a7f70"/>
 </svg>`;
+}
+
+// A taller stand-in, so the scrolling phone can be seen working locally and on the samples.
+export function placeholderTallSvg(name) {
+  const blocks = [0, 1, 2, 3].map((i) => `<rect x="16" y="${790 + i * 300}" width="358" height="240" fill="${['#d9cfbf', '#c4b59d', '#3d6a7d', '#e6ddd0'][i]}"/><rect x="16" y="${1040 + i * 300}" width="200" height="12" fill="#1d2b36"/>`).join('');
+  return placeholderSvg(name).replace('viewBox="0 0 390 714" width="390" height="714"', 'viewBox="0 0 390 2000" width="390" height="2000"').replace('<rect width="390" height="714" fill="#f4efe6"/>', '<rect width="390" height="2000" fill="#f4efe6"/>').replace('</svg>', `${blocks}<rect y="1920" width="390" height="80" fill="#1d2b36"/></svg>`);
 }

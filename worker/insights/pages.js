@@ -118,6 +118,27 @@ export const INSIGHTS_SCRIPT = `
       if (opening) { var f = t.querySelector('select, input'); if (f) f.focus(); }
     });
   });
+  // The spotlight figure counts up from nothing, easing out, the first time it comes into view.
+  // The real number is in the page already, for reduced motion and anyone without scripts.
+  var counts = document.querySelectorAll('[data-count]');
+  if (counts.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        seen.unobserve(e.target);
+        var el = e.target, to = Number(el.getAttribute('data-count')) || 0, start = null, ms = 1800;
+        function frame(t) {
+          if (start === null) start = t;
+          var k = Math.min(1, (t - start) / ms), eased = 1 - Math.pow(1 - k, 3);
+          el.textContent = Math.round(to * eased) + '%';
+          if (k < 1) requestAnimationFrame(frame);
+        }
+        el.textContent = '0%';
+        requestAnimationFrame(frame);
+      });
+    }, { threshold: 0.4 });
+    counts.forEach(function (el) { seen.observe(el); });
+  }
   // Runs in progress: one strip at the top of every tab, a line per engine. Each step asks the
   // server to work on the next run in turn and returns all of them; the page reloads when all finish.
   var strip = document.getElementById('runs');
@@ -198,7 +219,7 @@ const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide 
 const lines = (list) => esc((list || []).join('\n'));
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', clarity_project: '', cover_url: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -207,6 +228,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Names to look for', `<textarea name="match_names" maxlength="2000">${lines(b.match_names)}</textarea>`, { hint: 'One per line, for example the business name and the founder. The brand name is always included. Case does not matter.' })}
     ${field('Domains to look for', `<textarea name="match_domains" maxlength="2000">${lines(b.match_domains)}</textarea>`, { hint: 'One per line, for example example.co.uk. Subdomains count too.' })}
     ${field('Facts note', `<textarea name="facts" maxlength="4000">${esc(b.facts)}</textarea>`, { wide: true, hint: 'A few lines the scorer checks answers against for wrong facts: what the brand does and doesn\'t do, prices, current page addresses.' })}
+    ${field('Leave out of the advice', `<textarea name="ignore_list" maxlength="4000" placeholder="bliss web design&#10;competitor-agency.co.uk">${esc(b.ignore_list || '')}</textarea>`, { wide: true, hint: 'One per line: Google searches that aren\'t about this business, and sites that will never list it (a competitor\'s own site, an agency). They stay in the detail but never become a next step or a headline.' })}
     ${field('Framing flags', `<textarea name="flags" maxlength="4000">${esc(flagText)}</textarea>`, { wide: true, hint: 'One per line, as "Label: what to look for". For example "Price steering: points the reader to cheaper options".' })}
     ${field('Launch date', `<input name="launch_date" type="date" value="${esc(b.launch_date || '')}">`, { hint: 'Optional. Marked on every chart.' })}
     ${field('GA4 property', `<input name="ga4_property" inputmode="numeric" maxlength="20" value="${esc(b.ga4_property || '')}">`, { hint: 'Optional. The property number, for the GA4 audit.' })}

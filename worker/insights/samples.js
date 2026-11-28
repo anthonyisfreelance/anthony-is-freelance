@@ -20,7 +20,7 @@ import { behaviourTab, readDay, fakeExport } from './clarity.js';
 import { FAKE_SVG } from './cover.js';
 import { competitorsTab } from './competitors.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
-import { placeholderSvg } from './screen.js';
+import { placeholderSvg, placeholderTallSvg } from './screen.js';
 import { freezeRun, reportPage, reportsTab, reportEditor, defaultTitle } from './reports.js';
 import { reportEmail } from './emails.js';
 import { renderPdfs } from '../docs/pdf.js';
@@ -268,7 +268,7 @@ export async function samples(request, env, url, parts, ctx) {
     const hrefs = { ai: `${P}ai-visibility/`, competitors: `${P}ai-competitors/`, listed: `${P}ai-competitors/#listed`, ga4: `${P}ai-ga4/`, check: `${P}ai-ga4/#check`, behaviour: `${P}ai-behaviour/` };
     const media = {
       cover: `data:image/svg+xml;base64,${btoa(FAKE_SVG)}`,
-      phone: { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z' },
+      phone: { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, tall: `data:image/svg+xml;base64,${btoa(placeholderTallSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z' },
     };
     const days = Array.from({ length: 21 }, (_, i) => ({ day: new Date(Date.UTC(2026, 9, 13 + i)).toISOString().slice(0, 10), data: readDay(fakeExport({}), fakeExport({ dimension1: 'URL' })) }));
     const audit = await sampleAudit();
