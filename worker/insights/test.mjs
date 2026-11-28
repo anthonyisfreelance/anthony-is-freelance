@@ -625,8 +625,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const hl = overviewTab({ brand, run: { id: 4, started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28', media: { headline: { title: 'Close behind <the> leader', standfirst: 'Your words.', source: 'edited', key: '4:0' } } });
   assert.match(hl, /<h1 class="ov-h1">.*Close behind &lt;the&gt; leader<\/h1>/s);
   assert.match(hl, /Your words\./);
-  assert.match(hl, /data-save="headline-save"[\s\S]*name="key" value="4:0"/);
-  assert.match(hl, /Your own words, kept for this issue/);
+  assert.match(hl, /data-issue="4:0"/);
 });
 
 await test('Google AI Mode: answer and sources read from DataForSEO, problems as status codes', async () => {
@@ -886,6 +885,15 @@ if (BASE) {
     assert.match(g.label, /18 answered, 3 failed/);
   });
 
+  await test('who is named instead: a name opens the answers that recommend it', async () => {
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    const href = page.match(/href="(\/admin\/brands\/[^"]+named=[^"#]+#answers)"/)?.[1];
+    assert.ok(href, 'a link on a name');
+    const filtered = await get(href.replace(/&amp;/g, '&')).then((x) => x.text());
+    assert.match(filtered, /Naming [^<]+ ×/);
+    assert.match(filtered, /class="ans[^"]* them"/);
+  });
+
   await test('Run now: one engine on its own, from its view', async () => {
     for (let i = 0; i < 12; i++) await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
     const page = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
@@ -1112,16 +1120,15 @@ if (BASE) {
 
   await test('overview headline: a draft per issue, kept edits, and a new draft on request', async () => {
     const t = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
-    const key = t.match(/name="key" value="(\d+:\d+)"/)?.[1];
-    assert.ok(key, 'the edit form with the issue key');
-    assert.match(t, /Written from this issue’s numbers/);
+    const key = t.match(/data-issue="(\d+:\d+)"/)?.[1];
+    assert.ok(key, 'the issue key on the cover');
+    assert.ok(!t.includes('Edit the headline'), 'no edit panel on the page');
     const bad = await act('headline-save', slug, { key: 'x', title: 'a', standfirst: 'b' });
     assert.equal(bad.status, 400);
     const r = await act('headline-save', slug, { key, title: 'Top of the list <b>', standfirst: 'Your own standfirst.' });
     assert.equal(r.ok, true, r.error);
     const t2 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.match(t2, /Top of the list &lt;b&gt;/);
-    assert.match(t2, /Your own words, kept for this issue/);
     const redo = await act('headline-redo', slug);
     assert.equal(redo.ok, true, redo.error);
     const t3 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());

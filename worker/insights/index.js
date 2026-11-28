@@ -450,7 +450,10 @@ async function visibilityTab(env, url, brand) {
   const pick = Number(url.searchParams.get('run')) || null;
   // The engine comes from the run asked for, else ?engine=, else ChatGPT.
   const { results: has } = await d.prepare(`SELECT DISTINCT engine FROM runs WHERE brand_id = ?`).bind(brand.id).all();
-  const engines = Object.keys(ENGINES).filter((k) => k === 'chatgpt' || has.some((r) => r.engine === k));
+  // Every engine that's switched on, plus any with past runs, so a Google view can be opened (and
+  // run on its own) before its first run.
+  const on = enginesOn(env);
+  const engines = Object.keys(ENGINES).filter((k) => on.includes(k) || has.some((r) => r.engine === k));
   const picked = pick ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(pick, brand.id).first())?.engine : null;
   const engine = [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt';
   const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, engine).all();
@@ -459,10 +462,11 @@ async function visibilityTab(env, url, brand) {
   const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
   const engineLink = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-  const switcher = engineSwitch(engines, engine, engineLink);
+  const switcher = engineSwitch(engines, engine, engineLink) + (on.length < 2 ? `<p class="aio-note">Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
   if (!run) return switcher + visibilityContent({ brand, trend, run: null, promptCount, engine });
   const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
   const prompt = Number(url.searchParams.get('prompt')) || null;
+  const named = (url.searchParams.get('named') || '').slice(0, 80) || null;
   const { results: rows } = await d
     .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.input_tokens, a.output_tokens,
       ${prompt ? 'CASE WHEN a.prompt_id = ? THEN a.text END AS text,' : ''}
@@ -477,8 +481,9 @@ async function visibilityTab(env, url, brand) {
     else if (engine !== 'chatgpt') q.set('engine', engine);
     if (next.group) q.set('group', next.group);
     if (next.prompt) q.set('prompt', next.prompt);
+    if (change.named !== undefined ? change.named : named) q.set('named', change.named !== undefined ? change.named : named);
     const s = q.toString();
-    return `/admin/brands/${brand.slug}/${s ? `?${s}` : ''}${change.group !== undefined || change.prompt !== undefined ? '#answers' : ''}`;
+    return `/admin/brands/${brand.slug}/${s ? `?${s}` : ''}${change.group !== undefined || change.prompt !== undefined || change.named !== undefined ? '#answers' : ''}`;
   };
   const answerHref = (id) => `/admin/brands/${brand.slug}/answers/${id}/`;
   const progress = run.status === 'running' ? await runProgress(env, run.id) : null;
@@ -487,7 +492,7 @@ async function visibilityTab(env, url, brand) {
   const screen = homepageOf(brand)
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
-  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, link, answerHref, progress, promptCount, screen, engine });
+  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine });
 }
 
 // ChatGPT | Google AI Mode, shown once there is more than one engine to look at.

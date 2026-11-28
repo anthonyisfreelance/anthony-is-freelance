@@ -193,7 +193,7 @@ function heroBlock(o, h, media) {
   const r = o.x?.check?.rating;
   // Only a shaky data check is worth flagging on the cover; the date sits beside the tabs.
   const check = r && r !== 'clean' ? `<p class="ov-badges"><a class="ov-badge check ${esc(r)}" href="${esc(h.check)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a></p>` : '';
-  return `<section class="ov-hero">
+  return `<section class="ov-hero"${media.headline?.key ? ` data-issue="${esc(media.headline.key)}"` : ''}>
     <div class="ov-copy">${heading('Search and discovery overview', title, 1)}</div>
     <div class="ov-copy">${lede ? `<p class="ov-stand">${esc(lede)}</p>` : ''}${check}</div>
   </section>`;
@@ -470,7 +470,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
     behaviour: `/admin/brands/${brand.slug}/behaviour/`,
   };
   const o = overviewOf({ brand, run, rows, prevRows, audit, today });
-  return [heroBlock(o, h, media), editBlock(brand, media.headline), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
+  return [heroBlock(o, h, media), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
 }
 
 // The site's light theme, from the Figma design (.insights page): white ground, #111 type and bars,
