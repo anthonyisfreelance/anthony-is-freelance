@@ -15,15 +15,11 @@ import { leaderboard, safeLink, groupKeys } from './dashboard.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
+import { tag } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const posText = (p) => (p == null ? '–' : p.toFixed(1));
 export const TOP = 8;
-
-const ARROWS = {
-  1: '<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M4 2.5h5.5V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>',
-  '-1': '<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5 9.5 9.5M9.5 4v5.5H4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>',
-};
 
 /* ---------- The numbers ---------- */
 
@@ -221,8 +217,8 @@ export async function rivalImage(env, brandId, key) {
 function change(now, before) {
   if (before == null) return '';
   const d = now - before;
-  if (!d) return '<span class="chg">Same as last run</span>';
-  return `<span class="chg ${d > 0 ? 'up' : 'down'}">${ARROWS[Math.sign(d)]}${d > 0 ? '+' : ''}${d} since last run</span>`;
+  // A competitor climbing is bad news for you, so up is outlined ink and down is blue.
+  return tag({ text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' });
 }
 
 function fieldPanel(c) {
@@ -366,9 +362,6 @@ export const COMPETITOR_CSS = `
 .rcard .lbl { font: 500 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .rcard .big { margin: 10px 0 6px; font: 500 48px/1 var(--display); }
 .rcard .big small { font-size: 18px; color: var(--muted); }
-.rcard .chg { font: 500 13px/1.3 var(--display); color: var(--muted); }
-.rcard .chg.up { color: var(--red); }
-.rcard .chg.down { color: #0d7a3f; }
 .rcard .ln { margin-top: 8px; font: 400 15px/1.45 var(--serif); }
 .rcard .desc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 400 14px/1.45 var(--serif); color: var(--muted); }
 .h2h td.beat { background: var(--box); font-weight: 500; }
