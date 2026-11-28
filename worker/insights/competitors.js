@@ -265,7 +265,7 @@ function headToHead(c) {
     })
     .join('');
   return `<section class="sec full"><h2>Head to head, by question group</h2>
-    <p class="sec-note">How often each is named in each group of questions. Red where a competitor is named more often than you.</p>
+    <p class="sec-note">How often each is named in each group of questions. Shaded where a competitor is named more often than you.</p>
     <div class="table-wrap"><table class="h2h"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 
@@ -361,14 +361,14 @@ export const COMPETITOR_CSS = `
 .rcard .chg.down { color: #0d7a3f; }
 .rcard .ln { margin-top: 8px; font: 400 15px/1.45 var(--serif); }
 .rcard .desc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 400 14px/1.45 var(--serif); color: var(--muted); }
-.h2h td.beat { color: var(--red); font-weight: 500; }
+.h2h td.beat { background: var(--box); font-weight: 500; }
 .h2h tr.me td { font-weight: 500; }
 .desc-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .desc-card { padding: 16px 20px; background: var(--box); }
 .desc-card.me { outline: 2px solid var(--blue); outline-offset: -2px; }
 .desc-card .lbl { font: 500 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .desc-card ul { margin: 8px 0 0; padding-left: 18px; font: 400 14px/1.5 var(--serif); }
-.sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+.sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
 .site-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 16px; background: var(--box); }
 .site-card .shot img, .site-card .noshot { display: block; width: 150px; aspect-ratio: 390 / 714; object-fit: cover; object-position: top; border: 6px solid #111; border-radius: 18px; background: #fff; }
 .site-card .noshot { display: flex; align-items: center; justify-content: center; padding: 12px; font: 500 12px/1.3 var(--display); text-align: center; color: var(--muted); }

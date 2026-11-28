@@ -43,7 +43,8 @@ lead event (empty for a shop), a UK-only switch, how many times each
 - **The runner** (`runner.js`) is a job queue in D1. Starting a run inserts one pending answer per
   prompt per attempt. A cron every 5 minutes takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
   saves and scores, and starts each brand's weekly run on its weekday from 6am UK time, once per ISO
-  week. **Run now** queues the run and asks the first batch straight away; while any brand tab is
+  week. **Run now** queues the run and asks the first batch straight away (on a Google engine's view,
+**Run Google AI Mode only** or **Run Google AI Overviews only** starts just that engine); while any brand tab is
   open it asks for the next batch every 8 seconds (`runs-step`, taking each engine's run in turn)
   and shows a strip at the top with a bar per engine, the count and roughly how long is left (from
   the pace so far, settling after the first three answers), so a 90-answer run takes
@@ -117,8 +118,9 @@ raw first row of each block. The history starts from the first snapshot.
 The first tab, and where the brands list opens. It follows the Figma design on the `.insights` page
 (`theme: 'site'` on `brandShell`, styles in `SITE_CSS`, scoped to `body.site`): white ground, a dark
 top bar, Mint Grotesk capitals with the + eyebrow +, Source Serif body, blue numbers, hairlines, 24px
-margins, and dark bands (`.ov-dark`) for the spotlight and the footer. The other tabs keep their look
-until each moves over. In order: the cover (headline and standfirst, the period beside the tabs), At
+margins, and dark bands (`.ov-dark`) for the spotlight and the footer. Every brand tab uses the same theme: the
+dark summary at the top of a tab becomes a full-width dark band, sections get the 38px capitals and
+hairlines, numbers go blue, and change is shown in blue (good) or ink, never green and red. In order: the cover (headline and standfirst, the period beside the tabs), At
 a glance (four fixed numbers), the spotlight (the share of orders or enquiries that start with a
 search or an AI answer, in words and as one big figure), the journey (seen, visited, bought or got in
 touch), visits week by week, the shop floor (the homepage on a phone and the Clarity numbers, only

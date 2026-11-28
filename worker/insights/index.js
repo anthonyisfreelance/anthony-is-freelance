@@ -684,11 +684,15 @@ async function act(env, body, ctx, request, base) {
     }
     // Run now: queue the whole run and ask the first batch straight away, while a fresh phone
     // screenshot of the homepage is taken alongside.
-    const run = await startRuns(env, brand, { kind: 'manual' });
+    // "Run this engine only" sends the engine; plain Run now starts them all.
+    const only = body.value && body.value !== 'chatgpt' && enginesOn(env).includes(body.value) ? body.value : null;
+    if (only === 'google_aio' && !brand.gsc_site) return json({ ok: false, error: 'AI Overviews needs Search Console set on the brand first (Settings).' }, 400);
+    const run = await startRuns(env, brand, { kind: 'manual', only });
     const [first] = await Promise.all([
       processBatch(env, { runId: run.id }),
-      homepageOf(brand) ? takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', e.message)) : null,
+      homepageOf(brand) && !only ? takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', e.message)) : null,
     ]);
+    if (only) return json({ ok: true, message: `${engineName(only)} run started: ${run.total} ${only === 'google_aio' ? (run.total === 1 ? 'search' : 'searches') : (run.total === 1 ? 'question' : 'questions')}. ${first.asked} done so far.` });
     const google = enginesOn(env).includes('google_ai_mode') ? ` Google AI Mode${brand.gsc_site ? ' and AI Overviews run' : ' runs'} alongside, in the background.` : '';
     return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${google}` });
   }

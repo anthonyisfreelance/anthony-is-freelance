@@ -562,7 +562,7 @@ export function methodNote(run, m, model) {
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
 export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt' }) {
-  if (!run) return runBar({ brand, run: null, promptCount, sample }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
+  if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand);
   const model = rows.find((r) => r.model)?.model;
   const at = trend.findIndex((r) => r.id === run.id);
@@ -570,11 +570,11 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
   if (engine === 'google_aio') {
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
-    if (!m.done) return [runBar({ brand, run, promptCount, progress, sample }), note, answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
-    return [runBar({ brand, run, promptCount, progress, sample }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
+    if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
   }
   return [
-    runBar({ brand, run, promptCount, progress, sample }),
+    runBar({ brand, run, promptCount, progress, sample, engine }),
     summaryBlock(m, prev, screen, brand, engine),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
@@ -619,12 +619,13 @@ export function progressOf(p, at = Date.now()) {
   };
 }
 
-function runBar({ brand, run, promptCount, progress, sample = false }) {
+function runBar({ brand, run, promptCount, progress, sample = false, engine = 'chatgpt' }) {
   const g = progressOf(progress);
   const running = run && run.status === 'running';
   const buttons = running
     ? `<button type="button" class="ghost small" data-action="run-stop" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Stop run" data-confirm="Stop this run?">Stop run</button>`
     : `<button type="button" class="ghost small primary" data-action="run-now" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-label="Run now" data-confirm="${esc(`Ask ${promptCount * (Number(brand.asks_per_week) || 3)} questions now?`)}" data-wait="Starting the run and asking the first questions…"${promptCount ? '' : ' disabled'}>Run now</button>
+       ${engine !== 'chatgpt' ? `<button type="button" class="ghost small" data-action="run-now" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-value="${esc(engine)}" data-label="Run ${esc(engineName(engine))} only" data-confirm="${esc(engine === 'google_aio' ? 'Check your top 30 Google searches for an AI Overview now?' : `Ask ${promptCount * (Number(brand.asks_per_week) || 3)} questions in Google AI Mode now?`)}" data-wait="Starting…">Run ${esc(engineName(engine))} only</button>` : ''}
        ${run ? `<button type="button" class="ghost small" data-action="rescore" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Re-score this run" data-confirm="Score every answer again?" data-wait="Queuing the answers for scoring…">Re-score this run</button>` : ''}`;
   const status = running && g
     ? `<div class="grow" ${sample ? '' : 'id="progress" '}data-run="${run.id}"><p data-text>${esc(g.label)}</p><span class="meter"><span style="width:${g.percent}%"></span></span></div>`
