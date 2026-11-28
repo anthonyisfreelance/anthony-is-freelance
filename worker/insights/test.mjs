@@ -581,6 +581,26 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const o2 = overviewOf({ brand, audit: old, today: '2026-11-28' });
   assert.equal(o2.pageOne, null);
   assert.match(overviewActions(o2, {}).map((a) => a.title).join('|'), /Run a fresh GA4 audit/);
+  // The headline: facts in plain words, drafts checked, and coming first leads the fallback title.
+  const { headlineFacts, checkDraft, headlineKey } = await import('./headline.js');
+  const facts = headlineFacts(o);
+  assert.match(facts.join('\n'), /named in 50% of answers/);
+  assert.match(facts.join('\n'), /came second of 3 \(place 2\) \(the issue before: second, place 2\)\. Big Agency came first, named in 75%/);
+  assert.match(facts.join('\n'), /page one for 104 UK searches \(the period before: 193\), 24 of them in the top three/);
+  assert.match(facts.join('\n'), /66 enquiries in total \(the period before: 78\); 36 came from Google search and AI assistants \(the period before: 43\)/);
+  assert.equal(headlineKey({ run: { id: 4 }, audit: { id: 9 } }), '4:9');
+  assert.deepEqual(checkDraft({ headline: 'Second in AI answers — closing on the leader.', standfirst: 'ChatGPT names you in 50% of answers. Google page one fell from 193 to 104.' }, facts),
+    { ok: true, title: 'Second in AI answers, closing on the leader', standfirst: 'ChatGPT names you in 50% of answers. Google page one fell from 193 to 104.' });
+  assert.match(checkDraft({ headline: 'Up 80% this month', standfirst: 'Great.' }, facts).why, /not in the facts: 80/);
+  assert.equal(checkDraft({ headline: '', standfirst: 'x' }, facts).ok, false);
+  const firstO = { ...o, ai: { ...o.ai, place: 1 } };
+  assert.equal(coverTitle(firstO), 'First in AI answers, with Google to win back');
+  assert.match(headlineFacts(firstO).join(' '), /named more often than any other business/);
+  const hl = overviewTab({ brand, run: { id: 4, started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28', media: { headline: { title: 'Close behind <the> leader', standfirst: 'Your words.', source: 'edited', key: '4:0' } } });
+  assert.match(hl, /<h1 class="ov-h1">.*Close behind &lt;the&gt; leader<\/h1>/s);
+  assert.match(hl, /Your words\./);
+  assert.match(hl, /data-save="headline-save"[\s\S]*name="key" value="4:0"/);
+  assert.match(hl, /Your own words, kept for this issue/);
 });
 
 await test('Google AI Mode: answer and sources read from DataForSEO, problems as status codes', async () => {
@@ -1058,6 +1078,24 @@ if (BASE) {
     assert.ok(!(await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text())).includes('<body class="site">'));
     const list = await get('/admin/').then((x) => x.text());
     assert.match(list, new RegExp(`/admin/brands/${slug}/overview/`));
+  });
+
+  await test('overview headline: a draft per issue, kept edits, and a new draft on request', async () => {
+    const t = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    const key = t.match(/name="key" value="(\d+:\d+)"/)?.[1];
+    assert.ok(key, 'the edit form with the issue key');
+    assert.match(t, /Written from this issue’s numbers/);
+    const bad = await act('headline-save', slug, { key: 'x', title: 'a', standfirst: 'b' });
+    assert.equal(bad.status, 400);
+    const r = await act('headline-save', slug, { key, title: 'Top of the list <b>', standfirst: 'Your own standfirst.' });
+    assert.equal(r.ok, true, r.error);
+    const t2 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(t2, /Top of the list &lt;b&gt;/);
+    assert.match(t2, /Your own words, kept for this issue/);
+    const redo = await act('headline-redo', slug);
+    assert.equal(redo.ok, true, redo.error);
+    const t3 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.ok(!t3.includes('Top of the list'), 'replaced by the new draft');
   });
 
   await test('samples: every page loads with the made-up brand and the comment tool', async () => {
