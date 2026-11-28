@@ -114,15 +114,18 @@ raw first row of each block. The history starts from the first snapshot.
 
 ## Overview
 
-The first tab, and where the brands list opens. It is the first page in the anthonyis.uk look
-(`theme: 'site'` on `brandShell`, styles in `SITE_CSS`, scoped to `body.site`): the dark ground,
-capitals with the + eyebrow +, blue numbers, hairlines, 50/50 splits. The other tabs move over one
-at a time. The page opens with the brand's own lifestyle image (`cover.js`: the Cover image address
-in Settings, else the image the homepage shares as og:image, saved in `covers`; fetched on a
-settings change, from the button, and with the first weekly run), and has a shop floor section
-with the homepage phone screenshot and the Clarity numbers when there are any. One page on how people find the brand, from what
-is already saved (the latest finished run, the run before it, and the latest GA4 audit), so it
-costs nothing to open (`overview.js`).
+The first tab, and where the brands list opens. It follows the Figma design on the `.insights` page
+(`theme: 'site'` on `brandShell`, styles in `SITE_CSS`, scoped to `body.site`): white ground, a dark
+top bar, Mint Grotesk capitals with the + eyebrow +, Source Serif body, blue numbers, hairlines, 24px
+margins, and dark bands (`.ov-dark`) for the spotlight and the footer. The other tabs keep their look
+until each moves over. In order: the cover (headline and standfirst, the period beside the tabs), At
+a glance (four fixed numbers), the spotlight (the share of orders or enquiries that start with a
+search or an AI answer, in words and as one big figure), the journey (seen, visited, bought or got in
+touch), visits week by week, the shop floor (the homepage on a phone and the Clarity numbers, only
+with a screenshot or Clarity), what to do next, Go deeper, and the footer (next update, contact, where
+the numbers come from, who it is for). Shops say orders, services say enquiries, from the GA4 goal. It
+reads only what is already saved (the latest finished run, the run before it, and the latest GA4
+audit), so it costs nothing to open (`overview.js`).
 
 - **The headline**, written by fixed rules: how often ChatGPT names the brand and its place among
   the businesses named, how many UK searches it is on Google page one for, and how many of the

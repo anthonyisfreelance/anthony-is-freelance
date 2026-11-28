@@ -556,7 +556,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const h = overviewHeadline(o);
   assert.match(h, /names you in 50% of answers, 2nd of 3 businesses, behind Big Agency on 75%/);
   assert.match(h, /page one for 104 UK searches, down from 193/);
-  assert.match(h, /brought in 36 of your 66 leads/);
+  assert.match(h, /brought in 36 of your 66 enquiries/);
   const acts = overviewActions(o, { ai: '/a/', competitors: '/c/', listed: '/c/#listed', ga4: '/g/', check: '/g/#check' });
   assert.equal(acts.length, 4);
   assert.match(acts[0].title, /Check the data/);
@@ -564,10 +564,23 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(acts[1].title, /shopify website design/);
   assert.match(acts[2].title, /lists\.example/);
   const html = overviewTab({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' });
-  assert.match(html, /How people find you/);
+  assert.match(html, /Search and discovery overview/);
   assert.match(html, /<h1 class="ov-h1">.*Stronger in AI answers, slipping on Google<\/h1>/s);
   assert.match(html, /Got in touch/);
-  assert.match(html, /The brand's own lifestyle image goes here/);
+  assert.match(html, /Enquiries from search and AI/);
+  // The design's order: cover, numbers, the spotlight band, journey, week by week, next steps, the index.
+  const order = ['ov-hero', 'At a glance', 'ov-spot', 'The journey', 'What to do next', 'Go deeper'].map((k) => html.indexOf(k));
+  assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), `order ${order}`);
+  assert.match(html, /About half of your enquiries start with a search or an AI answer/);
+  assert.match(html, /36 of 66 enquiries this period, the same as 55% the period before\./);
+  const { overviewFooter, overviewAside, shareWords } = await import('./overview.js');
+  const foot = overviewFooter(o, { ai: '/a/' }, { next: '2026-12-28', days: [] });
+  assert.match(foot, /28 December 2026/);
+  assert.match(foot, /Prepared for Example Studio by Anthony Bliss/);
+  assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
+  assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
+  assert.equal(shareWords(31), 'About a third of');
+  assert.equal(shareWords(5), 'A small share of');
   const { coverTitle } = await import('./overview.js');
   assert.equal(coverTitle(overviewOf({ brand, today: '2026-11-28' })), 'How people find you');
   assert.match(html, /href="\/admin\/brands\/x\/ga4\/#check"/);
@@ -1068,12 +1081,10 @@ if (BASE) {
     assert.match(t, /How people find you|<h1 class="ov-h1">/);
     assert.match(t, /aria-current="page">Overview/);
     assert.match(t, /<body class="site">/);
+    assert.match(t, /class="ov-band ov-dark ov-foot"/, 'the footer');
+    assert.match(t, /class="tabs-row"/, 'the date beside the tabs');
     const c = await act('cover-fetch', slug);
     assert.equal(c.ok, true, c.error);
-    const t2 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
-    const src = t2.match(/<img class="ov-cover" src="([^"]+)"/)?.[1];
-    assert.ok(src, 'the cover on the page');
-    assert.equal((await get(src.replace(/&amp;/g, '&'))).status, 200);
     // The other tabs keep their look for now.
     assert.ok(!(await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text())).includes('<body class="site">'));
     const list = await get('/admin/').then((x) => x.text());

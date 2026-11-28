@@ -47,7 +47,7 @@ import { periodFrom, runAudit, saveAudit, listAudits, getAudit, latestAudit, tra
 import { googleReady, serviceEmail, GoogleError } from './google.js';
 import { ga4Tab } from './ga4view.js';
 import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
-import { overviewTab, overviewOf } from './overview.js';
+import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -399,8 +399,10 @@ async function brandPages(env, url, brand, rest) {
       coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
-    media.headline = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, today }));
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
+    const o = overviewOf({ brand, run: run || null, rows, prevRows, audit, today });
+    media.headline = await headlineFor(env, o);
+    const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
