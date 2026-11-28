@@ -573,3 +573,39 @@ export function trafficOf(audit) {
   const x = audit.data;
   return { audit_id: audit.id, period: x.period, compare: x.compare, goal: x.goal, rating: x.check?.rating, ai: x.ai, search: x.search ? { now: x.search.now, before: x.search.before, error: x.search.error } : null, uk_only: x.uk_only };
 }
+
+/* ---------- Searches for the AI Overviews check ---------- */
+
+export const TERMS = 30;
+
+// The brand's most seen UK searches in Search Console, without its own name: the searches to check
+// for an AI Overview. At least 10 impressions, most seen first.
+export function pickTerms(rows, brand, n = TERMS) {
+  const own = [brand.name, ...(brand.match_names || []), ...(brand.match_domains || []).map((d) => String(d).replace(/^www\./, '').split('.')[0])]
+    .map((x) => String(x || '').trim().toLowerCase())
+    .filter((x) => x.length >= 3);
+  const seen = new Set();
+  return rows
+    .map((r) => ({ query: String(r.keys?.[0] || '').trim().replace(/\s+/g, ' '), impressions: r.impressions || 0 }))
+    .filter((r) => r.query && r.query.length <= 200 && r.impressions >= 10 && !own.some((o) => r.query.toLowerCase().includes(o)))
+    .sort((a, b) => b.impressions - a.impressions)
+    .filter((r) => !seen.has(r.query.toLowerCase()) && seen.add(r.query.toLowerCase()))
+    .slice(0, n)
+    .map((r) => r.query);
+}
+
+// The last 28 days of UK searches, ending three days ago (Search Console runs a little behind).
+export async function searchTerms(env, brand, today) {
+  const site = String(brand.gsc_site || '').trim();
+  if (!site) return [];
+  const end = addDays(today, -3);
+  const rows = await gscQuery(env, site, {
+    type: 'web',
+    startDate: addDays(end, -27),
+    endDate: end,
+    dimensions: ['query'],
+    dimensionFilterGroups: [{ filters: [{ dimension: 'country', operator: 'equals', expression: 'gbr' }] }],
+    rowLimit: 500,
+  });
+  return pickTerms(rows, brand);
+}

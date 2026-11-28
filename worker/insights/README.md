@@ -227,6 +227,14 @@ AI visibility tab gets a ChatGPT | Google AI Mode switch; the Overview, Competit
 on ChatGPT for now. Each answer costs $0.004 at DataForSEO (checked 28 Nov 2026), so 90 answers is
 about 36 cents. Locally, `INSIGHTS_FAKE_GOOGLE_AI=1` turns on canned Google answers.
 
+**Google AI Overviews.** A third engine, on with the same two secrets, for brands with Search
+Console set. Each run takes the brand's 30 most seen UK searches over the last 28 days (at least
+10 impressions, leaving out its own name and domain) and runs each once as a Google search through
+DataForSEO with the AI Overview loaded ($0.004 a search, checked 28 Nov 2026, so about 12 cents a
+run). Searches with no Overview are saved as `none`: counted, not scored. The AI visibility tab
+shows how many showed an Overview, then the usual numbers for those. Search ids are negative on
+`answers.prompt_id` and the group is S, so they never mix with the prompt list.
+
 **Cost.** Every answer is one OpenAI call with web search ($10 per 1,000 searches, and the search
 results count as input tokens at the model's rate) plus one small scoring call. The method note on
 each run shows its searches and tokens, so the real cost per run can be read off the first one.

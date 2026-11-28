@@ -19,6 +19,8 @@
 import { db, now, brandOf, parse } from './db.js';
 import { engineFor, enginesOn, engineName, EngineError } from './engine.js';
 import { scoreAnswer } from './score.js';
+import { searchTerms } from './audit.js';
+import { googleReady } from './google.js';
 import { takeScreen, homepageOf } from './screen.js';
 
 export const MAX_TRIES = 3;
@@ -42,6 +44,7 @@ export async function startRun(env, brand, { kind = 'manual', week = null, engin
   const d = db(env);
   const busy = await d.prepare(`SELECT id FROM runs WHERE brand_id = ? AND engine = ? AND status = 'running' LIMIT 1`).bind(brand.id, engine).first();
   if (busy) throw new RunError(`A ${engineName(engine)} run for this brand is still going. Wait for it to finish, or stop it first.`);
+  if (engine === 'google_aio') return startSearchRun(env, brand, { kind, week });
   const attempts = Math.min(10, Math.max(1, Number(brand.asks_per_week) || 3));
   const at = now();
   const run = await d
@@ -62,6 +65,27 @@ export async function startRun(env, brand, { kind = 'manual', week = null, engin
   }
   await d.prepare(`UPDATE runs SET total = ? WHERE id = ?`).bind(total, run.id).run();
   return { id: run.id, total };
+}
+
+// AI Overviews: the brand's top UK Search Console searches, each checked once (an Overview changes
+// far less between asks than a chat answer). Prompt ids are negative, one per search, so they never
+// clash with the prompt list; the group is S for searches.
+async function startSearchRun(env, brand, { kind, week }) {
+  if (!String(brand.gsc_site || '').trim() || !googleReady(env)) throw new RunError('AI Overviews needs Search Console on the brand.');
+  const terms = await searchTerms(env, brand, ukClock().day);
+  if (!terms.length) throw new RunError('Search Console has no UK searches to check yet.');
+  const d = db(env);
+  const at = now();
+  const run = await d
+    .prepare(`INSERT INTO runs (brand_id, kind, week, engine, country, attempts, total, status, started_at) VALUES (?, ?, ?, 'google_aio', ?, 1, ?, 'running', ?) RETURNING id`)
+    .bind(brand.id, kind, week, COUNTRY, terms.length, at)
+    .first();
+  await d
+    .prepare(`INSERT INTO answers (run_id, brand_id, prompt_id, prompt_text, grp, attempt, status, engine, created_at)
+      SELECT ?, ?, -(j.key + 1), j.value, 'S', 1, 'pending', 'google_aio', ? FROM json_each(?) j`)
+    .bind(run.id, brand.id, at, JSON.stringify(terms))
+    .run();
+  return { id: run.id, total: terms.length };
 }
 
 // Asks and scores up to `limit` answers. Returns what it did.
@@ -91,6 +115,12 @@ export async function processBatch(env, { limit = batchSize(env), runId = null }
         if (paused.has(a.engine)) return requeue(d, a, true, done);
         try {
           const r = await engineFor(env, a.engine).ask({ prompt: a.prompt_text, country: COUNTRY, brand, attempt: a.attempt });
+          if (r.none) {
+            // A Google search with no AI Overview: counted, not scored.
+            await d.prepare(`UPDATE answers SET status = 'none', model = ?, error = NULL, asked_at = ? WHERE id = ?`).bind(r.model, now(), a.id).run();
+            done.asked++;
+            return;
+          }
           const answer = { ...a, text: r.text, citations: r.citations };
           const s = await scoreAnswer(env, answer, brand);
           await d.batch([
@@ -193,7 +223,7 @@ export async function completeRuns(env) {
 export async function runProgress(env, runId) {
   const row = await db(env)
     .prepare(`SELECT r.id, r.status, r.total, r.started_at, r.completed_at,
-      sum(a.status = 'done') AS done, sum(a.status = 'failed') AS failed, sum(a.status = 'cancelled') AS cancelled,
+      sum(a.status IN ('done', 'none')) AS done, sum(a.status = 'failed') AS failed, sum(a.status = 'cancelled') AS cancelled,
       sum(a.status IN ('pending', 'working')) AS waiting,
       (SELECT count(*) FROM scores s WHERE s.run_id = r.id AND s.status IN ('pending', 'scoring')) AS scoring
       FROM runs r LEFT JOIN answers a ON a.run_id = r.id WHERE r.id = ? GROUP BY r.id`)

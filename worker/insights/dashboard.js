@@ -128,6 +128,7 @@ export function summarise(rows, brand) {
   return {
     total: all.length,
     done: count('done'),
+    none: count('none'),
     failed: count('failed'),
     cancelled: count('cancelled'),
     waiting: count('pending') + count('working'),
@@ -311,9 +312,9 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const lists = pagesIn(rowsOf(open), used);
   if (lists.length) {
     actions.push({
-      title: 'Get onto the pages ${who} reads',
+      title: `Get onto the pages ${who} reads`,
       why: `These are cited most in answers that leave you out: ${links(lists)}.`,
-      todo: 'Work down the list. Each one is a page ${who} trusts for this topic, and a mention there is likely to carry into its answers.',
+      todo: `Work down the list. Each one is a page ${who} trusts for this topic, and a mention there is likely to carry into its answers.`,
       watch: `“Of answers name you” goes up from ${rateOf(all)}%.`,
     });
   }
@@ -331,7 +332,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     actions.push({
       title: `Tackle “${esc(loud.label)}”`,
       why: `It shows in ${pctText(loud.answers, m.scored)} of answers${loud.example ? `, for example “${esc(loud.example)}”` : ''}.`,
-      todo: 'Read the answers marked ⚑ in Every answer below, then answer the point on your own pages, in your words, where ${who} will read it.',
+      todo: `Read the answers marked ⚑ in Every answer below, then answer the point on your own pages, in your words, where ${who} will read it.`,
       watch: `“${esc(loud.label)}” shows in fewer than ${pctText(loud.answers, m.scored)} of answers (Framing flags, below).`,
     });
   }
@@ -352,9 +353,11 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     ${phone}
     ${scoreBlock(all)}
     <div class="sum-nums">
-      ${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all), '', ' blue')}
+      ${engine === 'google_aio'
+        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all), '', ' blue')
+        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all), '', ' blue')}
       ${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA))}
-      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB))}
+      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB))}`}
       ${tile(share, 'of all the business mentions in those answers are you', { cls: share >= 20 ? 'ahead' : share >= 10 ? 'close' : 'behind', text: shareNote })}
     </div>
     <div class="sum-next">
@@ -519,7 +522,7 @@ export function answersList(m, { group, prompt, link, answerHref }) {
     ${m.groups.map((g) => `<a href="${esc(link({ group: g.key, prompt: null }))}"${group === g.key ? ' aria-current="page"' : ''}>${esc(g.key)}</a>`).join('')}
   </nav>`;
   const cell = (a) => {
-    if (a.status !== 'done') return `<span class="pill${a.status === 'failed' ? ' overdue' : ''}" title="${esc(a.error || '')}">${esc(a.status === 'working' ? 'asking' : a.status)}</span>`;
+    if (a.status !== 'done') return `<span class="pill${a.status === 'failed' ? ' overdue' : ''}" title="${esc(a.error || '')}">${esc({ working: 'asking', none: 'No AI Overview' }[a.status] || a.status)}</span>`;
     const label = a.brand_named ? (a.brand_position ? `#${a.brand_position}` : 'Named') : 'Not named';
     const flags = (a.flags || []).length;
     return `<a class="ans${a.brand_named ? ' yes' : ''}" href="${esc(answerHref(a.id))}">${esc(label)}${flags ? ` <b title="${flags} framing flag${flags === 1 ? '' : 's'}">${flags}⚑</b>` : ''}</a>`;
@@ -547,9 +550,11 @@ export function answersList(m, { group, prompt, link, answerHref }) {
 
 export function methodNote(run, m, model) {
   return `<section class="fine method"><h2>Method</h2><div class="cols">
-    <p>Run started ${esc(fmtDateTime(run.started_at))}${run.completed_at ? `, finished ${esc(fmtDateTime(run.completed_at))}` : ''}. Engine: ${run.engine === 'google_ai_mode' ? 'Google AI Mode through DataForSEO, location United Kingdom, desktop, in English' : `ChatGPT through the OpenAI API with web search on, location United Kingdom${model ? `, model ${esc(model)}` : ''}`}. Each prompt asked ${plural(run.attempts, 'time')}, ${plural(m.total, 'answer')} in all, ${m.done} answered${m.failed ? `, ${m.failed} failed` : ''}.</p>
-    <p>${(run.engine === 'google_ai_mode' ? ['Answers come from a real Google search in the UK, signed out, so they can differ from what a signed-in person sees.', LIMITS[1]] : LIMITS).map(esc).join(' ')}</p>
-    <p>${run.engine === 'google_ai_mode' ? `Cost this run: about $${(m.done * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring on a cheaper model.` : `Usage this run: ${num(m.tokens.searches)} web searches, ${num(m.tokens.input)} input and ${num(m.tokens.output)} output tokens for the answers (scoring is extra, on a cheaper model).`}</p>
+    <p>Run started ${esc(fmtDateTime(run.started_at))}${run.completed_at ? `, finished ${esc(fmtDateTime(run.completed_at))}` : ''}. ${run.engine === 'google_aio'
+      ? `Engine: Google search through DataForSEO, location United Kingdom, desktop, in English, with the AI Overview loaded. The searches are the brand's ${m.total} most seen UK searches in Search Console over the 28 days before the run, leaving out its own name, each checked once. An AI Overview showed on ${m.done}${m.none ? `, none on ${m.none}` : ''}${m.failed ? `, ${m.failed} failed` : ''}.`
+      : `Engine: ${run.engine === 'google_ai_mode' ? 'Google AI Mode through DataForSEO, location United Kingdom, desktop, in English' : `ChatGPT through the OpenAI API with web search on, location United Kingdom${model ? `, model ${esc(model)}` : ''}`}. Each prompt asked ${plural(run.attempts, 'time')}, ${plural(m.total, 'answer')} in all, ${m.done} answered${m.failed ? `, ${m.failed} failed` : ''}.`}</p>
+    <p>${(run.engine !== 'chatgpt' && run.engine ? ['Answers come from a real Google search in the UK, signed out, so they can differ from what a signed-in person sees.', LIMITS[1]] : LIMITS).map(esc).join(' ')}</p>
+    <p>${run.engine === 'google_aio' ? `Cost this run: about $${((m.done + m.none) * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring the Overviews on a cheaper model.` : run.engine === 'google_ai_mode' ? `Cost this run: about $${(m.done * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring on a cheaper model.` : `Usage this run: ${num(m.tokens.searches)} web searches, ${num(m.tokens.input)} input and ${num(m.tokens.output)} output tokens for the answers (scoring is extra, on a cheaper model).`}</p>
   </div></section>`;
 }
 
@@ -562,6 +567,12 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
   const model = rows.find((r) => r.model)?.model;
   const at = trend.findIndex((r) => r.id === run.id);
   const prev = trend.slice(at + 1).find((r) => r.status === 'complete' && r.n);
+  if (engine === 'google_aio') {
+    const seen = m.done + m.none;
+    const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
+    if (!m.done) return [runBar({ brand, run, promptCount, progress, sample }), note, answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
+  }
   return [
     runBar({ brand, run, promptCount, progress, sample }),
     summaryBlock(m, prev, screen, brand, engine),
@@ -599,7 +610,7 @@ function runBar({ brand, run, promptCount, progress, sample = false }) {
        ${run ? `<button type="button" class="ghost small" data-action="rescore" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Re-score this run" data-confirm="Score every answer again?" data-wait="Queuing the answers for scoring…">Re-score this run</button>` : ''}`;
   const status = running && g
     ? `<div class="grow" ${sample ? '' : 'id="progress" '}data-run="${run.id}"><p data-text>${esc(g.label)}</p><span class="meter"><span style="width:${g.percent}%"></span></span></div>`
-    : `<div class="grow">${run ? `Showing the run of ${esc(fmtDateTime(run.started_at))}` : 'No runs yet'}<span>${promptCount} prompts, each asked ${Number(brand.asks_per_week) || 3} times. Weekly run ${brand.active ? 'on' : 'off'}.</span></div>`;
+    : `<div class="grow">${run ? `Showing the run of ${esc(fmtDateTime(run.started_at))}` : 'No runs yet'}<span>${run?.engine === 'google_aio' ? `${plural(run.total, 'top search', 'top searches')} from Search Console, each checked once` : `${promptCount} prompts, each asked ${plural(Number(brand.asks_per_week) || 3, 'time')}`}. Weekly run ${brand.active ? 'on' : 'off'}.</span></div>`;
   return `<div class="run-bar">${status}${buttons}</div>`;
 }
 
