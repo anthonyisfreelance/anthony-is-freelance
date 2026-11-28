@@ -547,7 +547,11 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(acts[2].title, /lists\.example/);
   const html = overviewTab({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' });
   assert.match(html, /How people find you/);
+  assert.match(html, /<h1 class="ov-h1">.*Stronger in AI answers, slipping on Google<\/h1>/s);
   assert.match(html, /Got in touch/);
+  assert.match(html, /The brand's own lifestyle image goes here/);
+  const { coverTitle } = await import('./overview.js');
+  assert.equal(coverTitle(overviewOf({ brand, today: '2026-11-28' })), 'How people find you');
   assert.match(html, /href="\/admin\/brands\/x\/ga4\/#check"/);
   assert.ok(!html.includes('Best <b>') && !html.includes('<i>'));
   // Nothing saved yet: no errors, and it says what to run.
@@ -1012,8 +1016,17 @@ if (BASE) {
     const r = await get(`/admin/brands/${slug}/overview/`);
     assert.equal(r.status, 200);
     const t = await r.text();
-    assert.match(t, /How people find you/);
+    assert.match(t, /How people find you|<h1 class="ov-h1">/);
     assert.match(t, /aria-current="page">Overview/);
+    assert.match(t, /<body class="site">/);
+    const c = await act('cover-fetch', slug);
+    assert.equal(c.ok, true, c.error);
+    const t2 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    const src = t2.match(/<img class="ov-cover" src="([^"]+)"/)?.[1];
+    assert.ok(src, 'the cover on the page');
+    assert.equal((await get(src.replace(/&amp;/g, '&'))).status, 200);
+    // The other tabs keep their look for now.
+    assert.ok(!(await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text())).includes('<body class="site">'));
     const list = await get('/admin/').then((x) => x.text());
     assert.match(list, new RegExp(`/admin/brands/${slug}/overview/`));
   });

@@ -97,7 +97,7 @@ export function stageBlocks(items) {
 
 // The full HTML page. `base` is the site origin, so fonts load the same in the browser and in the
 // PDF renderer (which receives the HTML directly).
-export function shell({ title, base, body, css = '', script = '', bar = '' }) {
+export function shell({ title, base, body, css = '', script = '', bar = '', bodyClass = '' }) {
   return `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -109,7 +109,7 @@ export function shell({ title, base, body, css = '', script = '', bar = '' }) {
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>${CSS}${css}</style>
 </head>
-<body>
+<body${bodyClass ? ` class="${esc(bodyClass)}"` : ''}>
 ${bar}
 <article class="sheet">
 ${body}

@@ -193,6 +193,19 @@ export const STEPS = [
       PRIMARY KEY (brand_id, url)
     )`,
   ],
+  // 8: the brand's cover image for the Overview (cover.js): its lifestyle image, taken from the
+  // address in Settings or the image the homepage shares (og:image), kept here because the pages
+  // only show images from this site.
+  [
+    `ALTER TABLE brands ADD COLUMN cover_url TEXT NOT NULL DEFAULT ''`,
+    `CREATE TABLE IF NOT EXISTS covers (
+      brand_id INTEGER PRIMARY KEY REFERENCES brands(id),
+      src TEXT NOT NULL,
+      type TEXT NOT NULL,
+      image BLOB NOT NULL,
+      fetched_at TEXT NOT NULL
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

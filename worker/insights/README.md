@@ -112,7 +112,13 @@ raw first row of each block. The history starts from the first snapshot.
 
 ## Overview
 
-The first tab, and where the brands list opens. One page on how people find the brand, from what
+The first tab, and where the brands list opens. It is the first page in the anthonyis.uk look
+(`theme: 'site'` on `brandShell`, styles in `SITE_CSS`, scoped to `body.site`): the dark ground,
+capitals with the + eyebrow +, blue numbers, hairlines, 50/50 splits. The other tabs move over one
+at a time. The page opens with the brand's own lifestyle image (`cover.js`: the Cover image address
+in Settings, else the image the homepage shares as og:image, saved in `covers`; fetched on a
+settings change, from the button, and with the first weekly run), and has a shop floor section
+with the homepage phone screenshot and the Clarity numbers when there are any. One page on how people find the brand, from what
 is already saved (the latest finished run, the run before it, and the latest GA4 audit), so it
 costs nothing to open (`overview.js`).
 
