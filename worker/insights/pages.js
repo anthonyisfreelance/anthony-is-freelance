@@ -262,7 +262,7 @@ export function runStrip(brand, runs = []) {
   </section>`;
 }
 
-export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = '', runs = [], aside = '', footer = '' }) {
+export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = 'site', runs = [], aside = '', footer = '' }) {
   const body = `
   ${masthead('Insights', brand.name)}
   ${theme === 'site' ? '' : `<h1>${eyebrow(TABS.find(([k]) => k === active)?.[1] || 'Brand')}${esc(brand.name)}</h1>`}

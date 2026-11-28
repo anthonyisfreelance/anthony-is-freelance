@@ -456,7 +456,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
 // (.ov-dark) flip the colours for the spotlight and the footer. Scoped to body.site.
 export const OVERVIEW_CSS = '';
 export const SITE_CSS = `
-body.site { --desk: #ffffff; --paper: #ffffff; --ink: #111111; --muted: #5c5c5c; --line: #d8d8d8; --box: #f7f7f7; --on-desk: #ffffff; color-scheme: light; padding: 0; background: #ffffff; }
+body.site { --desk: #ffffff; --paper: #ffffff; --ink: #111111; --muted: #5c5c5c; --line: #d8d8d8; --box: #f7f7f7; --on-desk: #111111; color-scheme: light; padding: 0; background: #ffffff; }
 body.site .bar { max-width: none; margin: 0; padding: 12px 24px; background: #111111; color: #ffffff; text-transform: uppercase; }
 body.site .bar a { color: #ffffff; }
 body.site .sheet { max-width: none; margin: 0; padding: 0; background: transparent; color: var(--ink); box-shadow: none; }
@@ -581,5 +581,111 @@ a.ov-badge:hover { border-color: var(--ink); }
 @media (max-width: 560px) {
   .ov-stats, .ov-two { grid-template-columns: 1fr; }
   .ov-h1, .ov-h2 { font-size: 28px; }
+}
+
+/* ---- The detail tabs in the site style: the same margins, headings, numbers and hairlines as the
+   Overview. The dark summary at the top of a tab becomes a full-width dark band. ---- */
+body.site .sheet > :not(.mast):not(.doc-tabs):not(.tabs-row):not(.ov-hero):not(.ov-band):not(.ov-floor):not(.ov-sec):not(.ov-edit):not(.summary):not(.tools):not(.run-strip) { margin-left: 24px; margin-right: 24px; }
+body.site .sheet > .run-strip { margin: 32px 24px 0; }
+body.site .sheet > .engine-switch { margin-top: 40px; }
+body.site .sheet > .run-bar { margin-top: 40px; }
+body.site .run-bar { padding: 16px 0; background: transparent; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+body.site .run-bar .grow { font-size: 16px; }
+body.site .run-bar .grow > span { margin-top: 4px; font: 400 14px/1.4 var(--serif); }
+body.site .summary { margin: 40px 0 0; padding: 80px 24px; --ink: #ffffff; --muted: #c9c9c9; --line: #393939; --on-desk: #ffffff; --box: #1c1c1c; background: #111111; color: #ffffff; }
+body.site .summary + * { margin-top: 0; }
+body.site .summary h2 { font: 500 14px/1.3 var(--display); text-transform: none; }
+body.site .summary h2::before { content: "+ "; }
+body.site .summary h2::after { content: " +"; }
+body.site .eyebrow-d { font-size: 14px; text-transform: none; color: #ffffff; }
+body.site .eyebrow-d::before { content: "+ "; }
+body.site .eyebrow-d::after { content: " +"; }
+body.site .sum-nums .big, body.site .score { color: var(--blue); }
+body.site .score small { color: #c9c9c9; }
+body.site .sum-nums .lbl { font-size: 18px; color: #ffffff; }
+body.site .steps .n { font-size: 64px; }
+body.site .steps h3 { font-size: 26px; text-transform: uppercase; }
+body.site .step-rows dd { font: 400 16px/1.5 var(--serif); }
+body.site .ga-headline { font: 400 26px/1.4 var(--serif); }
+body.site .ga-when { font-size: 38px; }
+body.site .detail-h { margin-top: 80px; padding: 0; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
+body.site .detail-h::before { content: "+ Behind the numbers +"; display: block; margin-bottom: 24px; font: 500 14px/1.3 var(--display); text-transform: none; }
+body.site .sec { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 0; padding: 80px 0; border-top: 1px solid var(--line); }
+body.site .sec.full { display: block; }
+body.site .detail-h + * , body.site .detail-h + .sec { border-top: 0; padding-top: 40px; }
+body.site .sec h2, body.site .sec.full > h2 { margin: 0 0 40px; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
+body.site .sec:not(.full) h2 { margin-bottom: 0; }
+body.site .sec > h3, body.site .sub-h { margin: 48px 0 24px; font: 500 26px/1.15 var(--display); text-transform: uppercase; }
+body.site .sec-note, body.site .note { font: 400 16px/1.5 var(--serif); letter-spacing: 0; color: var(--muted); }
+body.site .sec.full > h2 + .sec-note { margin: -16px 0 32px; }
+body.site th { padding-bottom: 16px; font: 500 14px/1.3 var(--display); text-transform: uppercase; color: var(--ink); }
+body.site td { padding: 16px 24px 16px 0; font: 500 16px/1.35 var(--display); }
+body.site td .url, body.site .url { font: 400 13px/1.4 var(--serif); }
+body.site .totals { gap: 40px; }
+body.site .totals dt { font: 500 18px/1.4 var(--display); color: var(--ink); }
+body.site .totals dd { margin-top: 12px; font-size: 64px; color: var(--blue); text-transform: none; }
+body.site .totals p { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.35 var(--display); }
+body.site .gap-row { gap: 40px; }
+body.site .gap-row > div { padding: 0; background: transparent; }
+body.site .gap-row .k { order: 2; padding-top: 12px; font: 500 18px/1.4 var(--display); color: var(--ink); }
+body.site .gap-row .v { order: 1; font-size: 64px; color: var(--blue); }
+body.site .gap-row .small { order: 3; font: 400 14px/1.45 var(--serif); }
+body.site .found { gap: 40px; }
+body.site .found-card, body.site .band, body.site .tchart, body.site .excerpts li { padding: 0; background: transparent; }
+body.site .found-card { padding-top: 16px; border-top: 1px solid var(--line); }
+body.site .found-card .big { font-size: 64px; color: var(--blue); }
+body.site .band { padding-top: 12px; border-top: 1px solid var(--line); }
+body.site .band .big { font-size: 48px; }
+body.site .tchart { padding-top: 16px; border-top: 1px solid var(--line); }
+body.site .tchart .was { stroke: #111111; stroke-width: 1.25; stroke-dasharray: 2 5; }
+body.site .tchart text { font-size: 12px; }
+body.site .ga-card { padding: 24px 0 0; background: transparent; border-top: 1px solid #393939; }
+body.site .ga-card.lead { border-top-color: var(--blue); }
+body.site .ga-card .big { font-size: 64px; }
+body.site .new-audit { padding: 32px 0; background: transparent; border-top: 1px solid var(--line); }
+body.site details.ga-more { margin-top: 0; border-top: 1px solid var(--line); }
+body.site details.ga-more > summary { padding: 40px 0; font-size: 38px; line-height: 1.1; }
+body.site .method { padding: 80px 0; }
+body.site .method h2 { font-size: 26px; }
+body.site .fine, body.site .fine p { font: 400 14px/1.5 var(--serif); letter-spacing: 0; color: var(--muted); }
+body.site .empty { padding: 80px 0; font: 400 18px/1.5 var(--serif); }
+body.site .answer-q { font-size: 38px; }
+body.site .answer-text { font: 400 17px/1.6 var(--serif); }
+body.site .placeholder { padding: 40px 0; background: transparent; border-top: 1px solid var(--line); }
+body.site .totals > div { display: flex; flex-direction: column; padding: 0; background: transparent; }
+body.site .totals dd { order: 1; margin-top: 0; }
+body.site .totals dt { order: 2; margin-top: 16px; }
+body.site .totals p { order: 3; }
+body.site .steps li { grid-template-columns: 112px minmax(0, 1fr); }
+body.site .rcard, body.site .desc-card, body.site .site-card { padding: 24px 0 0; background: transparent; border-top: 1px solid var(--line); }
+body.site .desc-card.me, body.site .desc-card.you { border: 0; border-top: 2px solid var(--blue); }
+body.site .rcard .big, body.site .rcard .score { color: var(--blue); }
+body.site .bh-body .n { font: 500 64px/0.9 var(--display); }
+body.site .bh-body h3 { margin-top: 16px; font-size: 26px; text-transform: uppercase; }
+/* Change in blue when it's good news, in plain ink when it isn't: no greens and reds. */
+body.site .chg.good, body.site .chg.up, body.site .vl.good, body.site .pchg.good, body.site .band .chg.good, body.site .found-card .chg.good, body.site .ga-card .chg.good, body.site .sum-nums .chg.up { color: var(--blue); }
+body.site .chg.bad, body.site .chg.down, body.site .vl.bad, body.site .pchg.bad, body.site .band .chg.bad, body.site .found-card .chg.bad, body.site .sum-nums .chg.down { color: var(--ink); }
+body.site .summary .chg.good, body.site .summary .chg.up { color: #6b9bff; }
+body.site .rcard .chg.up { color: var(--ink); }
+body.site .rcard .chg.down { color: var(--blue); }
+body.site .parts .div .pos > span { background: var(--blue); }
+body.site .parts .div .neg > span { background: var(--ink); }
+body.site .sum-nums .verdict.ahead, body.site .sum-score .verdict.ahead { border-color: var(--blue); }
+body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border-color: #8a8a8a; }
+body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: #ffffff; }
+body.site .h2h td.beat { color: var(--ink); background: var(--box); }
+html:has(body.site) { background: #ffffff; }
+body.site .table-wrap { overflow-x: auto; }
+body.site { min-height: 100vh; }
+body.site .sheet > .doc-tabs + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .tabs-row + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .run-strip + :not(.ov-hero):not(.summary) { margin-top: 40px; }
+@media (max-width: 1023px) {
+  body.site .sec { grid-template-columns: 1fr; gap: 24px; padding: 64px 0; }
+  body.site .sec h2, body.site .detail-h, body.site details.ga-more > summary { font-size: 28px; }
+  body.site .summary { padding: 48px 24px; }
+  body.site .totals dd, body.site .gap-row .v, body.site .found-card .big, body.site .ga-card .big { font-size: 48px; }
+  body.site .steps .n { font-size: 40px; }
+  body.site .summary .sum-nums .big { font-size: 48px; }
+  body.site .ga-headline, body.site .ov-stand { font-size: 22px; }
+  body.site .steps li { grid-template-columns: 56px minmax(0, 1fr); }
 }
 `;

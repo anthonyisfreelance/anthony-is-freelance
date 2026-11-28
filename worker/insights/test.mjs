@@ -873,6 +873,12 @@ if (BASE) {
     assert.match(g.label, /18 answered, 3 failed/);
   });
 
+  await test('Run now: one engine on its own, from its view', async () => {
+    for (let i = 0; i < 12; i++) await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
+    const page = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
+    assert.match(page, /data-value="google_ai_mode"[^>]*>Run Google AI Mode only/);
+  });
+
   let answerId;
   await test('dashboard: the numbers from Part 1 and every answer', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
@@ -1085,8 +1091,8 @@ if (BASE) {
     assert.match(t, /class="tabs-row"/, 'the date beside the tabs');
     const c = await act('cover-fetch', slug);
     assert.equal(c.ok, true, c.error);
-    // The other tabs keep their look for now.
-    assert.ok(!(await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text())).includes('<body class="site">'));
+    // Every tab is in the site style now.
+    assert.ok((await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text())).includes('<body class="site">'));
     const list = await get('/admin/').then((x) => x.text());
     assert.match(list, new RegExp(`/admin/brands/${slug}/overview/`));
   });

@@ -35,7 +35,9 @@ export class RunError extends Error {}
 
 // One run per engine. Starts ChatGPT, and Google AI Mode when it's set up; returns the ChatGPT run.
 // A Google run that can't start (one already going) doesn't stop the ChatGPT one.
+// opts.only: one engine on its own (from its view on the AI visibility tab).
 export async function startRuns(env, brand, opts = {}) {
+  if (opts.only) return startRun(env, brand, { ...opts, engine: opts.only });
   const [first, ...rest] = enginesOn(env);
   const run = await startRun(env, brand, { ...opts, engine: first });
   for (const engine of rest) await startRun(env, brand, { ...opts, engine }).catch((e) => console.error('[insights] run', engine, brand.slug, e.message));
