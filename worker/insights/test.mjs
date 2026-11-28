@@ -903,7 +903,7 @@ if (BASE) {
   let answerId;
   await test('dashboard: the numbers from Part 1 and every answer', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    for (const s of ['Mention rate', 'Average position when named', 'Group A against group B', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Method', 'Read the trend, not a single answer']) {
+    for (const s of ['Named in answers', 'Your usual place in the list', 'Found when they just ask?', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Method', 'Read the trend, not a single answer']) {
       assert.ok(page.includes(s), `missing "${s}"`);
     }
     assert.ok(!page.includes('<img src=x'));
