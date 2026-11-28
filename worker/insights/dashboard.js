@@ -414,12 +414,12 @@ export function groupTable(m, link) {
     <tbody>${rows || '<tr><td colspan="6" class="muted">No answers yet.</td></tr>'}</tbody></table></div></section>`;
 }
 
-export function insteadTable(m) {
+export function insteadTable(m, link = null) {
   const rows = m.instead
-    .map((r, i) => `<tr><td><span class="n">${i + 1}</span>${esc(r.name)}</td><td class="r">${r.answers}</td><td class="r">${pctText(r.answers, m.scored)}</td><td class="r">${pos(r.positions.reduce((t, p) => t + p, 0) / r.positions.length)}</td><td class="r">${r.above}</td></tr>`)
+    .map((r, i) => `<tr><td><span class="n">${i + 1}</span>${link ? `<a href="${esc(link({ named: r.name, group: null, prompt: null }))}">${esc(r.name)}</a>` : esc(r.name)}</td><td class="r">${r.answers}</td><td class="r">${pctText(r.answers, m.scored)}</td><td class="r">${pos(r.positions.reduce((t, p) => t + p, 0) / r.positions.length)}</td><td class="r">${r.above}</td></tr>`)
     .join('');
   return `<section class="sec full"><h2>Who is named instead</h2>
-    <p class="sec-note">Businesses and people recommended in these answers, other than the brand. Counted once per answer.</p>
+    <p class="sec-note">Businesses and people recommended in these answers, other than the brand. Counted once per answer. Open a name to see the answers that recommend it.</p>
     <div class="table-wrap"><table>
     <thead><tr><th>Name</th><th class="r">Answers</th><th class="r">Share</th><th class="r">Avg position</th><th class="r">Above the brand</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="5" class="muted">Nobody yet.</td></tr>'}</tbody></table></div></section>`;
@@ -515,17 +515,22 @@ export function runList(trend, current, link) {
 }
 
 // Every answer in the run, one row per prompt with its attempts, filtered by group or prompt.
-export function answersList(m, { group, prompt, link, answerHref }) {
-  const list = m.prompts.filter((p) => (!group || p.grp === group) && (!prompt || p.prompt_id === prompt));
+export function answersList(m, { group, prompt, link, answerHref, named = null }) {
+  // ?named= shows only the prompts where that business was recommended, and marks those attempts.
+  const nk = named ? nameKey(named) : '';
+  const names = (a) => nk && (a.recommended || []).some((x) => nameKey(x.name) === nk);
+  const list = m.prompts.filter((p) => (!group || p.grp === group) && (!prompt || p.prompt_id === prompt) && (!nk || p.answers.some(names)));
   const filters = `<nav class="views filters" aria-label="Filter answers">
-    <a href="${esc(link({ group: null, prompt: null }))}"${!group && !prompt ? ' aria-current="page"' : ''}>All</a>
-    ${m.groups.map((g) => `<a href="${esc(link({ group: g.key, prompt: null }))}"${group === g.key ? ' aria-current="page"' : ''}>${esc(g.key)}</a>`).join('')}
+    <a href="${esc(link({ group: null, prompt: null, named: null }))}"${!group && !prompt && !nk ? ' aria-current="page"' : ''}>All</a>
+    ${m.groups.map((g) => `<a href="${esc(link({ group: g.key, prompt: null, named: null }))}"${group === g.key ? ' aria-current="page"' : ''}>${esc(g.key)}</a>`).join('')}
+    ${nk ? `<a href="${esc(link({ group: null, prompt: null, named: null }))}" aria-current="page">Naming ${esc(named)} ×</a>` : ''}
   </nav>`;
   const cell = (a) => {
     if (a.status !== 'done') return `<span class="pill${a.status === 'failed' ? ' overdue' : ''}" title="${esc(a.error || '')}">${esc({ working: 'asking', none: 'No AI Overview' }[a.status] || a.status)}</span>`;
     const label = a.brand_named ? (a.brand_position ? `#${a.brand_position}` : 'Named') : 'Not named';
     const flags = (a.flags || []).length;
-    return `<a class="ans${a.brand_named ? ' yes' : ''}" href="${esc(answerHref(a.id))}">${esc(label)}${flags ? ` <b title="${flags} framing flag${flags === 1 ? '' : 's'}">${flags}⚑</b>` : ''}</a>`;
+    const them = names(a);
+    return `<a class="ans${a.brand_named ? ' yes' : ''}${them ? ' them' : ''}" href="${esc(answerHref(a.id))}"${them ? ` title="Recommends ${esc(named)}"` : ''}>${esc(label)}${them ? ' ●' : ''}${flags ? ` <b title="${flags} framing flag${flags === 1 ? '' : 's'}">${flags}⚑</b>` : ''}</a>`;
   };
   const rows = list
     .map((p) => {
@@ -539,7 +544,7 @@ export function answersList(m, { group, prompt, link, answerHref }) {
       .map((a) => `<li><a href="${esc(answerHref(a.id))}">Attempt ${a.attempt}</a><p>${esc(String(a.text).replace(/\s+/g, ' ').slice(0, 320))}…</p></li>`).join('')
     : '';
   return `<section class="sec full" id="answers"><h2>Every answer</h2>
-    <p class="sec-note">Each prompt with its attempts. #2 means the brand was the second business recommended. Open any one to read it in full.</p>
+    <p class="sec-note">Each prompt with its attempts. #2 means the brand was the second business recommended. Open any one to read it in full.${nk ? ` ● marks the answers that recommend ${esc(named)}.` : ''}</p>
     ${filters}
     <div class="table-wrap"><table class="answers">
     <thead><tr><th></th><th>Prompt</th><th class="r">Named</th><th>Attempts</th></tr></thead>
@@ -561,7 +566,7 @@ export function methodNote(run, m, model) {
 /* ---------- The tab ---------- */
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
-export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt' }) {
+export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt' }) {
   if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand);
   const model = rows.find((r) => r.model)?.model;
@@ -570,8 +575,8 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
   if (engine === 'google_aio') {
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
-    if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref }), methodNote(run, m, model)].join('\n');
+    if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
@@ -581,10 +586,10 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     gapBlock(m),
     `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`,
     groupTable(m, link),
-    insteadTable(m),
+    insteadTable(m, link),
     citedTables(m),
     flagTable(m, answerHref),
-    answersList(m, { group, prompt, link, answerHref }),
+    answersList(m, { group, prompt, link, answerHref, named }),
     methodNote(run, m, model),
   ].join('\n');
 }
@@ -842,6 +847,7 @@ table.answers td.g-key { width: 24px; color: var(--muted); }
 td.atts { white-space: nowrap; }
 .ans, td.atts .pill { display: inline-block; margin: 0 6px 4px 0; padding: 4px 8px; border: 1px solid var(--line); font: 500 12px/1 var(--display); text-decoration: none; color: var(--muted); }
 .ans.yes { border-color: var(--blue); color: var(--blue); }
+.ans.them { border-color: var(--ink); color: var(--ink); }
 .ans b { font-weight: 500; color: var(--red); }
 .excerpts { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .excerpts li { padding: 12px; background: var(--box); }
