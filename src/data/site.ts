@@ -221,3 +221,8 @@ export const MEGA = {
     mostReadLabel: 'Most read',
   },
 } as const;
+
+// Microsoft Clarity project id (Clarity > Settings > Overview, or the code in the project's address).
+// Loads only on anthonyis.uk, and only after Accept on the cookie banner (src/components/Clarity.astro).
+// Empty means Clarity stays off.
+export const CLARITY_PROJECT = 'xlyvky40fd';
