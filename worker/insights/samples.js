@@ -17,6 +17,7 @@ import { runAudit, periodFrom, trafficOf } from './audit.js';
 import { ga4Tab } from './ga4view.js';
 import { overviewTab } from './overview.js';
 import { behaviourTab, readDay, fakeExport } from './clarity.js';
+import { FAKE_SVG } from './cover.js';
 import { competitorsTab } from './competitors.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { placeholderSvg } from './screen.js';
@@ -264,8 +265,13 @@ export async function samples(request, env, url, parts, ctx) {
   }
   if (slug === 'ai-overview') {
     const prev = runs[runs.length - 2];
-    const hrefs = { ai: `${P}ai-visibility/`, competitors: `${P}ai-competitors/`, listed: `${P}ai-competitors/#listed`, ga4: `${P}ai-ga4/`, check: `${P}ai-ga4/#check` };
-    return html(shellOf('overview', overviewTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit: await sampleAudit(), today: '2026-11-03', hrefs })));
+    const hrefs = { ai: `${P}ai-visibility/`, competitors: `${P}ai-competitors/`, listed: `${P}ai-competitors/#listed`, ga4: `${P}ai-ga4/`, check: `${P}ai-ga4/#check`, behaviour: `${P}ai-behaviour/` };
+    const media = {
+      cover: `data:image/svg+xml;base64,${btoa(FAKE_SVG)}`,
+      phone: { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z' },
+    };
+    const days = Array.from({ length: 21 }, (_, i) => ({ day: new Date(Date.UTC(2026, 9, 13 + i)).toISOString().slice(0, 10), data: readDay(fakeExport({}), fakeExport({ dimension1: 'URL' })) }));
+    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', content: overviewTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit: await sampleAudit(), today: '2026-11-03', hrefs, media, days }) })));
   }
   if (slug === 'ai-ga4') {
     const a = await sampleAudit();

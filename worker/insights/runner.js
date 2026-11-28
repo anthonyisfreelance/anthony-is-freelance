@@ -22,6 +22,7 @@ import { scoreAnswer } from './score.js';
 import { searchTerms } from './audit.js';
 import { googleReady } from './google.js';
 import { clarityDue, clarityReady, snapshot } from './clarity.js';
+import { fetchCover, coverInfo } from './cover.js';
 import { takeScreen, homepageOf } from './screen.js';
 
 export const MAX_TRIES = 3;
@@ -297,6 +298,8 @@ export async function cron(env, when = new Date()) {
         out.started.push(await startRuns(env, brand, { kind: 'weekly', week: clock.week }));
         // A fresh phone screenshot of the homepage with each weekly run.
         if (homepageOf(brand)) await takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', brand.slug, e.message));
+        // And the cover image for the Overview, the first time.
+        if (!(await coverInfo(env, brand.id))) await fetchCover(env, brand).catch((e) => console.error('[insights] cover', brand.slug, e.message));
       } catch (e) {
         console.error('[insights] weekly run', b.slug, e.message);
       }
