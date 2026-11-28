@@ -181,7 +181,7 @@ export function phoneFrame(screen) {
   const host = screen.url ? domainOf(screen.url) : '';
   return `<div class="iphone"><i class="hw act" aria-hidden="true"></i><i class="hw vup" aria-hidden="true"></i><i class="hw vdn" aria-hidden="true"></i><i class="hw pwr" aria-hidden="true"></i><i class="hw cam" aria-hidden="true"></i><div class="phone-screen">
     <div class="ios-status ${isDark(tint) ? 'on-dark' : 'on-light'}" style="background:${tint}"><span class="time">9:41</span><span class="island" aria-hidden="true"></span><span class="icons">${SIGNAL}${WIFI}${BATTERY}</span></div>
-    <div class="ios-page">${screen.src ? `<img src="${esc(screen.src)}" alt="${esc(`The homepage of ${host} on a phone in Safari`)}" width="390" height="714">` : ''}</div>
+    <div class="ios-page">${screen.src ? `<img src="${esc(screen.src)}" alt="${esc(screen.alt || `The homepage of ${host} on a phone in Safari`)}" width="390" height="714">` : ''}</div>
     <div class="ios-safari"><span class="round">${BACK}</span><span class="addr">${LOCK}<b>${esc(host)}</b>${RELOAD}</span><span class="round">${DOTS}</span><i class="home" aria-hidden="true"></i></div>
   </div></div>`;
 }

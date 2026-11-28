@@ -9,6 +9,7 @@ import { formatPromptList } from './prompts.js';
 import { GA4_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
 import { OVERVIEW_CSS } from './overview.js';
+import { CLARITY_CSS, claritySecret } from './clarity.js';
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 export const TABS = [
@@ -16,6 +17,7 @@ export const TABS = [
   ['', 'AI visibility'],
   ['competitors', 'Competitors'],
   ['ga4', 'GA4'],
+  ['behaviour', 'Behaviour'],
   ['reports', 'Reports'],
   ['schedule', 'Schedule'],
 ];
@@ -126,7 +128,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + OVERVIEW_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + OVERVIEW_CSS + CLARITY_CSS;
 
 export function insightsShell({ base, title, body, bar = '' }) {
   return shell({ title, base, body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT, bar });
@@ -174,7 +176,7 @@ const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide 
 const lines = (list) => esc((list || []).join('\n'));
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', clarity_project: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -187,6 +189,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Launch date', `<input name="launch_date" type="date" value="${esc(b.launch_date || '')}">`, { hint: 'Optional. Marked on every chart.' })}
     ${field('GA4 property', `<input name="ga4_property" inputmode="numeric" maxlength="20" value="${esc(b.ga4_property || '')}">`, { hint: 'Optional. The property number, for the GA4 audit.' })}
     ${field('Search Console property', `<input name="gsc_site" maxlength="200" placeholder="sc-domain:example.com" value="${esc(b.gsc_site || '')}">`, { hint: 'Optional. A domain property (sc-domain:example.com) or a URL prefix (https://www.example.com/). Read alongside GA4.' })}
+    ${field('Clarity project id', `<input name="clarity_project" maxlength="40" pattern="[A-Za-z0-9]+" value="${esc(b.clarity_project || '')}">`, { hint: `Optional, for links into Clarity: the code in the project's address (clarity.microsoft.com/projects/view/<this>/). The Clarity token goes in Cloudflare as a secret${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${claritySecret(b.slug)}`}.` })}
     ${field('GA4 lead event', `<input name="ga4_goal" maxlength="40" placeholder="generate_lead" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty for a shop: the audit counts purchases. For a site that takes enquiries, the key event to count as a lead.' })}
     ${field('Times each prompt is asked a week', `<input name="asks_per_week" type="number" min="1" max="10" value="${Number(b.asks_per_week) || 3}">`)}
     ${field('Weekly run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}

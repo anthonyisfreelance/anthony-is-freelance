@@ -172,6 +172,27 @@ export const STEPS = [
       PRIMARY KEY (brand_id, rkey)
     )`,
   ],
+  // 7: Microsoft Clarity (clarity.js). The brand's Clarity project id (for links only; the token is
+  // a Cloudflare secret), one saved snapshot a day, and phone screenshots of the pages it flags.
+  [
+    `ALTER TABLE brands ADD COLUMN clarity_project TEXT NOT NULL DEFAULT ''`,
+    `CREATE TABLE IF NOT EXISTS clarity_days (
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      day TEXT NOT NULL,
+      data TEXT NOT NULL,
+      fetched_at TEXT NOT NULL,
+      PRIMARY KEY (brand_id, day)
+    )`,
+    `CREATE TABLE IF NOT EXISTS page_shots (
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      url TEXT NOT NULL,
+      type TEXT,
+      image BLOB,
+      tint TEXT,
+      taken_at TEXT NOT NULL,
+      PRIMARY KEY (brand_id, url)
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

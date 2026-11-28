@@ -91,6 +91,25 @@ lead event (empty for a shop), a UK-only switch, how many times each
   Code.gs, paste it into the Apps Script project and deploy a new version (Deploy > Manage
   deployments > edit > Version: New version > Deploy). The URL stays the same.
 
+## Behaviour (Microsoft Clarity)
+
+`clarity.js`. Clarity's Data Export API gives numbers only, no heatmaps or recordings, for the
+last 1 to 3 days, 10 calls per project per day (checked 28 Nov 2026). So the cron saves one
+snapshot a morning per brand (from 7am UK, tried hourly until it works): two calls, the whole site
+and by page (`dimension1=URL`), kept in `clarity_days` as the totals, the 60 busiest pages and the
+raw first row of each block. The history starts from the first snapshot.
+
+- **Token:** per Clarity project, a Cloudflare secret named `CLARITY_TOKEN_<SLUG>` (the brand's
+  short name in capitals, hyphens as underscores). Settings shows the exact name. The optional
+  Clarity project id on the brand is only for links into Clarity.
+- **The tab** reads the last 28 days: visits, rage clicks, dead clicks and quick backs as shares
+  of visits (weighted by visits across days), a rule-written headline, and the pages to look at
+  first (20+ visits, ranked by rage + dead + quick back), each with a phone screenshot once taken
+  (`page_shots`, 3 at a time) and links to the page and to Clarity for the heatmap and recordings.
+- **Field names:** Clarity documents only the Traffic block, so the rest are read defensively and
+  show a dash when missing. Check the first real snapshot; the raw rows are saved to put it right.
+- `INSIGHTS_FAKE_CLARITY=1` turns on canned responses locally.
+
 ## Overview
 
 The first tab, and where the brands list opens. One page on how people find the brand, from what

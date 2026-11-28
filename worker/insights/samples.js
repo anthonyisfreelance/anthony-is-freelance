@@ -16,6 +16,7 @@ import { brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } fro
 import { runAudit, periodFrom, trafficOf } from './audit.js';
 import { ga4Tab } from './ga4view.js';
 import { overviewTab } from './overview.js';
+import { behaviourTab, readDay, fakeExport } from './clarity.js';
 import { competitorsTab } from './competitors.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { placeholderSvg } from './screen.js';
@@ -155,6 +156,7 @@ const PAGES = [
   ['ai-running', 'A run in progress', 'The progress bar while a run is being asked.'],
   ['ai-answer', 'One answer in full', 'The scoring, the full text with the brand marked, and its cited links.'],
   ['ai-settings', 'Brand settings and prompts', 'The brand form and the grouped prompt list.'],
+  ['ai-behaviour', 'Behaviour tab', 'Microsoft Clarity over the last 28 days: rage clicks, dead clicks and quick backs, and the pages to look at first.'],
   ['ai-competitors', 'Competitors tab', 'The field, the closest competitors, head to head by group, where to get listed, how each is described, and their sites.'],
   ['ai-schedule', 'Schedule tab', 'The weekly run. Dated runs arrive in phase 4.'],
   ['ai-ga4', 'GA4 tab', 'An audit: the data check with its trust rating, the numbers, AI traffic and Google search.'],
@@ -247,6 +249,14 @@ export async function samples(request, env, url, parts, ctx) {
     return html(withFeedback(brandSettings({ base, brand: { ...brand, slug: 'SAMPLE' }, prompts: PROMPTS.map((p, i) => ({ ...p, position: i + 1 })), sample: true, back: `${P}ai-visibility/` })));
   }
   if (slug === 'ai-schedule') return html(shellOf('schedule', scheduleTab(brand, { nextRun: '2026-11-30' })));
+  if (slug === 'ai-behaviour') {
+    // 21 made-up days of snapshots, a little different each day.
+    const days = Array.from({ length: 21 }, (_, i) => {
+      const day = new Date(Date.UTC(2026, 9, 13 + i)).toISOString().slice(0, 10);
+      return { day, data: readDay(fakeExport({}), fakeExport({ dimension1: 'URL' })) };
+    });
+    return html(shellOf('behaviour', behaviourTab({ brand: { ...brand, clarity_project: '' }, ready: true, days, today: '2026-11-03', secret: 'CLARITY_TOKEN_SAMPLE', sample: true })));
+  }
   if (slug === 'ai-competitors') {
     const prev = runs[runs.length - 2];
     const sites = new Map();

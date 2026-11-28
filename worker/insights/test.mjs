@@ -605,6 +605,40 @@ await test('AI Overviews: top UK searches without the brand name; no Overview is
   assert.ok(out.some((r) => r.none) && out.some((r) => r.text));
 });
 
+await test('Clarity: a day read from the export, 28 days added up, worst pages first, in words', async () => {
+  const { readDay, behaviourOf, fakeExport, claritySecret, behaviourHeadline, pageLine, behaviourTab, cleanPage } = await import('./clarity.js');
+  assert.equal(claritySecret('east-at-home'), 'CLARITY_TOKEN_EAST_AT_HOME');
+  assert.equal(cleanPage('https://x.example/p/?utm_source=a#top'), 'https://x.example/p/');
+  assert.equal(cleanPage('javascript:alert(1)'), '');
+  const day = readDay(fakeExport({}), fakeExport({ dimension1: 'URL' }));
+  assert.equal(day.totals.traffic.sessions, 1800);
+  assert.equal(day.totals.rage.pct, 2.4);
+  assert.equal(day.totals.scroll.scroll, 62);
+  assert.equal(day.pages.length, 6);
+  assert.equal(day.pages[0].url, 'https://saltwatersupply.example/');
+  assert.deepEqual(day.devices.map((d) => d.name), ['Mobile', 'PC', 'Tablet']);
+  assert.ok(day.sample.Traffic);
+  // Unknown fields don't break it: they read as missing.
+  const odd = readDay([{ metricName: 'RageClickCount', information: [{ something: 'else' }] }, { metricName: 'Traffic', information: [{ totalSessionCount: '10' }] }], [{ metricName: 'RageClickCount', information: [{ Url: 'not a url' }] }]);
+  assert.equal(odd.totals.rage.pct, null);
+  assert.equal(odd.pages.length, 0);
+  // Two days: sessions add, shares weighted by sessions.
+  const a = { day: '2026-11-01', data: { totals: { traffic: { sessions: 100 }, rage: { pct: 10 } }, pages: [{ url: 'https://x.example/a/', sessions: 50, rage: { pct: 20 }, dead: { pct: 0 }, quickback: { pct: 0 } }] } };
+  const b2 = { day: '2026-11-02', data: { totals: { traffic: { sessions: 300 }, rage: { pct: 2 } }, pages: [{ url: 'https://x.example/a/', sessions: 150, rage: { pct: 4 } }, { url: 'https://x.example/b/', sessions: 10, rage: { pct: 50 } }] } };
+  const sum = behaviourOf([b2, a]);
+  assert.equal(sum.totals.sessions, 400);
+  assert.equal(sum.totals.rage, 4);
+  assert.equal(sum.totals.first, '2026-11-01');
+  assert.equal(sum.worst.length, 1, 'pages under 20 visits are left out');
+  assert.equal(sum.worst[0].rage, 8);
+  assert.equal(pageLine(sum.worst[0]), 'About 1 in 13 visits rage-click here.');
+  assert.match(behaviourHeadline(sum), /^Across 400 visits, 4% hit a rage click/);
+  const html = behaviourTab({ brand: { slug: 'x', name: 'X' }, ready: true, days: [a, b2], today: '2026-11-03', secret: 'CLARITY_TOKEN_X' });
+  assert.match(html, /How people use the site/);
+  assert.match(html, /Pages to look at first/);
+  assert.match(behaviourTab({ brand: { slug: 'x', name: 'X' }, ready: false, days: [], secret: 'CLARITY_TOKEN_X' }), /CLARITY_TOKEN_X/);
+});
+
 await test('GA4 what changed: the parts add up to the whole', async () => {
   const { changeParts } = await import('./ga4view.js');
   const leads = changeParts({ compare: { kind: 'previous' }, goal: { shop: false }, totals: { now: { sessions: 2206, conv: 66 }, before: { sessions: 3091, conv: 78 } } });
@@ -930,6 +964,29 @@ if (BASE) {
     assert.match(g, /No AI Overview/);
     assert.match(g, /sailing search 1</);
     assert.match(g, /Your top Google searches|>S</);
+  });
+
+  await test('Clarity: setup steps without a token; a snapshot and screenshots with the fake', async () => {
+    const page = await get(`/admin/brands/${slug}/behaviour/`).then((x) => x.text());
+    if (page.includes('Connect Microsoft Clarity')) {
+      assert.match(page, /CLARITY_TOKEN_/);
+      return console.log('     (snapshot skipped: set INSIGHTS_FAKE_CLARITY=1 in .dev.vars to test it)');
+    }
+    const r = await act('clarity-fetch', slug);
+    assert.equal(r.ok, true, r.error);
+    const again = await act('clarity-fetch', slug);
+    assert.match(again.message, /already saved/);
+    const t = await get(`/admin/brands/${slug}/behaviour/`).then((x) => x.text());
+    assert.match(t, /How people use the site/);
+    assert.match(t, /One day saved/);
+    assert.match(t, /Pages to look at first/);
+    const s = await act('clarity-shots', slug);
+    assert.equal(s.ok, true, s.error);
+    const t2 = await get(`/admin/brands/${slug}/behaviour/`).then((x) => x.text());
+    const src = t2.match(/<img src="(\/admin\/brands\/[^"]+\/page-shot\/[^"]+)"/)?.[1];
+    assert.ok(src, 'a page screenshot on the tab');
+    const img = await get(src.replace(/&amp;/g, '&'));
+    assert.equal(img.status, 200);
   });
 
   await test('competitors: the tab loads, and a site check saves with a screenshot', async () => {

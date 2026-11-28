@@ -47,6 +47,7 @@ import { googleReady, serviceEmail, GoogleError } from './google.js';
 import { ga4Tab } from './ga4view.js';
 import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
 import { overviewTab } from './overview.js';
+import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
 const CODE_MINUTES = 10;
 const ADMIN_DAYS = 14;
@@ -359,6 +360,16 @@ async function brandPages(env, url, brand, rest) {
     const audit = pick ? await getAudit(env, brand.id, pick) : null;
     return html(brandShell({ base, brand, active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
   }
+  if (tab === 'behaviour' && rest.length === 1) {
+    const today = ukClock().day;
+    const [days, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
+    return html(brandShell({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
+  }
+  if (tab === 'page-shot' && rest.length === 1) {
+    const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
+    if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
+    return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
+  }
   if (tab === 'competitors' && rest.length === 1) {
     const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
     const done = trend.filter((r) => r.status === 'complete' && r.n);
@@ -503,6 +514,7 @@ function brandFields(f, { isNew }) {
     ga4_property: clip(f.ga4_property, 20).replace(/[^0-9]/g, ''),
     gsc_site: gscSite(f.gsc_site),
     ga4_goal: /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(clip(f.ga4_goal, 40)) ? clip(f.ga4_goal, 40) : '',
+    clarity_project: /^[A-Za-z0-9]{1,40}$/.test(clip(f.clarity_project, 40)) ? clip(f.clarity_project, 40) : '',
     uk_only: f.uk_only ? 1 : 0,
     asks_per_week: Math.min(10, Math.max(1, Math.round(Number(f.asks_per_week) || 3))),
     run_weekday: Math.min(6, Math.max(0, Math.round(Number(f.run_weekday ?? 1)))),
@@ -522,9 +534,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, clarity_project, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
   }
@@ -560,6 +572,26 @@ async function act(env, body, ctx, request, base) {
     return json({ ok: true, message: 'Audit done.', go: `/admin/brands/${brand.slug}/ga4/?audit=${id}` });
   }
 
+  if (body.action === 'clarity-fetch' || body.action === 'clarity-shots') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    if (!clarityReady(env, brand)) return json({ ok: false, error: `Add the Clarity token as a Cloudflare secret named ${claritySecret(brand.slug)} first.` }, 400);
+    if (body.action === 'clarity-fetch') {
+      try {
+        const r = await snapshot(env, brand, ukClock().day);
+        return json({ ok: true, message: r.skipped ? 'Today’s snapshot is already saved.' : 'Snapshot saved.', go: `/admin/brands/${brand.slug}/behaviour/` });
+      } catch (e) {
+        if (e instanceof ClarityError) return json({ ok: false, error: e.message }, 400);
+        throw e;
+      }
+    }
+    if (!(await allowed(env, 'DOCS_RL_PDF', request, RL))) return json({ ok: false, error: 'Too many screenshots in a short time. Please wait a minute.' }, 429);
+    if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return json({ ok: false, error: 'Browser Rendering is not set up (BROWSER binding).' }, 400);
+    const b = behaviourOf(await clarityDays(env, brand.id, ukClock().day));
+    const n = await shootPages(env, brand, b.worst.slice(0, 3).map((p) => p.url));
+    return json({ ok: true, message: `${n} screenshot${n === 1 ? '' : 's'} taken.`, go: `/admin/brands/${brand.slug}/behaviour/` });
+  }
+
   if (body.action === 'brand-save' || body.action === 'prompts-save' || body.action === 'run-now' || body.action === 'screen-take') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
@@ -567,8 +599,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.uk_only, v.asks_per_week, v.run_weekday, v.active, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.uk_only, v.asks_per_week, v.run_weekday, v.active, now(), brand.id)
         .run();
       return json({ ok: true, message: 'Settings saved.' });
     }

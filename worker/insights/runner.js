@@ -21,6 +21,7 @@ import { engineFor, enginesOn, engineName, EngineError } from './engine.js';
 import { scoreAnswer } from './score.js';
 import { searchTerms } from './audit.js';
 import { googleReady } from './google.js';
+import { clarityDue, clarityReady, snapshot } from './clarity.js';
 import { takeScreen, homepageOf } from './screen.js';
 
 export const MAX_TRIES = 3;
@@ -302,5 +303,19 @@ export async function cron(env, when = new Date()) {
     }
   }
   if (s.answers || s.scores || out.started.length) out.batch = await processBatch(env);
+  // Clarity: once an hour from 7am UK, a snapshot for each brand that has a token and none saved
+  // for yesterday. Two of Clarity's 10 calls a day; a failure is tried again the next hour.
+  if (clock.hour >= 7 && when.getUTCMinutes() < 5) {
+    out.clarity = [];
+    for (const b of await clarityDue(env, clock.day)) {
+      const brand = brandOf(b);
+      if (!clarityReady(env, brand)) continue;
+      try {
+        out.clarity.push((await snapshot(env, brand, clock.day)).day);
+      } catch (e) {
+        console.error('[insights] clarity', brand.slug, e.message);
+      }
+    }
+  }
   return out;
 }
