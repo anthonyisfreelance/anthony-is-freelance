@@ -585,10 +585,24 @@ await test('Google AI Mode: answer and sources read from DataForSEO, problems as
   assert.match(err({ tasks: [{ status_code: 20000, result: [{ items: [] }] }] }).message, /no answer/);
   // On only when the login is set, or the local fake is on.
   assert.deepEqual(enginesOn({}), ['chatgpt']);
-  assert.deepEqual(enginesOn({ DATAFORSEO_LOGIN: 'a', DATAFORSEO_PASSWORD: 'b' }), ['chatgpt', 'google_ai_mode']);
+  assert.deepEqual(enginesOn({ DATAFORSEO_LOGIN: 'a', DATAFORSEO_PASSWORD: 'b' }), ['chatgpt', 'google_ai_mode', 'google_aio']);
   assert.equal(engineFor({ INSIGHTS_FAKE_AI: '1' }, 'google_ai_mode').id, 'google_ai_mode');
   assert.equal(engineName('google_ai_mode'), 'Google AI Mode');
   await assert.rejects(engineFor({}, 'google_ai_mode').ask({ prompt: 'x' }), /DataForSEO login is not set/);
+});
+
+await test('AI Overviews: top UK searches without the brand name; no Overview is an answer too', async () => {
+  const { pickTerms } = await import('./audit.js');
+  const { readAiMode, engineFor } = await import('./engine.js');
+  const brand = { name: 'Example Studio', match_names: ['Example Studio', 'Exstu'], match_domains: ['www.examplestudio.co.uk'] };
+  const row = (q, impressions) => ({ keys: [q], impressions });
+  const terms = pickTerms([row('shopify designer uk', 50), row('example studio reviews', 900), row('examplestudio login', 400), row('Shopify  Designer UK', 40), row('rare search', 9), row('shopify agency cornwall', 300), row('exstu', 80)], brand);
+  assert.deepEqual(terms, ['shopify agency cornwall', 'shopify designer uk']);
+  assert.equal(pickTerms(Array.from({ length: 50 }, (_, i) => row(`search ${i}`, 100 + i)), brand).length, 30);
+  assert.deepEqual(readAiMode({ tasks: [{ status_code: 20000, result: [{ items: [{ type: 'organic' }] }] }] }, { allowNone: true, model: 'google-ai-overview' }), { none: true, model: 'google-ai-overview' });
+  const fake = engineFor({ INSIGHTS_FAKE_AI: '1' }, 'google_aio');
+  const out = await Promise.all(Array.from({ length: 20 }, (_, i) => fake.ask({ prompt: `search ${i}`, brand })));
+  assert.ok(out.some((r) => r.none) && out.some((r) => r.text));
 });
 
 await test('GA4 what changed: the parts add up to the whole', async () => {
@@ -773,6 +787,7 @@ if (BASE) {
 
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    assert.ok(!page.includes('${'), 'a template left unfilled');
     for (const t of ['of answers name you', 'What to do next', 'Visibility score', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
     assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
@@ -897,6 +912,24 @@ if (BASE) {
     assert.match(sheet, /GA4 and search/);
     assert.equal((await fetch(`${BASE}/report/${token}/`, { headers: { 'cf-connecting-ip': ip() } })).status, 404);
     assert.ok(rep === null || rep.status >= 400);
+  });
+
+  await test('AI Overviews: a run of the top Search Console searches, with how many showed an Overview', async () => {
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    if (!page.includes('class="engine-switch"')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    // Let any run still going finish first.
+    for (let i = 0; i < 20; i++) await fetch(cronUrl);
+    const r = await act('run-now', slug);
+    assert.equal(r.ok, true, r.error);
+    assert.match(r.message, /AI Overviews run alongside/);
+    for (let i = 0; i < 30; i++) await fetch(cronUrl);
+    const g = await get(`/admin/brands/${slug}/?engine=google_aio`).then((x) => x.text());
+    assert.match(g, /aria-current="page">Google AI Overviews<\/a>/);
+    assert.match(g, /Google showed an AI Overview on <b>\d+ of 30<\/b> of your top UK searches/);
+    assert.match(g, /No AI Overview/);
+    assert.match(g, /sailing search 1</);
+    assert.match(g, /Your top Google searches|>S</);
   });
 
   await test('competitors: the tab loads, and a site check saves with a screenshot', async () => {

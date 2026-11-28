@@ -420,6 +420,8 @@ async function visibilityTab(env, url, brand) {
   const picked = pick ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(pick, brand.id).first())?.engine : null;
   const engine = [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt';
   const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, engine).all();
+  // AI Overviews checks Search Console searches, all in one group.
+  if (engine === 'google_aio') brand = { ...brand, groups: { S: 'Your top Google searches' } };
   const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
   const engineLink = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
@@ -591,7 +593,7 @@ async function act(env, body, ctx, request, base) {
       processBatch(env, { runId: run.id }),
       homepageOf(brand) ? takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', e.message)) : null,
     ]);
-    const google = enginesOn(env).includes('google_ai_mode') ? ' Google AI Mode runs alongside, in the background.' : '';
+    const google = enginesOn(env).includes('google_ai_mode') ? ` Google AI Mode${brand.gsc_site ? ' and AI Overviews run' : ' runs'} alongside, in the background.` : '';
     return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${google}` });
   }
 
