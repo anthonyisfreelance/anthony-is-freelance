@@ -1,7 +1,7 @@
 // Shopify UX design. Copy: page-copy/service-pages.md, Page 6.
 // Lives at the existing /freelance-ux-ui-designer/ URL for now ([CONFIRM] the doc's move to
 // /shopify-website-design/shopify-ux-design/ with a 301).
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 // Lifestyle hero from Drive services/<service>/hero-lifestyle.jpg
@@ -66,7 +66,7 @@ export const UX: ServicePage = {
     intro:
       'No two UX projects run the same way. Inside a theme or bespoke project, the review shapes everything I design. On its own, it gives you a prioritised list of fixes, some you can make yourself, so the budget goes where it counts. Either way, I ask one question throughout: would I buy this?',
     steps: [
-      { title: 'Understand', body: 'A call, a tailored quote, then a UX review of the analytics and then the purchase journey mapped out on a Miro board.' },
+      { title: 'Understand', body: 'A call, a fixed quote, then a UX review of the analytics and then the purchase journey mapped out on a Miro board.' },
       { title: 'Design', body: 'We create a document of fixes and tweaks, some you can do yourself. Some will need design time. We can work through a priority order to suit your budget.' },
       { title: 'Launch', body: "The work feeds a theme customisation, a bespoke design or your developer's list, and I check it before launch." },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
@@ -99,7 +99,7 @@ export const UX: ServicePage = {
       ['Design time', 'Two to three weeks from review to design.'],
       ['Build time', "Depends on where the work goes: a theme customisation, a bespoke design or your developer's priority list."],
       ['What you get', 'A UX review on a Miro board, then the fixes designed in Figma'],
-      ['Who builds it', `${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', whoBuilds('build what I design')],
     ],
   },
   comparison: {

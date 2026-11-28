@@ -1,6 +1,6 @@
 // Subscriptions. Copy: page-copy/service-pages.md, Page 7. No FAQ block: the
 // buyer questions sit in the body as question headings instead.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import { card, ROUTING_EYEBROW, PRICE_NOTE, QUOTE } from './shared';
@@ -65,7 +65,7 @@ export const SUBSCRIPTIONS: ServicePage = {
     intro:
       'Every subscription design project starts with a UX review of your live store. I go through your GA4 data first to see who shops and where they drop off, then map the entire purchase journey on a Miro board, screen by screen. Throughout, I ask one question: would I buy this product?',
     steps: [
-      { title: 'Understand', body: 'A call, a tailored quote and, where it helps, a UX review of your subscription journey.' },
+      { title: 'Understand', body: 'A call, a fixed quote and, where it helps, a UX review of your subscription journey.' },
       { title: 'Design', body: 'Product pages, quizzes and account pages designed around your subscription app, with weekly calls and two rounds of feedback.' },
       { title: 'Launch', body: 'The developer builds it and sets up the app, and I check every step on real devices.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
@@ -98,7 +98,7 @@ export const SUBSCRIPTIONS: ServicePage = {
       ['Design time', 'Usually runs inside a CRO, theme customisation or bespoke project.'],
       ['Build time', 'Dependent on the scope of the project.'],
       ['What you get', 'Subscription product pages, quiz or build-a-box flows and account pages, designed around your subscription app'],
-      ['Who builds it', `${BUILD_PARTNERS}. They set up the subscription app. Or your own team or agency`],
+      ['Who builds it', whoBuilds('build the store and set up your subscription app')],
     ],
   },
   faqs: {

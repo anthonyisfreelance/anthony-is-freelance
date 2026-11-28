@@ -1,6 +1,6 @@
 // Services hub content. Structure from Figma (Services frame); copy from
 // page-copy/services-hub.md where Figma has placeholders or out-of-date facts.
-import { URLS, BUILD_PARTNERS } from './site';
+import { URLS } from './site';
 
 // First frame of the hero video (public/video/services/service-hero-*.mp4), so the switch is seamless.
 import hero from '../assets/site/services/service-hero-poster.jpg';
@@ -130,7 +130,7 @@ export const SERVICES_GRID = {
   eyebrow: 'Shopify web design',
   heading: 'Eight services, and how they have got results',
   intro: "Each of the eight Shopify design services below says who it's for, how it's priced and where it has worked.",
-  note: 'Prices checked November 2026. Every project is quoted individually once the brief is defined.',
+  note: 'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
 };
 
 // Situation guide. `links` are woven into the paragraph where the service is named.
@@ -239,11 +239,11 @@ export const HUB_FAQS = {
   items: [
     {
       q: 'How much does Shopify website design cost?',
-      a: ['Shopify website design starts from £5,000 + VAT for a theme customisation and £10,000 + VAT for a bespoke store design. Every project is quoted individually once the brief is defined.'],
+      a: ['Shopify website design starts from £5,000 + VAT for a theme customisation and £10,000 + VAT for a bespoke store design. Every project gets a fixed quote once the scope is agreed.'],
     },
     {
       q: 'Does your price include the developer?',
-      a: [`My prices cover the design. The build is quoted alongside it by ${BUILD_PARTNERS}, and you pay them directly. Your own team or agency can build it instead.`],
+      a: [`My prices cover the design. My long-standing build partners, Cartmasters or Tom Blanchard, quote the build alongside it, and you pay them directly. Your own team or agency can build it instead.`],
     },
     {
       q: 'What do you need from me before you can quote?',

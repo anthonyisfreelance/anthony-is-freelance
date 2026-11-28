@@ -1,5 +1,5 @@
 // Shopify Plus design. Copy: page-copy/service-pages.md, Page 4. New page.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { card, hubPrice, ROUTING_EYEBROW, PRICE_NOTE, PROCESS_INTRO, TRUST_COMMON, QUOTE } from './shared';
 
@@ -60,7 +60,7 @@ export const PLUS: ServicePage = {
     heading: 'How a project runs',
     intro: PROCESS_INTRO,
     steps: [
-      { title: 'Understand', body: 'A call, a tailored quote and, where it helps, a UX review, often alongside your in-house team or agency.' },
+      { title: 'Understand', body: 'A call, a fixed quote and, where it helps, a UX review, often alongside your in-house team or agency.' },
       { title: 'Design', body: 'Designed as a bespoke project, with a weekly call and two rounds of feedback in Figma.' },
       { title: 'Launch', body: 'Cartmasters or Tom Blanchard build it, or your own team or agency, and I check every screen before launch.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
@@ -77,7 +77,7 @@ export const PLUS: ServicePage = {
       ['Design time', 'Six to eight weeks, as a bespoke design'],
       ['Build time', 'About the same again'],
       ['What you get', 'The full Figma file: design system, every template and a clickable prototype'],
-      ['Who builds it', `${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', whoBuilds('build the store')],
     ],
   },
   faqs: {
