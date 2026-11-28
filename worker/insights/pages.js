@@ -118,22 +118,28 @@ export const INSIGHTS_SCRIPT = `
       if (opening) { var f = t.querySelector('select, input'); if (f) f.focus(); }
     });
   });
-  // The spotlight figure counts up from nothing, easing out, the first time it comes into view.
-  // The real number is in the page already, for reduced motion and anyone without scripts.
-  var counts = document.querySelectorAll('[data-count]');
+  // The Overview's numbers count up from nothing, easing out, the first time each comes into
+  // view. The real number is already in the page, for reduced motion and anyone without scripts.
+  // Ordinals ("1st") and page paths are left as they are.
+  var counts = [].filter.call(document.querySelectorAll('.ov-giant, .ov-num, .ov-table td b, .gap-row .v, .totals dd'), function (el) {
+    return /^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/.test(el.textContent.trim());
+  });
   if (counts.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     var seen = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         seen.unobserve(e.target);
-        var el = e.target, to = Number(el.getAttribute('data-count')) || 0, start = null, ms = 1800;
+        var el = e.target, m = el.textContent.trim().match(/^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/);
+        var pre = m[1], raw = m[2], post = m[3] || '', to = Number(raw.replace(/,/g, '')), dp = (raw.split('.')[1] || '').length, comma = raw.indexOf(',') > -1 || to >= 10000;
+        var start = null, ms = 1600;
+        function show(v) { el.textContent = pre + (comma ? v.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : v.toFixed(dp)) + post; }
         function frame(t) {
           if (start === null) start = t;
           var k = Math.min(1, (t - start) / ms), eased = 1 - Math.pow(1 - k, 3);
-          el.textContent = Math.round(to * eased) + '%';
-          if (k < 1) requestAnimationFrame(frame);
+          show(to * eased);
+          if (k < 1) requestAnimationFrame(frame); else el.textContent = m[0];
         }
-        el.textContent = '0%';
+        show(0);
         requestAnimationFrame(frame);
       });
     }, { threshold: 0.4 });

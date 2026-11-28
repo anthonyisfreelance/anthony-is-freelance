@@ -372,10 +372,11 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
 const bar = (n, d, cls = '') => `<span class="meter${cls ? ` ${cls}` : ''}" aria-hidden="true"><span style="width:${pct(n, d)}%"></span></span>`;
 
 export function headline(m) {
+  const p = m.position == null ? null : Math.round(m.position);
   return `<dl class="totals tiles">
-    <div class="t-blue"><dt>Mention rate</dt><dd>${pctText(m.named, m.scored)}</dd><p>Named in ${m.named} of ${plural(m.scored, 'answer')}</p></div>
-    <div><dt>Average position when named</dt><dd>${pos(m.position)}</dd><p>1 is the first business recommended</p></div>
-    <div><dt>Own site cited</dt><dd>${pctText(m.ownCited, m.scored)}</dd><p>Answers linking to the brand's own pages</p></div>
+    <div class="t-blue"><dt>Named in answers</dt><dd>${pctText(m.named, m.scored)}</dd><p>${m.named} of ${plural(m.scored, 'answer')} name you</p></div>
+    <div><dt>Your usual place in the list</dt><dd>${pos(m.position)}</dd><p>${p ? (p === 1 ? 'When you’re named, you’re usually the first business they recommend' : `When you’re named, you’re usually around ${['first', 'second', 'third', 'fourth', 'fifth'][p - 1] || `number ${p}`} in the list`) : 'Shows once you’re named'}</p></div>
+    <div><dt>Answers linking to your site</dt><dd>${pctText(m.ownCited, m.scored)}</dd><p>Where an answer used one of your own pages as a source</p></div>
     <div${m.failed ? ' class="t-red"' : ''}><dt>Answers</dt><dd>${m.done} of ${m.total}</dd><p>${[
       m.failed ? `${m.failed} failed` : '',
       m.cancelled ? `${m.cancelled} stopped` : '',
@@ -385,20 +386,24 @@ export function headline(m) {
   </dl>`;
 }
 
+// The gap between the plain question (group A) and the same question with the brand's own modifier
+// (group B, such as "freelance"), in plain words: is the brand found when people just ask, or only
+// when they already know what to ask for?
 export function gapBlock(m) {
   if (!m.A || !m.B) return '';
   const a = pct(m.A.named, m.A.answers);
   const b = pct(m.B.named, m.B.answers);
   const words = m.gap == null ? 'Not enough answers yet.'
-    : m.gap === 0 ? 'Named as often either way.'
-    : m.gap > 0 ? `Named ${m.gap} points more often in group B than in group A.`
-    : `Named ${-m.gap} points more often in group A than in group B.`;
+    : Math.abs(b - a) < 5 ? 'About the same either way: you’re found whether or not they add the extra words.'
+    : b > a ? `You’re found mostly when people already ask for “${esc(m.B.label.toLowerCase())}”. The aim is to close the gap, so you’re named when they just ask for the best.`
+    : `You do better on the plain question than when they add “${esc(m.B.label.toLowerCase())}”.`;
   return `<section class="sec full gap">
-    <h2>${eyebrow2('The main number to move')}Group A against group B</h2>
+    <h2>${eyebrow2('The number to move')}Found when they just ask?</h2>
+    <p class="sec-note">${words}</p>
     <div class="gap-row">
-      <div><p class="k">A. ${esc(m.A.label)}</p><p class="v">${pctText(m.A.named, m.A.answers)}</p>${bar(m.A.named, m.A.answers)}</div>
-      <div><p class="k">B. ${esc(m.B.label)}</p><p class="v">${pctText(m.B.named, m.B.answers)}</p>${bar(m.B.named, m.B.answers)}</div>
-      <div><p class="k">Gap</p><p class="v blue">${m.gap == null ? '–' : `${b - a > 0 ? '+' : ''}${b - a} pts`}</p><p class="small">${words}</p></div>
+      <div><p class="k">When they just ask (${esc(m.A.label)})</p><p class="v">${pctText(m.A.named, m.A.answers)}</p>${bar(m.A.named, m.A.answers)}</div>
+      <div><p class="k">When they add: ${esc(m.B.label)}</p><p class="v">${pctText(m.B.named, m.B.answers)}</p>${bar(m.B.named, m.B.answers)}</div>
+      <div><p class="k">The gap</p><p class="v blue">${m.gap == null ? '–' : `${Math.abs(b - a)} points`}</p><p class="small">${m.gap == null ? '' : b - a === 0 ? 'None.' : `Named ${Math.abs(b - a)} points more often ${b > a ? 'when they add the extra words' : 'when they just ask'}.`}</p></div>
     </div>
   </section>`;
 }
