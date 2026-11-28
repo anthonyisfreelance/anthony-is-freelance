@@ -206,6 +206,20 @@ export const STEPS = [
       fetched_at TEXT NOT NULL
     )`,
   ],
+  // 9: the Overview's headline and standfirst per issue (headline.js): the written draft, or
+  // Anthony's own words once he edits it. An issue is the latest run plus the latest audit.
+  [
+    `CREATE TABLE IF NOT EXISTS headlines (
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      ikey TEXT NOT NULL,
+      title TEXT NOT NULL,
+      standfirst TEXT NOT NULL,
+      source TEXT NOT NULL,
+      model TEXT,
+      created_at TEXT NOT NULL,
+      PRIMARY KEY (brand_id, ikey)
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

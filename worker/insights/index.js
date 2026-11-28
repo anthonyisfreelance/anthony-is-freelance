@@ -31,6 +31,7 @@ import { parsePromptList, savePromptList } from './prompts.js';
 import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError } from './runner.js';
 import { visibilityContent, progressOf, answerBody } from './dashboard.js';
+import { headlineFor, saveHeadline } from './headline.js';
 import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } from './pages.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { flagKey } from './score.js';
@@ -46,7 +47,7 @@ import { periodFrom, runAudit, saveAudit, listAudits, getAudit, latestAudit, tra
 import { googleReady, serviceEmail, GoogleError } from './google.js';
 import { ga4Tab } from './ga4view.js';
 import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
-import { overviewTab } from './overview.js';
+import { overviewTab, overviewOf } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -398,6 +399,7 @@ async function brandPages(env, url, brand, rest) {
       coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
+    media.headline = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, today }));
     return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
@@ -625,7 +627,7 @@ async function act(env, body, ctx, request, base) {
     return json({ ok: true, message: `${n} screenshot${n === 1 ? '' : 's'} taken.`, go: `/admin/brands/${brand.slug}/behaviour/` });
   }
 
-  if (body.action === 'brand-save' || body.action === 'prompts-save' || body.action === 'run-now' || body.action === 'screen-take') {
+  if (['brand-save', 'prompts-save', 'run-now', 'screen-take', 'headline-save', 'headline-redo'].includes(body.action)) {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     if (body.action === 'brand-save') {
@@ -654,6 +656,24 @@ async function act(env, body, ctx, request, base) {
       const groups = Object.keys(parsed.groups).length;
       const skipped = parsed.skipped.length ? ` Skipped ${parsed.skipped.length} line${parsed.skipped.length === 1 ? '' : 's'} that weren't a group or a numbered prompt: "${parsed.skipped[0]}"${parsed.skipped.length > 1 ? ' and others' : ''}.` : '';
       return json({ ok: true, message: `Saved ${r.saved} prompts in ${groups} group${groups === 1 ? '' : 's'}${r.removed ? `, ${r.removed} switched off` : ''}.${skipped}` });
+    }
+    // The Overview headline: Anthony's own words for this issue, or a fresh draft.
+    if (body.action === 'headline-save') {
+      const key = String(f.key || '');
+      const title = String(f.title || '').trim().replace(/\s+/g, ' ');
+      const standfirst = String(f.standfirst || '').trim().replace(/\s+/g, ' ');
+      if (!/^\d+:\d+$/.test(key)) return json({ ok: false, error: 'This headline is out of date. Reload the page.' }, 400);
+      if (!title || title.length > 90) return json({ ok: false, error: 'The headline needs 1 to 90 characters.' }, 400);
+      if (!standfirst || standfirst.length > 360) return json({ ok: false, error: 'The standfirst needs 1 to 360 characters.' }, 400);
+      await saveHeadline(env, brand.id, key, { title, standfirst, source: 'edited' });
+      return json({ ok: true, message: 'Headline saved.', go: `/admin/brands/${brand.slug}/overview/` });
+    }
+    if (body.action === 'headline-redo') {
+      const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
+      const [run, prev] = trend.filter((r) => r.status === 'complete' && r.n);
+      const [rows, prevRows, audit] = await Promise.all([run ? competitorRows(env, run.id) : [], prev ? competitorRows(env, prev.id) : null, latestAudit(env, brand.id)]);
+      const hl = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, today: ukClock().day }), { fresh: true });
+      return hl.source === 'ai' ? json({ ok: true, message: 'New draft written.' }) : json({ ok: false, error: 'The draft could not be written just now. The headline is unchanged.' }, 502);
     }
     if (body.action === 'screen-take') {
       if (!(await allowed(env, 'DOCS_RL_PDF', request, RL))) return json({ ok: false, error: 'Too many screenshots in a short time. Please wait a minute.' }, 429);

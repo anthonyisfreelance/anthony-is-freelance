@@ -136,6 +136,16 @@ costs nothing to open (`overview.js`).
 - **From being seen to getting in touch:** Google and AI assistants side by side, seen, visited
   and leads (or orders and revenue).
 
+**The headline.** `headline.js`. Each issue (the latest finished run plus the latest GA4 audit, key
+`run:audit`) gets a headline and standfirst written by the model (`INSIGHTS_WRITER_MODEL`, default the
+scorer model, well under a penny) from plain-English facts only: the ChatGPT rate and place, Google
+page one, searches where the brand is first, the biggest moves, and visits and sales. It leads with the
+strongest real result and puts drops in the standfirst. A draft is kept only if every number in it is in
+the facts; dashes are taken out. It is saved in `headlines` and written once per issue. Failing that,
+the rule-written title and lede (`coverTitle`, which now leads with coming first, and
+`overviewHeadline`). **Edit the headline** under the hero saves Anthony's own words for that issue;
+**Write a new draft** asks again. `INSIGHTS_FAKE_AI=1` uses the rules as the draft.
+
 ## Competitors
 
 The Competitors tab (`competitors.js`) works from answers a run has already saved and scored, so

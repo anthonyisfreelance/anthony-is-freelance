@@ -170,6 +170,8 @@ export function coverTitle(o) {
   const ai = o.ai ? dir(o.ai.me.rate, o.ai.me.before?.rate) : 0;
   const g = o.pageOne ? dir(o.pageOne.now, o.pageOne.before) : 0;
   const c = o.x?.compare ? dir(found(o), found(o, 'before')) : 0;
+  // Coming first is the news, whichever way the rates moved.
+  if (o.ai?.me.answers && o.ai.place === 1) return g < 0 ? 'First in AI answers, with Google to win back' : c > 0 ? 'First in AI answers, and more people buying' : 'First in AI answers';
   const ups = [ai, g].filter((v) => v > 0).length;
   const downs = [ai, g].filter((v) => v < 0).length;
   if (ups && !downs) return c > 0 ? 'Found more often, and chosen more often' : 'Found more often';
@@ -180,14 +182,14 @@ export function coverTitle(o) {
 }
 
 function heroBlock(o, h, media) {
-  const title = coverTitle(o);
+  const title = media.headline?.title || coverTitle(o);
   const badges = [];
   if (o.x) badges.push(`<span class="ov-badge">${esc(rangeCaps(o.x.period.start, o.x.period.end))}</span>`);
   if (o.x?.compare) badges.push(`<span class="ov-badge quiet">${o.x.compare.kind === 'year' ? 'Against last year' : 'Against the period before'}</span>`);
   if (o.run) badges.push(`<span class="ov-badge quiet">AI answers from ${esc(fmtDate(String(o.run.started_at).slice(0, 10)))}</span>`);
   const r = o.x?.check?.rating;
   if (r) badges.push(`<a class="ov-badge check ${esc(r)}" href="${esc(h.check)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a>`);
-  const lede = overviewHeadline(o);
+  const lede = media.headline?.standfirst || overviewHeadline(o);
   const picture = media.cover
     ? `<img class="ov-cover" src="${esc(media.cover)}" alt="${esc(`From ${o.brand.name}'s own site`)}">`
     : `<div class="ov-cover empty"><p>The brand's own lifestyle image goes here.</p>${media.coverAction || ''}</div>`;
@@ -338,6 +340,25 @@ function detailBlock(o, h) {
 
 // media: { cover: image address or null, coverAction: a button to fetch one, phone: phoneFrame's
 // screen or null }. days: saved Clarity days, for the shop floor.
+// Rewrite the issue's headline: Anthony's words are kept for this issue; a new run or audit gets a
+// new draft. Hidden on samples and when there is nothing to write about yet.
+const SOURCES = { ai: 'Written from this issue’s numbers. Check it before it goes to the client.', edited: 'Your own words, kept for this issue.', rules: 'Written by the rules: the AI draft isn’t available.' };
+function editBlock(brand, hl) {
+  if (!hl || !hl.key || hl.key === '0:0' || brand.sample) return '';
+  return `<details class="ov-edit">
+    <summary>Edit the headline</summary>
+    <p class="note">${esc(SOURCES[hl.source] || '')}</p>
+    <form class="form" data-save="headline-save" data-token="${esc(brand.slug)}">
+      <input type="hidden" name="key" value="${esc(hl.key)}">
+      <label class="wide"><span>Headline</span><input name="title" maxlength="90" required value="${esc(hl.title)}"></label>
+      <label class="wide"><span>Standfirst</span><textarea name="standfirst" rows="3" maxlength="360" required>${esc(hl.standfirst)}</textarea></label>
+      <div class="wide"><button class="btn" type="submit">Save</button>
+        <button type="button" class="ghost small" data-action="headline-redo" data-token="${esc(brand.slug)}" data-label="Write a new draft" data-confirm="Replace this headline with a new draft?" data-wait="Writing a new draft…">Write a new draft</button></div>
+      <p class="status wide" role="status" hidden></p>
+    </form>
+  </details>`;
+}
+
 export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [] }) {
   const h = hrefs || {
     ai: `/admin/brands/${brand.slug}/`,
@@ -348,7 +369,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
     behaviour: `/admin/brands/${brand.slug}/behaviour/`,
   };
   const o = overviewOf({ brand, run, rows, prevRows, audit, today });
-  return [heroBlock(o, h, media), numbersBlock(o, h), nextBlock(o, h), journeyBlock(o), floorBlock(o, h, media, days), detailBlock(o, h)].join('\n');
+  return [heroBlock(o, h, media), editBlock(brand, media.headline), numbersBlock(o, h), nextBlock(o, h), journeyBlock(o), floorBlock(o, h, media, days), detailBlock(o, h)].join('\n');
 }
 
 // The site's dark theme: #111 ground, white type, blue numbers, Mint Grotesk capitals, hairlines.
@@ -366,6 +387,11 @@ body.site .sheet > .doc-tabs { margin-top: 8px; }
 body.site .sheet > .tools { margin-top: 80px; }
 body.site .busy { background: rgba(17, 17, 17, 0.95); }
 body.site .ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+body.site .sheet > .ov-edit { margin: 24px 24px 0; }
+.ov-edit { border-top: 1px solid var(--line); padding-top: 12px; }
+.ov-edit summary { cursor: pointer; font: 500 14px/1.3 var(--display); text-transform: uppercase; }
+.ov-edit .form { margin-top: 16px; max-width: 676px; }
+.ov-edit .note { margin-top: 8px; font: 400 14px/1.5 var(--serif); color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ov-h1, .ov-h2 { margin: 0; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
 .ov-h1 { font-size: clamp(38px, 4.6vw, 64px); }
