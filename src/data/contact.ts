@@ -24,7 +24,7 @@ export const bookingMonth = (ahead: number, from = new Date()) => {
 
 export const NEXT_STEPS = {
   heading: 'What happens next',
-  steps: ['I reply within two working days.', 'A 30-minute call about your business and the project.', 'You will receive a quote with a project timeline.'],
+  steps: ['I reply within two working days.', 'A 30-minute call about your business and the project.', 'You get a fixed quote and a project timeline.'],
   privacy: 'I only use your details to reply to you.',
   privacyLink: { label: 'How I handle your details', href: URLS.privacy },
 };

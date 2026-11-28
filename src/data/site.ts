@@ -78,10 +78,12 @@ export const ENTITY = {
 export const TURNSTILE_SITEKEY = '0x4AAAAAAGCKK8ZDXY-ZBn6Y';
 
 // Existing live URLs, so links keep working through the move.
-// Shopify launches since going independent (August 2023). Shown on the homepage and in the partner line.
-export const LAUNCH_COUNT = 13;
-// Who builds the stores. One line so every page says the same thing (5 November 2026).
-export const BUILD_PARTNERS = `Cartmasters or Tom Blanchard, the Shopify developers who've built all ${LAUNCH_COUNT} of my launches since 2023`;
+// Who builds the stores. One wording so every page says the same thing (28 November 2026).
+// No counts or dates, so nothing needs keeping up to date.
+export const BUILD_PARTNERS = 'my long-standing build partners, Cartmasters or Tom Blanchard';
+export const BUILD_CLOSE = "I stay on through the build and check every screen before launch. Already have a developer or agency? I'll work with them.";
+/** The "Who builds it" row: the partners, this page's job, then the shared close. */
+export const whoBuilds = (job: string) => `My long-standing build partners, Cartmasters or Tom Blanchard, ${job}. ${BUILD_CLOSE}`;
 
 export const URLS = {
   home: '/',

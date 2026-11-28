@@ -1,5 +1,5 @@
 // Shopify CRO. Copy: page-copy/service-pages.md, Page 5.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import { card, hubPrice, ROUTING_EYEBROW, PRICE_NOTE, QUOTE, ALL_ARTICLES, ARTICLE } from './shared';
@@ -87,7 +87,7 @@ export const CRO: ServicePage = {
       ['Design time', 'From three weeks for a review and tweaks, depending on how many changes there are'],
       ['Build time', 'Depends on how many changes the review finds'],
       ['What you get', 'A UX review on a Miro board, an agreed list of fixes, and the changes designed in Figma'],
-      ['Who builds it', `${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', whoBuilds('build and launch each change')],
     ],
   },
   comparison: {

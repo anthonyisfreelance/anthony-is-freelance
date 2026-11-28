@@ -1,5 +1,5 @@
 // Migrations. Copy: page-copy/service-pages.md, Page 3.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import { card, hubPrice, ROUTING_EYEBROW, PRICE_NOTE, QUOTE } from './shared';
@@ -65,7 +65,7 @@ export const MIGRATIONS: ServicePage = {
     intro:
       'Every migration project starts with a UX review of your live store. I go through your GA4 data first to see who shops and where they drop off, then map the entire purchase journey on a Miro board, screen by screen. Throughout, I ask one question: would I buy this product?',
     steps: [
-      { title: 'Understand', body: 'A call, a tailored quote, and a UX review of the old store: what sells and what the platform stops.' },
+      { title: 'Understand', body: 'A call, a fixed quote, and a UX review of the old store: what sells and what the platform stops.' },
       { title: 'Design', body: 'New navigation, collections and a redirect map for every old URL, then the store designed with weekly calls.' },
       { title: 'Launch', body: 'The developer builds and moves your data while the old store keeps trading. Redirects tested before the switch.' },
       { title: 'Measure and improve', body: 'Conversion compared with the old store at one, three and seven days, then ongoing if you want it.' },
@@ -98,7 +98,7 @@ export const MIGRATIONS: ServicePage = {
       ['Design time', 'As a theme customisation, six to ten weeks, build included, or as a bespoke design, six to eight weeks of design and about the same again for the build'],
       ['Build time', 'As a bespoke design, about the same again. Big catalogues and long order histories add developer time'],
       ['What you get', 'The new store, designed as a theme customisation or a bespoke design, with a new navigation and collection structure'],
-      ['Who builds it', `${BUILD_PARTNERS}. They handle the data move and redirects. Or your own team or agency`],
+      ['Who builds it', whoBuilds('move your products, customers and orders, and set up the redirects')],
     ],
   },
   faqs: {

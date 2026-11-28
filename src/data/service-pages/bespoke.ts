@@ -1,6 +1,6 @@
 // Bespoke store design service page. Layout and headings from the Figma frame
 // "Services - Sub Page" (47742:8885); body copy from page-copy/service-pages.md, Page 1.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, whoBuilds } from '../site';
 import { CASE_STUDIES } from '../work';
 import { brandImage } from '../media';
 import type { ServicePage } from './types';
@@ -109,7 +109,7 @@ export const BESPOKE: ServicePage = {
     intro:
       'Every bespoke project starts with a UX review of your live store. I go through your GA4 data first, to see who shops and where they drop off, then map the entire purchase journey on a Miro board, screen by screen. Throughout, I ask one question: would I buy this product?',
     steps: [
-      { title: 'Understand', body: 'A 30-minute call, then a tailored quote. Where it helps, a UX review of your live store, navigation first.' },
+      { title: 'Understand', body: 'A 30-minute call, then a fixed quote. Where it helps, a UX review of your live store, navigation first.' },
       { title: 'Design', body: 'A weekly call and two rounds of feedback in Figma. You see options, not a finished site handed over.' },
       { title: 'Launch', body: 'The developer builds from the design system, and I check every screen on real devices before it goes live.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
@@ -147,7 +147,7 @@ export const BESPOKE: ServicePage = {
     eyebrow: 'Bespoke store design price',
     heading: 'How much does a bespoke Shopify store cost?',
     notes: [
-      'Prices checked November 2026. Every project is quoted individually once the brief is defined.',
+      'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
       'The final price is dependent on how many templates you need, how complex the products are (configurators, bundles, subscriptions), and whether the brand needs refining first.',
     ],
     cta: { label: 'Get a quote', href: '#start-a-project' },
@@ -157,7 +157,7 @@ export const BESPOKE: ServicePage = {
       ['Design time', 'Six to eight weeks'],
       ['Build time', 'About the same again'],
       ['What you get', 'The full Figma file: design system, every page template and a clickable prototype'],
-      ['Who builds it', `${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', whoBuilds('build the store from my Figma design system')],
     ],
   },
 
@@ -200,7 +200,7 @@ export const BESPOKE: ServicePage = {
       },
       {
         q: 'Who builds a bespoke Shopify store?',
-        a: [`${BUILD_PARTNERS}. They build from my design system, and I check every screen before launch. Your own team or agency can build it instead.`],
+        a: [whoBuilds('build the store from my Figma design system')],
       },
       {
         q: 'Is a bespoke Shopify store worth it?',

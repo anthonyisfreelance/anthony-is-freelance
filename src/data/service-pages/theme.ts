@@ -1,5 +1,5 @@
 // Theme customisations. Copy: page-copy/service-pages.md, Page 2.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, BUILD_CLOSE } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import redWine from '../../assets/brands/drink-finder/red-wine.jpg';
@@ -69,7 +69,7 @@ export const THEME: ServicePage = {
     eyebrow: 'Shopify theme customisation process',
     heading: 'How a project runs',
     steps: [
-      { title: 'Understand', body: 'A 30-minute call, a tailored quote, a UX review where it helps, and a theme shortlist with reasons before anything is bought.' },
+      { title: 'Understand', body: 'A 30-minute call, a fixed quote, a UX review where it helps, and a theme shortlist with reasons before anything is bought.' },
       { title: 'Design', body: 'The key templates designed in Figma and the rest styled in the theme, with a weekly call and two rounds of feedback.' },
       { title: 'Launch', body: 'Where the theme runs out, I brief the developer on custom sections. Every screen checked on real devices.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
@@ -92,7 +92,7 @@ export const THEME: ServicePage = {
       ['Design time', 'Six to ten weeks'],
       ['Build time', 'Included in the six to ten weeks'],
       ['What you get', 'Key templates designed in Figma, the rest straight into the theme, delivered as a live store'],
-      ['Who builds it', `For any custom sections, ${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', `My long-standing build partner, Cartmasters, sets up the theme and builds any custom sections. ${BUILD_CLOSE}`],
     ],
   },
   comparison: {

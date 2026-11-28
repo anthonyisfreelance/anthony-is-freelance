@@ -1,5 +1,5 @@
 // Branding. Copy: page-copy/service-pages.md, Page 8. Keeps /freelance-brand-designer/.
-import { URLS, BUILD_PARTNERS } from '../site';
+import { URLS, BUILD_PARTNERS, BUILD_CLOSE } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 // Lifestyle hero from Drive services/<service>/hero-lifestyle.jpg
@@ -59,7 +59,7 @@ export const BRANDING: ServicePage = {
     intro:
       "No two branding projects run the same way, because the scope sets the process. A refinement works with what you already have and sharpens it. A full rebrand starts from what the brand stands for and who it's for. Either way, every decision gets tested where customers will see it: on a product card, on a phone, in your store.",
     steps: [
-      { title: 'Understand', body: 'A call, a tailored quote, and a look at the brand as it stands.' },
+      { title: 'Understand', body: 'A call, a fixed quote, and a look at the brand as it stands.' },
       { title: 'Design', body: 'Logo, palette, typeface and how the brand behaves on screen, refined with weekly calls and two rounds of feedback.' },
       { title: 'Launch', body: 'The refined brand goes straight into the store design, so it works on screen from day one.' },
       { title: 'Measure and improve', body: 'Once the store is live, I check conversion rate and average order value at one, three and seven days.' },
@@ -84,7 +84,7 @@ export const BRANDING: ServicePage = {
       ['Design time', 'Four to six weeks'],
       ['Build time', 'No build for the brand itself. It carries into your store design'],
       ['What you get', "Logo, palette, typefaces and flexible guidelines, carried into the store's design system"],
-      ['Who builds it', `On a store project, ${BUILD_PARTNERS}. Or your own team or agency`],
+      ['Who builds it', `On a store project, ${BUILD_PARTNERS}, build the store around your brand. ${BUILD_CLOSE}`],
     ],
   },
   testimonial: {
