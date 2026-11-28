@@ -5,6 +5,7 @@
 
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
+import { ARROWS, tag, numTone } from './tone.js';
 
 const isShared = (r) => r.status !== 'draft' && !r.withdrawn_at;
 export const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-GB');
@@ -24,13 +25,14 @@ function change(now, before, { points = false, lowerBetter = false, unit = ' pts
   if (before == null || now == null) return null;
   if (points) {
     const d = Math.round((now - before) * 10 ** dp) / 10 ** dp;
-    return { text: `${d > 0 ? '+' : ''}${d.toFixed(dp)}${unit}`, dir: d === 0 ? 0 : (d > 0) !== lowerBetter ? 1 : -1 };
+    return { text: `${d > 0 ? '+' : ''}${d.toFixed(dp)}${unit}`, mv: Math.sign(d), dir: d === 0 ? 0 : (d > 0) !== lowerBetter ? 1 : -1 };
   }
-  if (!before) return now ? { text: 'New', dir: 1 } : null;
+  if (!before) return now ? { text: 'New', mv: 1, dir: 1 } : null;
   const d = Math.round(((now - before) / before) * 100);
-  return { text: `${d > 0 ? '+' : ''}${d}%`, dir: d === 0 ? 0 : (d > 0) !== lowerBetter ? 1 : -1 };
+  return { text: `${d > 0 ? '+' : ''}${d}%`, mv: Math.sign(d), dir: d === 0 ? 0 : (d > 0) !== lowerBetter ? 1 : -1 };
 }
-const chip = (c, cls = 'd') => (c ? ` <span class="${cls} ${c.dir > 0 ? 'up' : c.dir < 0 ? 'down' : ''}">${esc(c.text)}</span>` : '');
+// A small change in a table cell: the arrow for which way the number moved, the fill for good or bad.
+const chip = (c) => (c ? ` ${tag({ text: c.text, dir: c.mv, cls: c.dir > 0 ? 'good' : c.dir < 0 ? 'bad' : '' }, { sm: true })}` : '');
 
 export function compareText(x, brand = {}) {
   const span = `${fmtDate(x.period.start, 'long')} to ${fmtDate(x.period.end, 'long')}`;
@@ -65,12 +67,8 @@ const SMALL = 100;
 const HEADLINE_SMALL = 30;
 const ref = (x) => (x.compare?.kind === 'year' ? 'last year' : 'before');
 
-// Arrows at 45 degrees for which way a number moved. The colour (cls) says whether that's good.
-const ARROWS = {
-  1: '<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 9.5 9.5 2.5M4 2.5h5.5V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>',
-  '-1': '<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5 9.5 9.5M9.5 4v5.5H4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>',
-};
-export const arrow = (c) => (c && c.dir ? ARROWS[c.dir] : '');
+// Arrows at 45 degrees for which way a number moved, level for no change (tone.js).
+export const arrow = (c) => (c ? ARROWS[Math.sign(c.dir || 0)] : '');
 
 // A change in words, with which way it moved and whether that's good: { text, dir, cls }, or null
 // without a comparison.
@@ -168,8 +166,8 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
   const unsafe = new Set(x.check.unsafe);
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${value}</p>
-    ${chg ? `<p class="chg ${chg.cls}">${arrow(chg)}${esc(chg.text)}</p>` : ''}
+    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}${numTone(chg)}">${value}</p>
+    ${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
   const rNow = rate(t.now.conv, t.now.sessions);
@@ -230,7 +228,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${num(b.now)}</p>${c ? `<p class="chg ${c.cls}">${arrow(c)}${esc(c.text)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big${numTone(c)}">${num(b.now)}</p>${c ? `<p class="chg-line">${tag(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
@@ -241,13 +239,13 @@ function positionsBlock(x, report) {
   const top = p.top
     .map((r, i) => {
       const c = has ? posChange(r.position, r.before) : null;
-      return `<tr><td><span class="n">${i + 1}</span>${esc(r.query)}</td><td class="r">${num(r.clicks)}</td><td class="r">${r.position.toFixed(1)}</td>${has ? `<td class="r">${c ? `<span class="pchg ${c.cls}">${arrow(c)}${esc(c.text)}</span>` : '<span class="pchg">New</span>'}</td>` : ''}</tr>`;
+      return `<tr><td><span class="n">${i + 1}</span>${esc(r.query)}</td><td class="r">${num(r.clicks)}</td><td class="r">${r.position.toFixed(1)}</td>${has ? `<td class="r">${c ? tag(c, { sm: true }) : tag({ text: 'New', dir: 0, cls: '' }, { sm: true, arrow: false })}</td>` : ''}</tr>`;
     })
     .join('');
   const movers = (list, title, empty) => `<div><h3 class="sub-h">${esc(title)}</h3>${list.length ? `<ol class="movers">${list.map((r) => `<li><span class="q">${esc(r.query)}</span><span class="mv">${r.before.toFixed(1)} → <b>${r.now.toFixed(1)}</b></span></li>`).join('')}</ol>` : `<p class="muted">${esc(empty)}</p>`}</div>`;
   const R = { min: 5, mover: 10 };
   return `<section class="sec full gpos"><h2>Google positions, UK</h2>
-    <p class="sec-note">Every UK search you showed up for at least ${R.min} times, by your average place in the results.${p.average.now != null ? ` Average position ${p.average.now.toFixed(1)}${avgC ? ` <span class="pchg ${avgC.cls}">${arrow(avgC)}${esc(avgC.text)}</span>` : ''}.` : ''}${p.capped ? ' Read from the top 2,000 searches.' : ''}</p>
+    <p class="sec-note">Every UK search you showed up for at least ${R.min} times, by your average place in the results.${p.average.now != null ? ` Average position ${p.average.now.toFixed(1)}${avgC ? ` ${tag(avgC, { sm: true })}` : ''}.` : ''}${p.capped ? ' Read from the top 2,000 searches.' : ''}</p>
     <div class="bands">${tiles}</div>
     <div class="dist">${stack('now', 'This period')}${has ? stack('before', x.compare.kind === 'year' ? 'Last year' : 'Before') : ''}</div>
     <h3 class="sub-h">Top searches</h3>
@@ -403,13 +401,13 @@ function foundBlock(x) {
     const name = (s.names || []).sort((a, b) => b.impressions - a.impressions)[0];
     const nameLine = name ? `<p>Searches for "${esc(name.name)}": you rank about ${ordinal(Math.max(1, Math.round(name.position)))} on average, with ${num(name.clicks)} click${name.clicks === 1 ? '' : 's'}.</p>` : '';
     google = `<div class="found-card"><p class="lbl">Google search, UK</p><p class="big">${num(uk.now.clicks)} <small>clicks</small></p>
-      <p>Shown ${num(uk.now.impressions)} times${shown ? ` <span class="chg ${shown.cls}">${arrow(shown)}${esc(shown.text.charAt(0).toLowerCase() + shown.text.slice(1))}</span>` : ''}. Average position ${uk.now.position.toFixed(1)}.</p>${nameLine}</div>`;
+      <p>Shown ${num(uk.now.impressions)} times${shown ? ` ${tag(shown, { sm: true, text: shown.text.charAt(0).toLowerCase() + shown.text.slice(1) })}` : ''}. Average position ${uk.now.position.toFixed(1)}.</p>${nameLine}</div>`;
   }
   const names = ai.list.filter((e) => e.now.sessions).map((e) => `${esc(e.name)} ${num(e.now.sessions)}`).join(', ');
   const convChg = changeWords(ai.now.conv, ai.before?.conv, x);
   const aiCard = `<div class="found-card"><p class="lbl">AI assistants</p><p class="big">${num(ai.now.sessions)} <small>visits</small></p>
     <p>${names ? `${names}.` : 'No visits from AI assistants yet.'}</p>
-    <p>${num(ai.now.conv)} ${ai.now.conv === 1 ? w.one : w.noun}${convChg ? ` <span class="chg ${convChg.cls}">${arrow(convChg)}${esc(convChg.text.charAt(0).toLowerCase() + convChg.text.slice(1))}</span>` : ''}.</p></div>`;
+    <p>${num(ai.now.conv)} ${ai.now.conv === 1 ? w.one : w.noun}${convChg ? ` ${tag(convChg, { sm: true, text: convChg.text.charAt(0).toLowerCase() + convChg.text.slice(1) })}` : ''}.</p></div>`;
   return `<section class="sec full"><h2>Being found</h2><div class="found">${google}${aiCard}</div></section>`;
 }
 
@@ -624,17 +622,14 @@ export const GA4_CSS = `
 .ga-card .big { margin-top: 12px; font: 500 56px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; }
 .ga-card .big.long { font-size: 44px; }
 .ga-card .big.xlong { font-size: 36px; }
-.ga-card.lead .big { color: var(--blue); }
-.ga-card .chg { margin-top: 12px; font: 500 14px/1.35 var(--display); color: #cfcfcf; }
+.ga-card .big.good { color: var(--blue); }
+.ga-card .chg-line { margin-top: 12px; }
 .arr { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em; vertical-align: -0.02em; }
-.found-card .chg { white-space: nowrap; font-family: var(--display); font-size: 0.93em; }
 .new-audit { margin-top: 0; padding: 24px 16px 8px; background: var(--box); border-top: 1px solid var(--line); }
 .new-audit .note { margin-top: 12px; }
-.ga-card .chg.good, .found-card .chg.good { color: #6fd08c; }
-.ga-card .chg.bad, .found-card .chg.bad { color: #ff7a7a; }
 .ga-card .care-tag { margin-top: 8px; padding-left: 8px; border-left: 3px solid #f2b632; font: 500 12px/1.3 var(--display); color: var(--on-desk); }
 .ga-card .means { margin-top: auto; padding-top: 16px; font: 400 15px/1.45 var(--serif); color: #cfcfcf; }
-.ga-card .chg + .means, .ga-card .care-tag + .means { margin-top: 16px; border-top: 1px solid #2a2a2a; }
+.ga-card .chg-line + .means, .ga-card .care-tag + .means { margin-top: 16px; border-top: 1px solid #2a2a2a; }
 .src-list { list-style: none; margin: 0; padding: 0; }
 .src-list li { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 64px 72px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font: 500 16px/1.3 var(--display); }
 .src-list li.hd { padding-top: 0; font-size: 13px; color: var(--muted); }
@@ -650,8 +645,6 @@ export const GA4_CSS = `
 .found-card .big { margin: 10px 0 12px; font: 500 44px/1 var(--display); }
 .found-card .big small { font-size: 18px; color: var(--muted); }
 .found-card p + p { margin-top: 6px; }
-.found-card .chg.good { color: #0d7a3f; }
-.found-card .chg.bad { color: var(--red); }
 .changed-2 { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; }
 .ch-total { font: 500 20px/1.35 var(--display); }
 .parts, .movers-src { margin: 12px 0 0; padding: 0; list-style: none; }
@@ -659,11 +652,9 @@ export const GA4_CSS = `
 .parts .div { display: grid; grid-template-columns: 1fr 1fr; height: 12px; border-left: 0; }
 .parts .div > span { display: flex; height: 100%; }
 .parts .div .neg { justify-content: flex-end; border-right: 1px solid var(--ink); }
-.parts .div .neg > span { background: var(--red); }
-.parts .div .pos > span { background: #2fbf71; }
+.parts .div .neg > span { background: transparent; box-shadow: inset 0 0 0 1px var(--ink, #111111); }
+.parts .div .pos > span { background: var(--blue); }
 .parts .vl, .movers-src .vl { text-align: right; white-space: nowrap; }
-.vl.good { color: #0d7a3f; }
-.vl.bad { color: var(--red); }
 .movers-src li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 500 16px/1.3 var(--display); }
 .ga-changed .sec-note { margin-top: 12px; }
 .tcharts { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
@@ -690,9 +681,7 @@ details.ga-more[open] .when-open { display: inline; }
 .band .lbl { display: flex; align-items: center; gap: 8px; font: 500 13px/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--muted); }
 .band .sw { width: 10px; height: 10px; flex: none; }
 .band .big { margin-top: 10px; font: 500 40px/1 var(--display); }
-.band .chg { margin-top: 8px; font: 500 13px/1.35 var(--display); color: var(--muted); }
-.band .chg.good, .pchg.good { color: #0d7a3f; }
-.band .chg.bad, .pchg.bad { color: var(--red); }
+.band .chg-line { margin-top: 8px; }
 .band .means { margin-top: 8px; font: 400 13px/1.4 var(--serif); color: var(--muted); }
 .top3 .sw, .stack .top3 { background: var(--blue); }
 .page1 .sw, .stack .page1 { background: #6b9bff; }
@@ -704,7 +693,6 @@ details.ga-more[open] .when-open { display: inline; }
 .dist-row .dn { text-align: right; color: var(--muted); }
 .stack { display: flex; height: 14px; background: var(--box); }
 .stack > span { display: block; height: 100%; }
-.pchg { white-space: nowrap; font: 500 13px/1.2 var(--display); color: var(--muted); }
 .movers-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 .movers { margin: 0; padding: 0; list-style: none; }
 .movers li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font: 500 14px/1.3 var(--display); }
@@ -745,9 +733,6 @@ td.r, th.r { text-align: right; white-space: nowrap; }
 .rule { display: block; margin-top: 4px; font: 400 12px/1.4 var(--serif); color: var(--muted); }
 tr.tot td { font-weight: 500; border-top: 1px solid var(--ink); }
 .note.warn { margin: 0 0 12px; padding-left: 10px; border-left: 3px solid #f2b632; color: var(--ink); }
-.d { margin-left: 6px; font: 500 12px/1 var(--display); color: var(--muted); }
-.d.up { color: #0d7a3f; }
-.d.down { color: var(--red); }
 .form.audit { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
 .form.audit .btn { min-width: 200px; }
 .adm-row.here { background: var(--box); }
@@ -770,7 +755,7 @@ const GA4_REPORT_EXTRA = `
 .rp.ga2 .ga-card .big { margin-top: 8px; font-size: 32px; }
 .rp.ga2 .ga-card .big.long { font-size: 26px; }
 .rp.ga2 .ga-card .big.xlong { font-size: 21px; }
-.rp.ga2 .ga-card .chg { margin-top: 8px; font-size: 12px; }
+.rp.ga2 .ga-card .chg-line { margin-top: 8px; }
 .rp.ga2 .ga-card .means { font-size: 12px; }
 .sheet .src-list li { font-size: 14px; padding: 7px 0; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 52px 60px; }
 .sheet .found-card { padding: 16px; break-inside: avoid; }
@@ -779,7 +764,7 @@ const GA4_REPORT_EXTRA = `
 .sheet .band { padding: 10px; break-inside: avoid; }
 .sheet .band .lbl { font-size: 10px; }
 .sheet .band .big { font-size: 26px; }
-.sheet .band .chg, .sheet .band .means { font-size: 11px; }
+.sheet .band .means { font-size: 11px; }
 .sheet .movers li { font-size: 13px; padding: 6px 0; }
 .sheet .ch-total { font-size: 15px; }
 .sheet .parts li, .sheet .movers-src li { font-size: 13px; padding: 6px 0; }

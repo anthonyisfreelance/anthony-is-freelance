@@ -9,7 +9,8 @@ import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
-import { rangeCaps, changeWords, num, money, arrow } from './ga4view.js';
+import { rangeCaps, changeWords, num, money } from './ga4view.js';
+import { icon, numTone, tone } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame } from './dashboard.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
@@ -207,9 +208,9 @@ export function overviewAside(audit) {
 
 function stat({ value, label, chg, caption, href, linkText }) {
   return `<div class="ov-stat">
-    <dd class="ov-num${value === '–' ? ' none' : ''}">${value}</dd>
+    <dd class="ov-num${value === '–' ? ' none' : ''}${numTone(chg)}">${value}</dd>
     <dt>${esc(label)}</dt>
-    <dd class="ov-cap">${chg && arrow(chg) ? `<span class="ov-ic chg ${chg.cls}">${arrow(chg)}</span>` : ''}<span>${chg ? `<span class="chg ${chg.cls}">${esc(chg.text)}.</span> ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
+    <dd class="ov-cap">${icon(chg)}<span>${chg ? `<span class="chg ${tone(chg)}">${esc(chg.text)}.</span> ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
   </div>`;
 }
 
@@ -265,11 +266,12 @@ function spotlightBlock(o) {
   const tb = o.x.compare ? o.x.totals.before?.conv || 0 : 0;
   const pb = tb ? Math.round((found(o, 'before') / tb) * 100) : null;
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
+  const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '' };
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant" data-count="${p}">${p}%</p>
+    <p class="ov-giant${numTone(chg)}" data-count="${p}">${p}%</p>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
-      <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
+      <p class="ov-body ov-capline">${icon(chg)}<span>${num(f)} of ${num(total)} ${sales(o)} this period${was}.</span></p>
     </div>
   </section>`;
 }
@@ -314,12 +316,12 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(chg, small)}</td>`;
+  const cell = (big, small, chg = null) => `<td><b${numTone(chg) ? ' class="good"' : ''}>${big}</b>${capLine(chg, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
   const a = x?.ai;
-  const goal = (now, before, revenue) => cell(num(now), shop ? `Orders, ${money(revenue || 0, x.currency)}` : now === 1 ? 'Enquiry' : 'Enquiries', x?.compare ? changeWords(now, before, x) : null, true);
+  const goal = (now, before, revenue) => cell(num(now), shop ? `Orders, ${money(revenue || 0, x.currency)}` : now === 1 ? 'Enquiry' : 'Enquiries', x?.compare ? changeWords(now, before, x) : null);
   const noAudit = 'No GA4 audit yet.';
   return `<section class="ov-sec">
     ${heading('The journey', shop ? 'From being seen to buying' : 'From being seen to getting in touch', 2, shop ? 'Where people see you, how many visit, and how many buy.' : 'Where people see you, how many visit, and how many get in touch.')}
@@ -335,8 +337,7 @@ function journeyBlock(o) {
 // A caption under a big number: the up or down arrow as its own block beside the words, so a
 // second line wraps under the words and not under the arrow.
 function capLine(chg, small) {
-  const icon = chg && arrow(chg) ? `<i class="ov-ic chg ${chg.cls}">${arrow(chg)}</i>` : '';
-  return `<span class="ov-capline">${icon}<span>${chg ? `<i class="chg ${chg.cls}">${esc(chg.text)}.</i> ` : ''}${esc(small)}</span></span>`;
+  return `<span class="ov-capline">${icon(chg)}<span>${chg ? `<i class="chg ${tone(chg)}">${esc(chg.text)}.</i> ` : ''}${esc(small)}</span></span>`;
 }
 
 const tint = (t) => (/^#[0-9a-f]{6}$/i.test(String(t || '')) ? t : '#d8d8d8');
@@ -519,15 +520,15 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-band + .ov-sec, .ov-floor + .ov-sec { border-top: 0; }
 .ov-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin: 64px 0 0; }
 .ov-stat { display: flex; flex-direction: column; gap: 16px; }
-.ov-num { order: 1; margin: 0; font: 500 80px/1 var(--display); color: var(--blue); overflow-wrap: anywhere; }
+.ov-num { order: 1; margin: 0; font: 500 80px/1 var(--display); color: var(--ink); overflow-wrap: anywhere; }
 .ov-num.none { color: var(--line); }
 .ov-num.small { font-size: 32px; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
 .ov-stat dt { order: 2; font: 500 18px/1.4 var(--display); }
 .ov-cap { order: 3; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.35 var(--display); letter-spacing: 0.02em; color: var(--muted); }
 .ov-cap a { color: var(--ink); }
-.ov-cap .chg, .ov-table .chg { font-style: normal; color: var(--ink); }
+.ov-cap .chg, .ov-table .chg { font-style: normal; }
 .ov-spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: end; }
-.ov-giant { margin: 0; font: 500 clamp(120px, 19vw, 280px)/0.85 var(--display); letter-spacing: -0.03em; color: var(--blue); }
+.ov-giant { margin: 0; font: 500 clamp(120px, 19vw, 280px)/0.85 var(--display); letter-spacing: -0.03em; color: var(--ink); }
 .ov-spot .ov-body { color: var(--muted); }
 .ov-next { list-style: none; margin: 64px 0 0; padding: 0; }
 .ov-next li { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 16px 40px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
@@ -545,15 +546,11 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-table tbody th { width: 25%; padding: 32px 24px 32px 0; text-align: left; vertical-align: top; font: 500 26px/1.1 var(--display); text-transform: uppercase; color: var(--ink); border-top: 1px solid var(--line); }
 .ov-table td { padding: 32px 24px 32px 0; vertical-align: top; border-top: 1px solid var(--line); }
 .ov-table td b { display: block; font: 500 80px/1 var(--display); letter-spacing: -0.01em; }
-.ov-table td b.blue { color: var(--blue); }
-.ov-table td .ov-capline { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font: 400 14px/1.45 var(--serif); color: var(--muted); }
+.ov-table td .ov-capline { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font: 400 14px/1.45 var(--serif); color: var(--muted); }
 .ov-table td .ov-capline i { font-style: normal; }
-.ov-ic { flex: none; display: inline-flex; padding-top: 2px; }
-.ov-ic svg { width: 14px; height: 14px; }
-.ov-cap { display: flex; gap: 8px; align-items: flex-start; }
-.ov-cap .ov-ic { padding-top: 1px; }
-.ov-cap .ov-ic svg { width: 12px; height: 12px; }
-.chg.good { color: var(--blue); }
+.ov-cap { display: flex; gap: 10px; align-items: flex-start; }
+.ov-body.ov-capline { display: flex; gap: 12px; align-items: flex-start; }
+.ov-body.ov-capline .ov-ic { margin-top: 1px; }
 .ov-chart { margin-top: 40px; }
 .ov-key { display: flex; justify-content: flex-end; gap: 24px; margin: 0; font: 500 14px/1.3 var(--display); }
 .ov-key .now { color: var(--blue); }
@@ -639,7 +636,7 @@ body.site .summary h2::after { content: " +"; }
 body.site .eyebrow-d { font-size: 14px; text-transform: none; color: #ffffff; }
 body.site .eyebrow-d::before { content: "+ "; }
 body.site .eyebrow-d::after { content: " +"; }
-body.site .sum-nums .big, body.site .score { color: var(--blue); }
+body.site .sum-nums .big, body.site .score { color: var(--ink); }
 body.site .score small { color: #c9c9c9; }
 body.site .sum-nums .lbl { font-size: 18px; color: #ffffff; }
 body.site .steps .n { font-size: 64px; }
@@ -663,17 +660,17 @@ body.site td { padding: 16px 24px 16px 0; font: 500 16px/1.35 var(--display); }
 body.site td .url, body.site .url { font: 400 13px/1.4 var(--serif); }
 body.site .totals { gap: 40px; }
 body.site .totals dt { font: 500 18px/1.4 var(--display); color: var(--ink); }
-body.site .totals dd { margin-top: 12px; font-size: 64px; color: var(--blue); text-transform: none; }
+body.site .totals dd { margin-top: 12px; font-size: 64px; color: var(--ink); text-transform: none; }
 body.site .totals p { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.35 var(--display); }
 body.site .gap-row { gap: 40px; }
 body.site .gap-row > div { padding: 0; background: transparent; }
 body.site .gap-row .k { order: 2; padding-top: 12px; font: 500 18px/1.4 var(--display); color: var(--ink); }
-body.site .gap-row .v { order: 1; font-size: 64px; color: var(--blue); }
+body.site .gap-row .v { order: 1; font-size: 64px; color: var(--ink); }
 body.site .gap-row .small { order: 3; font: 400 14px/1.45 var(--serif); }
 body.site .found { gap: 40px; }
 body.site .found-card, body.site .band, body.site .tchart, body.site .excerpts li { padding: 0; background: transparent; }
 body.site .found-card { padding-top: 16px; border-top: 1px solid var(--line); }
-body.site .found-card .big { font-size: 64px; color: var(--blue); }
+body.site .found-card .big { font-size: 64px; color: var(--ink); }
 body.site .band { padding-top: 12px; border-top: 1px solid var(--line); }
 body.site .band .big { font-size: 48px; }
 body.site .tchart { padding-top: 16px; border-top: 1px solid var(--line); }
@@ -699,17 +696,11 @@ body.site .totals p { order: 3; }
 body.site .steps li { grid-template-columns: 112px minmax(0, 1fr); }
 body.site .rcard, body.site .desc-card, body.site .site-card { padding: 24px 0 0; background: transparent; border-top: 1px solid var(--line); }
 body.site .desc-card.me, body.site .desc-card.you { border: 0; border-top: 2px solid var(--blue); }
-body.site .rcard .big, body.site .rcard .score { color: var(--blue); }
 body.site .bh-body .n { font: 500 64px/0.9 var(--display); }
 body.site .bh-body h3 { margin-top: 16px; font-size: 26px; text-transform: uppercase; }
-/* Change in blue when it's good news, in plain ink when it isn't: no greens and reds. */
-body.site .chg.good, body.site .chg.up, body.site .vl.good, body.site .pchg.good, body.site .band .chg.good, body.site .found-card .chg.good, body.site .ga-card .chg.good, body.site .sum-nums .chg.up { color: var(--blue); }
-body.site .chg.bad, body.site .chg.down, body.site .vl.bad, body.site .pchg.bad, body.site .band .chg.bad, body.site .found-card .chg.bad, body.site .sum-nums .chg.down { color: var(--ink); }
-body.site .summary .chg.good, body.site .summary .chg.up { color: #6b9bff; }
-body.site .rcard .chg.up { color: var(--ink); }
-body.site .rcard .chg.down { color: var(--blue); }
+/* Changes are tags (tone.js): filled blue for good news, outlined ink for bad, grey for no change. */
+body.site .big.good, body.site .sum-nums .big.good, body.site .found-card .big.good, body.site .totals dd.good { color: var(--blue); }
 body.site .parts .div .pos > span { background: var(--blue); }
-body.site .parts .div .neg > span { background: var(--ink); }
 body.site .sum-nums .verdict.ahead, body.site .sum-score .verdict.ahead { border-color: var(--blue); }
 body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border-color: #8a8a8a; }
 body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: #ffffff; }

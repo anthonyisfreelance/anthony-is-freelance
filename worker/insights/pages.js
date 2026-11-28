@@ -9,6 +9,7 @@ import { formatPromptList } from './prompts.js';
 import { GA4_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
+import { TONE_CSS } from './tone.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -177,7 +178,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + TONE_CSS;
 
 export function insightsShell({ base, title, body, bar = '', bodyClass = '' }) {
   return shell({ title, base, body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT, bar, bodyClass });

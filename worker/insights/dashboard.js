@@ -12,6 +12,7 @@ import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
 import { engineName } from './engine.js';
+import { tag, numTone } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const pctText = (n, d) => (d ? `${pct(n, d)}%` : '–');
@@ -274,15 +275,16 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const gB = leaderboard(rowsOf(open.filter((p) => p.grp === 'B')), brand);
   const share = all.mentions ? Math.round(((all.me?.answers || 0) / all.mentions) * 100) : 0;
 
+  // A tile's change on the run before: { text, dir, cls } for tone.js, or null.
   const change = (now, before) => {
-    if (before == null || now == null) return '';
+    if (before == null || now == null) return null;
     const d = now - before;
-    return `<span class="chg ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${d} pts since the last run</span>`;
+    return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} pts on the last run` : 'Same as the last run', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
   };
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, extra = '', cls = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${extra}</div>`;
+  const tile = (value, label, st, chg = null) => `<div><p class="big${numTone(chg)}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
@@ -354,8 +356,8 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     ${scoreBlock(all)}
     <div class="sum-nums">
       ${engine === 'google_aio'
-        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all), '', ' blue')
-        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all), '', ' blue')}
+        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all))
+        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all))}
       ${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA))}
       ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB))}`}
       ${tile(share, 'of all the business mentions in those answers are you', { cls: share >= 20 ? 'ahead' : share >= 10 ? 'close' : 'behind', text: shareNote })}
@@ -744,15 +746,13 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .phone figcaption button:hover { border-color: #cfcfcf; }
 .sum-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #393939; }
 .sum-nums .big { font: 500 88px/0.95 var(--display); letter-spacing: -0.01em; }
-.sum-nums .big.blue { color: var(--blue); }
+.sum-nums .big.good { color: var(--blue); }
 .sum-nums .lbl { margin-top: 12px; font: 500 15px/1.3 var(--display); color: #cfcfcf; }
 .sum-nums .verdict { margin-top: 12px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 13px/1.35 var(--display); color: var(--on-desk); }
-.sum-nums .verdict.ahead { border-color: #2fbf71; }
-.sum-nums .verdict.close { border-color: #f2b632; }
-.sum-nums .verdict.behind { border-color: #ff5a5a; }
-.sum-nums .chg { display: inline-block; margin-top: 8px; font: 500 12px/1 var(--display); letter-spacing: 0.02em; color: #9a9a9a; }
-.sum-nums .chg.up { color: #6fd08c; }
-.sum-nums .chg.down { color: #ff7a7a; }
+.sum-nums .verdict.ahead { border-color: var(--blue); }
+.sum-nums .verdict.close { border-color: #8a8a8a; }
+.sum-nums .verdict.behind { border-color: #ffffff; }
+.sum-nums .chg-line { margin-top: 12px; }
 .sum-next { padding-top: 32px; }
 .steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid #393939; }
 .steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 16px; padding: 28px 0; border-bottom: 1px solid #393939; }
@@ -771,12 +771,12 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .score-main { grid-area: main; }
 .eyebrow-d { font: 500 14px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
 .score { margin-top: 12px; font: 500 120px/0.9 var(--display); letter-spacing: -0.02em; }
-.score .blue { color: var(--blue); }
+.score .blue { color: inherit; }
 .score small { margin-left: 6px; font-size: 32px; color: #9a9a9a; letter-spacing: 0; }
 .sum-score .verdict { margin-top: 16px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 14px/1.35 var(--display); }
-.sum-score .verdict.ahead { border-color: #2fbf71; }
-.sum-score .verdict.close { border-color: #f2b632; }
-.sum-score .verdict.behind { border-color: #ff5a5a; }
+.sum-score .verdict.ahead { border-color: var(--blue); }
+.sum-score .verdict.close { border-color: #8a8a8a; }
+.sum-score .verdict.behind { border-color: #ffffff; }
 .score-list { grid-area: list; align-self: end; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .score-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 32px; align-items: center; gap: 12px; font: 500 14px/1.2 var(--display); color: #cfcfcf; }
 .score-list .who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -839,8 +839,8 @@ td.quote a { font: 500 12px/1 var(--display); }
 .chart path.s-a { fill: none; }
 .chart .s-b { stroke: #8a8a8a; fill: #8a8a8a; }
 .chart path.s-b { fill: none; stroke-dasharray: 5 4; }
-.chart .launch { stroke: var(--red); stroke-width: 1; stroke-dasharray: 3 3; }
-.chart .launch-t { fill: var(--red); }
+.chart .launch { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .launch-t { fill: var(--muted); }
 .legend { display: flex; gap: 24px; margin-top: 8px; font: 500 13px/1 var(--display); }
 .legend span::before { content: ""; display: inline-block; width: 18px; height: 2px; margin: 0 8px 4px 0; vertical-align: middle; background: currentColor; }
 .legend .s-all { color: var(--blue); }
@@ -853,7 +853,7 @@ td.atts { white-space: nowrap; }
 .ans, td.atts .pill { display: inline-block; margin: 0 6px 4px 0; padding: 4px 8px; border: 1px solid var(--line); font: 500 12px/1 var(--display); text-decoration: none; color: var(--muted); }
 .ans.yes { border-color: var(--blue); color: var(--blue); }
 .ans.them { border-color: var(--ink); color: var(--ink); }
-.ans b { font-weight: 500; color: var(--red); }
+.ans b { font-weight: 500; color: var(--ink); }
 .excerpts { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .excerpts li { padding: 12px; background: var(--box); }
 .excerpts a { font: 500 14px/1.3 var(--display); }
