@@ -292,6 +292,8 @@ export const STEPS = [
     `ALTER TABLE brands ADD COLUMN goal_start INTEGER`,
     `ALTER TABLE brands ADD COLUMN goal_start_on TEXT NOT NULL DEFAULT ''`,
   ],
+  // 19: Anthony's check of how the AI describes a client: right, or wrong with what is true.
+  [`CREATE TABLE IF NOT EXISTS desc_checks (brand_id INTEGER NOT NULL, key TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', checked_on TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (brand_id, key))`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

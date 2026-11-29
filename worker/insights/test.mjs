@@ -1561,6 +1561,31 @@ if (BASE) {
     assert.doesNotMatch(await get(`/admin/brands/${slug}/overview/`).then((x) => x.text()), /class="ov-sec ov-goal"/);
   });
 
+  await test('how the AI describes you: counted from the answers, checked by hand, right or wrong with what is true', async () => {
+    const { describedOf, describedLine, descKey } = await import('./described.js');
+    const row = (d, ok = true) => ({ status: 'done', s_status: ok ? 'done' : '', recommended: JSON.stringify([{ name: 'Rival', is_brand: false, description: 'An agency' }, { name: 'Example Studio', is_brand: true, description: d }]) });
+    const items = describedOf([row('Freelance designer in Cornwall'), row('freelance designer in  Cornwall'), row('Charges from £500'), row('Not scored', false)]);
+    assert.deepEqual(items.map((i) => [i.text, i.answers]), [['Freelance designer in Cornwall', 2], ['Charges from £500', 1]]);
+    assert.equal(describedLine(items, new Map()), 'Not checked yet.');
+    assert.equal(describedLine(items, new Map([[descKey('Charges from £500'), { status: 'wrong' }], [descKey('Freelance designer in Cornwall'), { status: 'right' }]])), '1 of 2 is wrong, 1 right.');
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    const text = page.match(/data-save="desc-check"[^>]*>\s*<input type="hidden" name="text" value="([^"]+)"/)?.[1];
+    assert.ok(text, 'the AI tab lists a description with a check form');
+    const plain = text.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    assert.equal((await act('desc-check', slug, { text: plain, status: 'wrong', note: '' })).ok, false, 'wrong needs what is true');
+    const saved = await act('desc-check', slug, { text: plain, status: 'wrong', note: 'Prices start at <£900>' });
+    assert.equal(saved.ok, true, saved.error);
+    const after = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    assert.match(after, /<li class="wrong">/);
+    assert.match(after, /What's true:<\/b> Prices start at &lt;£900&gt;/);
+    const client = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
+    assert.match(client, /id="described"/);
+    assert.match(client, /What's true:/);
+    assert.doesNotMatch(client, /data-save="desc-check"/);
+    assert.equal((await act('desc-check', slug, { text: plain, status: '' })).ok, true);
+    assert.doesNotMatch(await get(`/admin/brands/${slug}/`).then((x) => x.text()), /<li class="wrong">/);
+  });
+
   await test('questions about the report: answered from its numbers, checked, logged and counted', async () => {
     const pre = await act('ask', slug, { question: 'How many visits came from Google?' });
     assert.equal(pre.ok, true, pre.error);

@@ -55,6 +55,7 @@ import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
+import { descChecks, saveDescCheck, describedOf, describedLine, descKey } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -629,7 +630,7 @@ async function visibilityTab(env, url, brand, view = {}) {
   const screen = homepageOf(brand)
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
-  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine });
+  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: await descChecks(env, brand.id) });
 }
 
 // ChatGPT | Google AI Mode, shown once there is more than one engine to look at.
@@ -729,6 +730,12 @@ async function act(env, body, ctx, request, base) {
     return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer }, r.error ? 400 : 200);
   }
 
+  if (body.action === 'desc-check') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const r = await saveDescCheck(env, brand, f, ukClock().day);
+    return json(r.ok ? { ok: true, message: 'Saved.', go: `/admin/brands/${brand.slug}/#described` } : r, r.ok ? 200 : 400);
+  }
   if (body.action === 'goal-save') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
