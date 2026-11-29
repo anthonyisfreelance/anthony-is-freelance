@@ -44,7 +44,7 @@ lead event (empty for a shop), a UK-only switch, how many times each
   prompt per attempt. A cron every 5 minutes takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
   saves and scores, and starts each brand's weekly run on its weekday from 6am UK time, once per ISO
   week. **Run now** queues the run and asks the first batch straight away (on a Google engine's view,
-**Run Google AI Mode only** or **Run Google AI Overviews only** starts just that engine); while any brand tab is
+**Run Gemini only**, **Run Google AI Mode only** or **Run Google AI Overviews only** starts just that engine); while any brand tab is
   open it asks for the next batch every 8 seconds (`runs-step`, taking each engine's run in turn)
   and shows a strip at the top with a bar per engine, the count and roughly how long is left (from
   the pace so far, settling after the first three answers), so a 90-answer run takes
@@ -335,6 +335,27 @@ triggers per account. A batch of 4 uses about 15 subrequests and queries. Cloudf
 isolate has some flexibility on CPU but doesn't say how much; if the logs show runs ending with CPU
 limit errors, the fix is Workers Paid (about $5 a month), and that is Anthony's call. Prompt lists
 are capped at 45 prompts so saving one stays within the query limit.
+
+**Gemini.** An engine through Google's Gemini API (`geminiEngine` in `engine.js`), with Grounding
+with Google Search on, so Gemini searches before it answers, as the app does. It switches on when
+the secret `GEMINI_API_KEY` is set on the worker. The key comes from Google AI Studio, on a Google
+Cloud project with billing on: search grounding is not on the free tier. Every run then starts a
+Gemini run alongside ChatGPT, with the same prompts and number of asks, scored the same way, and the
+AI visibility tab gets a Gemini view. The Overview, Competitors and reports stay on ChatGPT.
+- The model is `gemini-3.5-flash` (Google's fast model, closest to the app's default); set
+  `GEMINI_MODEL` to change it. `GEMINI_THINKING` (default `low`) keeps the thinking, and so the
+  cost, down; empty sends no setting.
+- The API has no location setting, so each question goes with one line of system instruction: "The
+  person asking is in the United Kingdom." The method note says so.
+- Gemini's sources come back as Google redirect links titled with the site's domain, so a citation
+  is kept as the site (`https://domain/`), not the page. Own-site and list-site counts still work.
+- Cost (Google's list price, checked 29 Nov 2026): $1.50 per million input tokens and $9 per million
+  output tokens, thinking included, for `gemini-3.5-flash`; the method note works out each run's
+  token cost. Searches: the first 5,000 grounded answers a month are free across the account, then
+  $14 per 1,000 searches (one answer can run more than one). A rate limit or the daily search cap
+  pauses only Gemini; the cron carries on later.
+- Locally, `INSIGHTS_FAKE_GEMINI=1` turns on canned answers shaped like the API's, read by the same
+  code as real ones.
 
 **Google AI Mode.** A second engine through DataForSEO's AI Mode API (live mode, United Kingdom,
 desktop, English). It switches on when two secrets are set on the worker, `DATAFORSEO_LOGIN` and
