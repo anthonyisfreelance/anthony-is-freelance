@@ -5,6 +5,7 @@
 // Written as a stream, a run at a time, so a client with a year of weekly runs never has to sit in
 // memory in one piece.
 import { db } from './db.js';
+import { qaNotes as notesFor } from './qa.js';
 
 const ABOUT = [
   'Everything insights holds for this client, as it stood when downloaded.',
@@ -79,7 +80,7 @@ async function writeBrand(env, brand, put, { overview }) {
     all(env, `SELECT name, domain, checks, checked_at, image IS NOT NULL AS has_screenshot FROM rivals WHERE brand_id = ? ORDER BY name`, id),
     all(env, `SELECT id, kind, title, status, run_id, before_run_id, audit_id, recipient_name, created_at, approved_at, sent_at, withdrawn_at FROM reports WHERE brand_id = ? ORDER BY created_at DESC`, id),
     all(env, `SELECT ikey, title, standfirst, source, created_at FROM headlines WHERE brand_id = ? ORDER BY created_at DESC`, id),
-    qaNotes(env, brand.slug),
+    notesFor(env, { slug: brand.slug }),
   ]);
   let o = null;
   try {
@@ -103,15 +104,6 @@ async function writeBrand(env, brand, put, { overview }) {
   await put(`,"rivals":${JSON.stringify(rivals.map((r) => ({ ...r, checks: parse(r.checks, {}), has_screenshot: !!r.has_screenshot })))}`);
   await put(`,"reports":${JSON.stringify(reports)}`);
   await put(`,"qa_notes":${JSON.stringify(notes)}}`);
-}
-
-// QA notes for a client (qa.js keeps them; none until that table exists).
-async function qaNotes(env, slug) {
-  try {
-    return await all(env, `SELECT id, path, target, text, status, created_at, done_at FROM qa_notes WHERE brand_slug = ? ORDER BY created_at DESC`, slug);
-  } catch {
-    return [];
-  }
 }
 
 export const exportName = (slug, day) => `insights-${slug || 'all-clients'}-${day}.json`;
