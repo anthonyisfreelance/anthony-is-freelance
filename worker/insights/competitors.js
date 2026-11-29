@@ -15,7 +15,7 @@ import { leaderboard, safeLink, groupKeys } from './dashboard.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
-import { tag } from './tone.js';
+import { bigArrow, words } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const posText = (p) => (p == null ? '–' : p.toFixed(1));
@@ -215,10 +215,10 @@ export async function rivalImage(env, brandId, key) {
 /* ---------- The tab ---------- */
 
 function change(now, before) {
-  if (before == null) return '';
+  if (before == null) return null;
   const d = now - before;
   // A competitor climbing is bad news for you, so up is outlined ink and down is blue.
-  return tag({ text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' });
+  return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' };
 }
 
 function fieldPanel(c) {
@@ -245,8 +245,8 @@ function rivalCards(c) {
       const wins = r.groups.filter((g) => g.rate != null && g.n && g.rate > (c.me.groups.find((x) => x.key === g.key)?.rate ?? 0));
       return `<div class="rcard">
       <p class="lbl">${esc(r.name)}</p>
-      <p class="big">${r.score}<small>/100</small></p>
-      ${r.before ? `<p>${change(r.score, r.before.score)}</p>` : ''}
+      <p class="big">${r.score}<small>/100</small>${bigArrow(r.before ? change(r.score, r.before.score) : null)}</p>
+      ${r.before ? `<p class="chg-line">${words(change(r.score, r.before.score))}</p>` : ''}
       <p class="ln">Named in ${r.rate}% of answers, average position ${posText(r.position)}.</p>
       <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
       ${r.descriptions.length ? `<p class="desc">“${esc(r.descriptions[0])}”</p>` : ''}
