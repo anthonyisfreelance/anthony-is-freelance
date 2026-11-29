@@ -130,15 +130,17 @@ export const INSIGHTS_SCRIPT = `
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         seen.unobserve(e.target);
-        var el = e.target, m = el.textContent.trim().match(/^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/);
+        var el = e.target, tn = el.firstChild;
+        if (!tn || tn.nodeType !== 3) return;
+        var m = el.textContent.trim().match(/^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/);
         var pre = m[1], raw = m[2], post = m[3] || '', to = Number(raw.replace(/,/g, '')), dp = (raw.split('.')[1] || '').length, comma = raw.indexOf(',') > -1 || to >= 10000;
         var start = null, ms = 1600;
-        function show(v) { el.textContent = pre + (comma ? v.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : v.toFixed(dp)) + post; }
+        function show(v) { tn.nodeValue = pre + (comma ? v.toLocaleString('en-GB', { minimumFractionDigits: dp, maximumFractionDigits: dp }) : v.toFixed(dp)) + post; }
         function frame(t) {
           if (start === null) start = t;
           var k = Math.min(1, (t - start) / ms), eased = 1 - Math.pow(1 - k, 3);
           show(to * eased);
-          if (k < 1) requestAnimationFrame(frame); else el.textContent = m[0];
+          if (k < 1) requestAnimationFrame(frame); else tn.nodeValue = m[0];
         }
         show(0);
         requestAnimationFrame(frame);

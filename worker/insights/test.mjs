@@ -445,7 +445,7 @@ await test('audit end to end with the fake Google: numbers, check, Search Consol
   assert.match(tab, /<details class="ga-more" id="detail">/);
   assert.match(tab, /id="new-audit" hidden/);
   assert.ok(tab.indexOf('Showing the audit of') < tab.indexOf('Data check: clean'));
-  assert.match(tab, /class="arr"/);
+  assert.match(tab, /class="(big-arr|g) (good|bad|plain)"/);
   assert.doesNotMatch(ga4Tab({ brand, audits: [], audit: null, ready: true, email: 'e@x' }), /id="new-audit" hidden/);
   assert.match(ga4Tab({ brand: { ...brand, ga4_property: '' }, ready: true }), /property number/);
   assert.match(trafficSection(trafficOf({ id: 1, data: x })), /Visits from AI assistants/);
@@ -590,13 +590,14 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.ok(!overviewActions(o3, { ga4: '/g/', check: '/g/#check' }).some((a) => /shopify website design/.test(a.title)));
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
-  // The journey's arrows sit beside the words, as their own block.
-  assert.match(html, /<span class="ov-capline"><i class="ov-ic (good|bad|plain)">/);
-  // One change system: good news solid, bad news outlined, no change grey with a level arrow. Never blue.
+  // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
+  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (good|bad|plain)"/);
+  assert.doesNotMatch(html, /ov-ic/);
+  // One change system: a solid arrow for good news, a hollow one for bad, a grey level arrow for no change. No boxes, never blue.
   const { tag: toneTag } = await import('./tone.js');
-  assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'good' }), /^<span class="tag good"><svg[^>]*><path d="M2\.5 9\.5/);
+  assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'good' }), /^<span class="tag good"><svg class="g good"[^>]*><polygon [^>]*rotate\(45 /);
   assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'bad' }), /class="tag bad"/);
-  assert.match(toneTag({ text: 'Same', dir: 0, cls: '' }), /class="tag plain"><svg[^>]*><path d="M1\.5 6h8\.5/);
+  assert.match(toneTag({ text: 'Same', dir: 0, cls: '' }), /class="tag plain"><svg class="g plain"[^>]*><path d="M3 12h17/);
   assert.doesNotMatch(html, /#2fbf71|#0d7a3f|#6fd08c|#ff7a7a|var\(--red\)/);
   assert.match(html, /data-count="55"/);
   assert.equal(shareWords(5), 'A small share of');

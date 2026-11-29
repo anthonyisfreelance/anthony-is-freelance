@@ -10,7 +10,7 @@ import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
 import { rangeCaps, changeWords, num, money } from './ga4view.js';
-import { icon, tone } from './tone.js';
+import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame } from './dashboard.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
@@ -208,9 +208,9 @@ export function overviewAside(audit) {
 
 function stat({ value, label, chg, caption, href, linkText }) {
   return `<div class="ov-stat">
-    <dd class="ov-num${value === '–' ? ' none' : ''}">${value}</dd>
+    <dd class="ov-num${value === '–' ? ' none' : ''}">${value}${bigArrow(chg)}</dd>
     <dt>${esc(label)}</dt>
-    <dd class="ov-cap">${icon(chg)}<span>${chg ? `<span class="chg ${tone(chg)}">${esc(chg.text)}.</span> ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
+    <dd class="ov-cap"><span>${chg ? `${words(chg, `${chg.text}.`)} ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
   </div>`;
 }
 
@@ -268,10 +268,10 @@ function spotlightBlock(o) {
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
   const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '' };
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant" data-count="${p}">${p}%</p>
+    <p class="ov-giant" data-count="${p}">${p}%${bigArrow(chg)}</p>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
-      <p class="ov-body ov-capline">${icon(chg)}<span>${num(f)} of ${num(total)} ${sales(o)} this period${was}.</span></p>
+      <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
     </div>
   </section>`;
 }
@@ -316,7 +316,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(chg, small)}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}${bigArrow(chg)}</b>${capLine(chg, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -337,7 +337,7 @@ function journeyBlock(o) {
 // A caption under a big number: the up or down arrow as its own block beside the words, so a
 // second line wraps under the words and not under the arrow.
 function capLine(chg, small) {
-  return `<span class="ov-capline">${icon(chg)}<span>${chg ? `<i class="chg ${tone(chg)}">${esc(chg.text)}.</i> ` : ''}${esc(small)}</span></span>`;
+  return `<span class="ov-capline"><span>${chg ? `${words(chg, `${chg.text}.`)} ` : ''}${esc(small)}</span></span>`;
 }
 
 const tint = (t) => (/^#[0-9a-f]{6}$/i.test(String(t || '')) ? t : '#d8d8d8');
@@ -526,7 +526,7 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-stat dt { order: 2; font: 500 18px/1.4 var(--display); }
 .ov-cap { order: 3; margin: 0; padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.35 var(--display); letter-spacing: 0.02em; color: var(--muted); }
 .ov-cap a { color: var(--ink); }
-.ov-cap .chg, .ov-table .chg { font-style: normal; }
+.ov-cap .chg, .ov-table .chg { font-style: normal; font: 500 14px/1.35 var(--display); }
 .ov-spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: end; }
 .ov-giant { margin: 0; font: 500 clamp(120px, 19vw, 280px)/0.85 var(--display); letter-spacing: -0.03em; color: var(--blue); }
 .ov-spot .ov-body { color: var(--muted); }
@@ -550,8 +550,6 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-table td .ov-capline { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font: 400 14px/1.45 var(--serif); color: var(--muted); }
 .ov-table td .ov-capline i { font-style: normal; }
 .ov-cap { display: flex; gap: 10px; align-items: flex-start; }
-.ov-body.ov-capline { display: flex; gap: 12px; align-items: flex-start; }
-.ov-body.ov-capline .ov-ic { margin-top: 1px; }
 .ov-chart { margin-top: 40px; }
 .ov-key { display: flex; justify-content: flex-end; gap: 24px; margin: 0; font: 500 14px/1.3 var(--display); }
 .ov-key .now { color: var(--blue); }

@@ -12,7 +12,7 @@ import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
 import { engineName } from './engine.js';
-import { tag } from './tone.js';
+import { bigArrow, words } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const pctText = (n, d) => (d ? `${pct(n, d)}%` : '–');
@@ -284,7 +284,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, chg = null, cls = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}</div>`;
+  const tile = (value, label, st, chg = null, cls = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
