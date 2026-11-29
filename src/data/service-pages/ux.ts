@@ -64,7 +64,7 @@ export const UX: ServicePage = {
     eyebrow: 'Shopify UX design process',
     heading: 'How a project runs',
     intro:
-      'No two UX projects run the same way. Inside a theme or bespoke project, the review shapes everything I design. On its own, it gives you a prioritised list of fixes, some you can make yourself, so the budget goes where it counts. Either way, I ask one question throughout: would I buy this?',
+      'No two UX projects run the same way. Inside a theme or bespoke project, the review shapes everything I design. On its own, as a UX audit of your live store, it gives you a prioritised list of fixes, some you can make yourself, so the budget goes where it counts. Either way, I ask one question throughout: would I buy this?',
     steps: [
       { title: 'Understand', body: 'A call, a fixed quote, then a UX review of the analytics and then the purchase journey mapped out on a Miro board.' },
       { title: 'Design', body: 'We create a document of fixes and tweaks, some you can do yourself. Some will need design time. We can work through a priority order to suit your budget.' },
@@ -121,6 +121,8 @@ export const UX: ServicePage = {
     eyebrow: 'Shopify UX design questions',
     heading: 'Before you get in touch.',
     items: [
+      // "Audit" is the word most agencies and buyers use for this (29 November 2026).
+      { q: 'Is a Shopify UX review the same as a UX audit?', a: ['Yes. Some agencies call it a Shopify audit or a UX audit. Mine is a UX review of your live store: your GA4 data first, then the whole purchase journey mapped screen by screen on a Miro board, and a prioritised list of fixes. On its own it starts from £800 + VAT.'] },
       { q: "What's the difference between UX and CRO?", a: ["Less than most people think. Both are about the shopping experience, and most fixes from a UX review lift conversion too. The difference is focus: CRO measures the steps that lose sales in conversion rate and order value, while UX looks at the whole journey, including finding products, joining the email list and coming back later. A customer who doesn't buy today but remembers you is still a win, which is why I avoid stressful, time-pressured tactics."] },
       { q: 'Do you use personas?', a: ['I start from your real data instead: analytics, reviews and how customers actually move through the store. Invented personas are guesses, and a review built on guesses tends to confirm them.'] },
       { q: "Do the small details really matter?", a: ["The small things carry the store. I iterate a single button many times before it goes into the design system, and product cards get more time than any hero. For a timber merchant, I swapped the shopping basket icon for a flatbed trolley, because nobody puts a length of oak in a basket. It's those little touches that can make all the difference."] },

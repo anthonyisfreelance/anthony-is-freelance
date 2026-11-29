@@ -98,8 +98,18 @@ const a = ARTICLES_PAGE.author;
 const experience = 'Anthony Bliss has worked in design for over 20 years, from brand identity to three years at Dyson, and has been independent since August 2023.';
 // A single word of 15 letters or more can be wider than a phone screen at headline size.
 const longestWord = Math.max(...article.title.split(/\s+/).map((w) => w.length));
+// The sticky Start a project bar (29 November 2026): articles are the biggest landing pages after the homepage
+// and had no route to an enquiry. The question changes with the article's category; the line is the same fact.
+const stickyHeading: Record<Article['category'], string> = {
+  'shopify-cro': 'Need help with your conversion rate?',
+  'design-and-ux': 'Need help with your Shopify store’s design?',
+  'shopify-platform': 'Planning a Shopify store?',
+  'ecommerce-strategy': 'Need help with your Shopify store?',
+  news: 'Need help with your Shopify store?',
+};
+const sticky = { heading: stickyHeading[article.category], line: 'I designed the UK eCommerce Website of the Year 2026. Tell me about your store.', image: photo };
 ---
-<Base title={c.seoTitle} description={c.description} image={ogImage} ogType="article">
+<Base title={c.seoTitle} description={c.description} image={ogImage} ogType="article" sticky={sticky}>
   <Schema
     slot="head"
     title={c.seoTitle}

@@ -9,7 +9,7 @@
 //   1. "Designer" always has the sector attached. Never "Shopify designer UK" or "Shopify expert".
 //   2. "Designer" sits in the title tag, the H1 and the byline link only. H2 eyebrows use sector nouns.
 //   3. No "UK" beside "designer".
-//   4. Sector first in the URL and the title tag.
+//   4. Sector first in the page's own URL slug and the title tag.
 //   5. One link to the homepage, anchored "freelance Shopify designer", in the byline.
 //   6. Links into this page use sector anchors, e.g. "Shopify design for food and drink brands".
 //
@@ -32,7 +32,8 @@ export const FOOD_AND_DRINK: SectorPage = {
     title: 'Food and Drink Shopify Designer | Anthony is Freelance',
     description:
       'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores.',
-    path: '/food-and-drink-shopify-designer/',
+    // Under the services hub, as the service pages are, so the three sector pages sit in the site's hierarchy (29 November 2026).
+    path: '/shopify-website-design/food-and-drink-shopify-designer/',
     name: 'Food and drink brands',
     serviceName: 'Shopify design for food and drink brands',
     serviceType: 'Food and drink ecommerce website design',
