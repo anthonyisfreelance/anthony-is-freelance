@@ -650,7 +650,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
-  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (up|down)"/);
+  assert.match(html, /<b class="blue"><svg class="big-arr (up|down)"[^>]*>.*?<\/svg>[\d,]+<\/b>/);
   assert.doesNotMatch(html, /ov-ic/);
   // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.
   const { tag: toneTag } = await import('./tone.js');

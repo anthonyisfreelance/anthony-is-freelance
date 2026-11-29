@@ -133,8 +133,9 @@ export const INSIGHTS_SCRIPT = `
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         seen.unobserve(e.target);
-        var el = e.target, tn = el.firstChild;
-        if (!tn || tn.nodeType !== 3) return;
+        var el = e.target, tn = null;
+        for (var i = 0; i < el.childNodes.length; i++) if (el.childNodes[i].nodeType === 3 && el.childNodes[i].nodeValue.trim()) { tn = el.childNodes[i]; break; }
+        if (!tn) return;
         var m = el.textContent.trim().match(/^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/);
         var pre = m[1], raw = m[2], post = m[3] || '', to = Number(raw.replace(/,/g, '')), dp = (raw.split('.')[1] || '').length, comma = raw.indexOf(',') > -1 || to >= 10000;
         var start = null, ms = 1600;

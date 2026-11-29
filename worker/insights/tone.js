@@ -4,9 +4,9 @@
 // - Up or down: a thin 45-degree arrow, in the colour of what it sits beside.
 // - No change, or nothing to compare with: no arrow (the words say "Same as last year").
 //
-// The arrow is an icon next to the text, never a character in it: beside a big number it sits to
-// the right with its bottom on the number's baseline, at about 40% of the number's height; in a
-// table or sentence it sits before the words, its bottom on their baseline.
+// The arrow is an icon next to the text, never a character in it: in front of a big number with
+// its bottom on the number's baseline, at about 40% of the number's height; in a table or sentence
+// in front of the words, its bottom on their baseline.
 import { esc } from '../docs/shared.js';
 
 const ARROW = {
@@ -39,7 +39,7 @@ export const words = (c, text = c?.text) => (c ? `<span class="chg ${tone(c)}">$
 export const TONE_CSS = `
 .g, .big-arr { flex: none; overflow: visible; fill: none; stroke: currentColor; }
 .g { width: 0.9em; height: 0.9em; stroke-width: 1.5px; }
-.big-arr { display: inline-block; width: 0.4em; height: 0.4em; margin-left: 0.12em; vertical-align: baseline; stroke-width: 2.5px; }
+.big-arr { display: inline-block; width: 0.4em; height: 0.4em; margin-right: 0.12em; vertical-align: baseline; stroke-width: 2.5px; }
 :has(> .big-arr) { white-space: nowrap; }
 .tag { display: inline-flex; align-items: baseline; gap: 6px; font: 500 14px/1.35 var(--display); letter-spacing: 0.01em; text-transform: none; vertical-align: baseline; color: var(--tag-ink, var(--ink, #111111)); }
 .tag.plain { color: var(--tag-muted, var(--muted, #5c5c5c)); }

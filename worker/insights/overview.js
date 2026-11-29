@@ -242,7 +242,7 @@ export function overviewAside(audit) {
 
 function stat({ value, label, chg, caption, href, linkText }) {
   return `<div class="ov-stat">
-    <dd class="ov-num${value === '–' ? ' none' : ''}">${value}${bigArrow(chg)}</dd>
+    <dd class="ov-num${value === '–' ? ' none' : ''}">${bigArrow(chg)}${value}</dd>
     <dt>${esc(label)}</dt>
     <dd class="ov-cap"><span>${chg ? `${words(chg, `${chg.text}.`)} ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
   </div>`;
@@ -302,7 +302,7 @@ function spotlightBlock(o) {
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
   const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '' };
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant" data-count="${p}">${p}%${bigArrow(chg)}</p>
+    <p class="ov-giant" data-count="${p}">${bigArrow(chg)}${p}%</p>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
       <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
@@ -350,7 +350,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}${bigArrow(chg)}</b>${capLine(chg, small)}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${bigArrow(chg)}${big}</b>${capLine(chg, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
