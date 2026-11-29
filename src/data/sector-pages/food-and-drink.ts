@@ -16,7 +16,6 @@
 // Figures appear twice at most: 34% and 82% on their cards and in the results numbers.
 import { URLS, GOOGLE_RATING } from '../site';
 import { AWARD_LINKS } from '../awards';
-import { SERVICES_GRID } from '../services';
 import { card } from '../service-pages/shared';
 import type { SectorPage } from './types';
 import heroImage from '../../assets/brands/east-at-home/feature-photo.jpg';
@@ -45,7 +44,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores. Brands commission him directly, and agencies bring him in to lead the design.',
+      'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     imageAlt: '',
@@ -60,21 +59,54 @@ export const FOOD_AND_DRINK: SectorPage = {
     eyebrow: 'Food and drink Shopify work',
     heading: 'Judged the best in the UK. Twice.',
     cards: [card('Drink Finder'), card('East at Home')],
-    note: 'UK eCommerce Awards 2026: four shortlistings, two wins.',
+    // Every value is stated in the two case studies. Plain text, so search and AI tools can quote what was designed (29 November 2026).
+    facts: [
+      {
+        client: 'Drink Finder',
+        rows: [
+          { label: 'Sells', value: 'Wine and spirits, more than 5,000 products' },
+          { label: 'Sold to', value: 'Retail and trade buyers' },
+          { label: 'Project', value: 'Migration from a bespoke platform to Shopify, with a redesign and a brand refinement' },
+          { label: 'Designed for it', value: 'A comparison toggle, multi-buy buttons, an offers button and a mobile menu for the whole range' },
+        ],
+      },
+      {
+        client: 'East at Home',
+        rows: [
+          { label: 'Sells', value: 'Curry sauces and spice kits' },
+          { label: 'Sold to', value: 'Direct to consumer' },
+          { label: 'Project', value: 'Mobile-first redesign on Shopify' },
+          { label: 'Designed for it', value: 'A mix and match bundle builder, product cards that answer dinner questions and a bag that shows what the next item unlocks' },
+        ],
+      },
+    ],
+    // The sector category, from the awards record on /awards/.
+    note: 'UK eCommerce Awards 2026: four shortlistings, two wins. Drink Finder was also shortlisted for Food & Drink eCommerce Website of the Year.',
     noteLink: { label: 'See the winners on the organiser’s site', href: AWARD_LINKS.winners },
     link: { label: 'View all Shopify success stories', href: URLS.work },
   },
   results: {
-    eyebrow: 'Food and drink Shopify results',
+    // Migration is in the heading: the Drink Finder figures come from a move to Shopify (29 November 2026).
+    eyebrow: 'Food and drink Shopify migration and redesign',
     heading: 'The numbers behind the awards.',
     image: resultsImage,
     imageAlt: '',
     // Windows and sources from the case studies (signed off with the clients for the awards).
-    items: [
-      { number: '34%', label: 'More website sales', caption: 'Drink Finder. September to February vs a year earlier. EPoS till data.' },
-      { number: '32%', label: 'More customers', caption: 'Drink Finder. Same window and source.' },
-      { number: '82%', label: 'More revenue', caption: 'East at Home. October to June vs a year earlier. GA4, UK sessions.' },
-      { number: '14%', label: 'Higher conversion rate', caption: 'East at Home. Same window and source.' },
+    groups: [
+      {
+        title: 'Drink Finder: a migration from a bespoke platform to Shopify',
+        items: [
+          { number: '34%', label: 'More website sales', caption: 'September to February vs a year earlier. EPoS till data.' },
+          { number: '32%', label: 'More customers', caption: 'Same window and source.' },
+        ],
+      },
+      {
+        title: 'East at Home: a mobile-first redesign on Shopify',
+        items: [
+          { number: '82%', label: 'More revenue', caption: 'October to June vs a year earlier. GA4, UK sessions.' },
+          { number: '14%', label: 'Higher conversion rate', caption: 'Same window and source.' },
+        ],
+      },
     ],
   },
   strips: {
@@ -138,8 +170,9 @@ export const FOOD_AND_DRINK: SectorPage = {
       { name: 'Theme customisations', body: 'A premium theme reshaped around the products, for brands that need to move quickly.' },
       { name: 'Shopify CRO', body: 'Multi-buy offers, quantity savings and basket thresholds, tested on a live store.' },
     ],
-    // The hub's price note, word for word, so prices read the same on both pages.
-    note: SERVICES_GRID.note,
+    // What the price covers and who builds, in the wording agreed for the site on 28 November 2026 (long-standing build
+    // partners, quoted alongside, a fixed quote), in the third person and without naming the developers on sector pages.
+    note: 'Prices cover the design. Long-standing build partners, expert Shopify developers, quote the build alongside it. They know how Anthony designs, he knows how they build, and nothing gets lost in the handover. Every project gets a fixed quote once the scope is agreed. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',

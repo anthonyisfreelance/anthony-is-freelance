@@ -1,7 +1,7 @@
 // One shape for every sector page (food and drink first, then beauty and fragrance, home and
 // interiors), so all three run in the same order. Template: src/components/SectorPage.astro.
 //
-// Order (27 November 2026): hero, the case studies, the results in big numbers, a full-width photo,
+// Order (27 November 2026): hero, the case studies with a facts list for each store, the results in big numbers, a full-width photo,
 // UX examples, client quotes, client logos, an image grid of what sells, a full-width photo, services
 // with prices, FAQs, more, the form.
 // Headings carry the message; body copy under a heading only where it adds a fact.
@@ -28,10 +28,12 @@ export interface SectorPage {
   };
   /** The H1 has no eyebrow on sector pages: the sector claim is the whole heading. */
   hero: { heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; trust: Tile[] };
-  /** note: a short line under the cards; noteLink: the organiser's winners page, so the awards can be checked. */
-  work: { eyebrow: string; heading: string; cards: Card[]; note?: string; noteLink?: Link; link?: Link };
+  /** facts: one short list per store under the cards (what it sells, who buys, the project, what was designed), in plain text so it can be quoted.
+   *  note: a short line under them; noteLink: the organiser's winners page, so the awards can be checked. */
+  work: { eyebrow: string; heading: string; cards: Card[]; facts?: { client: string; rows: { label: string; value: string }[] }[]; note?: string; noteLink?: Link; link?: Link };
   /** Big blue numbers beside a photo, as the homepage results section. Each figure carries its window and source. */
-  results?: { eyebrow: string; heading: string; image: ImageMetadata; imageAlt?: string; items: { number: string; label: string; caption: string }[] };
+  /** groups: one per store, titled with the store and the kind of project (a migration, a redesign), so each figure sits under what produced it. */
+  results?: { eyebrow: string; heading: string; image: ImageMetadata; imageAlt?: string; groups: { title: string; items: { number: string; label: string; caption: string }[] }[] };
   strips?: { afterResults?: Strip; afterQuotes?: Strip };
   innovations?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string }[]; link?: Link };
   quotes?: { eyebrow: string; heading: string; items: { quote: string; cite: string; logo?: string; href?: string }[] };

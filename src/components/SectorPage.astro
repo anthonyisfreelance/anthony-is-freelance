@@ -97,6 +97,23 @@ const services = (p.services?.items ?? []).map((it) => {
             <li class="max-sm:col-span-2"><CaseStudyCard {...c} ratio="portrait" sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" /></li>
           ))}
         </ul>
+        {p.work.facts && (
+          <div class="mt-large grid grid-cols-2 gap-x-grid gap-y-large">
+            {p.work.facts.map((f) => (
+              <div class="max-sm:col-span-2">
+                <h3 class="t-h7 pb-3 text-ink">{f.client}</h3>
+                <dl class="border-t border-line">
+                  {f.rows.map((r) => (
+                    <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-grid border-b border-line py-3">
+                      <dt class="t-label tracking-[0.02em] text-muted">{r.label}</dt>
+                      <dd class="t-small text-ink">{r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        )}
         {(p.work.note || p.work.noteLink) && (
           <p class="mt-large flex flex-wrap items-center gap-x-grid gap-y-3">
             {p.work.note && <span class="t-label tracking-[0.02em] text-muted">{p.work.note}</span>}
@@ -112,15 +129,20 @@ const services = (p.services?.items ?? []).map((it) => {
         <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">
           <div class="flex flex-col gap-large lg:pl-margin">
             <SectionIntro eyebrow={p.results.eyebrow} heading={p.results.heading} split={false} />
-            <dl class="grid grid-cols-2 gap-large">
-              {p.results.items.map((r) => (
-                <div class="flex flex-col gap-4">
-                  <dd class="t-number order-1">{r.number}</dd>
-                  <dt class="t-h7 order-2 text-ink">{r.label}</dt>
-                  <dd class="t-label order-3 border-t border-line pt-2 tracking-[0.02em] text-muted">{r.caption}</dd>
-                </div>
-              ))}
-            </dl>
+            {p.results.groups.map((g) => (
+              <div class="flex flex-col gap-4">
+                <h3 class="t-label border-b border-line pb-2 tracking-[0.02em] text-ink">{g.title}</h3>
+                <dl class="grid grid-cols-2 gap-large">
+                  {g.items.map((r) => (
+                    <div class="flex flex-col gap-4">
+                      <dd class="t-number order-1">{r.number}</dd>
+                      <dt class="t-h7 order-2 text-ink">{r.label}</dt>
+                      <dd class="t-label order-3 border-t border-line pt-2 tracking-[0.02em] text-muted">{r.caption}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
           </div>
           <div class="relative order-first aspect-[3/2] max-lg:-mx-margin lg:order-none lg:aspect-[4/5]">
             <Image src={p.results.image} alt={p.results.imageAlt ?? ''} widths={[480, 720, 1000, 1400]} width={Math.min(1400, p.results.image.width)} sizes="(min-width: 1024px) 50vw, 100vw" quality={75} class="absolute inset-0 size-full object-cover" />
