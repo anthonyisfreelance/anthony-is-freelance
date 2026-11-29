@@ -68,8 +68,8 @@ const SMALL = 100;
 const HEADLINE_SMALL = 30;
 const ref = (x) => (x.compare?.kind === 'year' ? 'last year' : 'before');
 
-// Arrows at 45 degrees for which way a number moved, level for no change (tone.js).
-export const arrow = (c) => (c ? ARROWS[Math.sign(c.dir || 0)] : '');
+// Arrows at 45 degrees for which way a number moved, none for no change (tone.js).
+export const arrow = (c) => (c ? ARROWS[Math.sign(c.dir || 0)] || '' : '');
 
 // A change in words, with which way it moved and whether that's good: { text, dir, cls }, or null
 // without a comparison.
