@@ -493,7 +493,7 @@ await test('audit end to end with the fake Google: numbers, check, Search Consol
   assert.match(tab, /<details class="ga-more" id="detail">/);
   assert.match(tab, /id="new-audit" hidden/);
   assert.ok(tab.indexOf('Showing the audit of') < tab.indexOf('Data check: clean'));
-  assert.match(tab, /class="(big-arr|g) (good|bad|plain)"/);
+  assert.match(tab, /class="(big-arr|g) (up|down)"/);
   assert.doesNotMatch(ga4Tab({ brand, audits: [], audit: null, ready: true, email: 'e@x' }), /id="new-audit" hidden/);
   assert.match(ga4Tab({ brand: { ...brand, ga4_property: '' }, ready: true }), /property number/);
   assert.match(trafficSection(trafficOf({ id: 1, data: x })), /Visits from AI assistants/);
@@ -650,13 +650,14 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
-  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (good|bad|plain)"/);
+  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (up|down)"/);
   assert.doesNotMatch(html, /ov-ic/);
-  // One change system: a solid arrow for good news, a hollow one for bad, a grey level arrow for no change. No boxes, never blue.
+  // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.
   const { tag: toneTag } = await import('./tone.js');
-  assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'good' }), /^<span class="tag good"><svg class="g good"[^>]*><polygon [^>]*rotate\(45 /);
+  assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'good' }), /^<span class="tag good"><svg class="g up"[^>]*><path d="M3 13 /);
+  assert.equal(toneTag({ text: 'Up 3', dir: 1, cls: 'bad' }).match(/<svg[^>]*>/)[0], toneTag({ text: 'Up 3', dir: 1, cls: 'good' }).match(/<svg[^>]*>/)[0], 'good and bad news share one arrow');
   assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'bad' }), /class="tag bad"/);
-  assert.match(toneTag({ text: 'Same', dir: 0, cls: '' }), /class="tag plain"><svg class="g plain"[^>]*><path d="M3 12h17/);
+  assert.doesNotMatch(toneTag({ text: 'Same', dir: 0, cls: '' }), /<svg/);
   assert.doesNotMatch(html, /#2fbf71|#0d7a3f|#6fd08c|#ff7a7a|var\(--red\)/);
   assert.match(html, /data-count="55"/);
   assert.equal(shareWords(5), 'A small share of');
