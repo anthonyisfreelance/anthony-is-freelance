@@ -13,7 +13,7 @@ import { rangeCaps, changeWords, num, money, funnelBlock, worthOf } from './ga4v
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
-import { phoneFrame } from './dashboard.js';
+import { phoneFrame, namesText } from './dashboard.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
 
 const STALE_DAYS = 45;
@@ -80,6 +80,7 @@ export function overviewHeadline(o) {
     const { me, place, field, rivals } = o.ai;
     const leader = rivals[0];
     if (!me.answers) out.push(`ChatGPT didn't name you in any of ${num(o.ai.n)} answers${leader ? `; ${leader.name} is named most` : ''}.`);
+    else if (place === 1 && o.ai.tied?.length) out.push(`ChatGPT names you in ${me.rate}% of answers, level with ${namesText(o.ai.tied)} as the most named.`);
     else if (place === 1) out.push(`ChatGPT names you in ${me.rate}% of answers, more than any other business.`);
     else out.push(`ChatGPT names you in ${me.rate}% of answers, ${ordinal(place)} of ${field} businesses${leader ? `, behind ${leader.name} on ${leader.rate}%` : ''}.`);
   }
@@ -222,7 +223,8 @@ export function coverTitle(o) {
   const g = o.pageOne ? dir(o.pageOne.now, o.pageOne.before) : 0;
   const c = o.x?.compare ? dir(found(o), found(o, 'before')) : 0;
   // Coming first is the news, whichever way the rates moved.
-  if (o.ai?.me.answers && o.ai.place === 1) return g < 0 ? 'First in AI answers, with Google to win back' : c > 0 ? 'First in AI answers, and more people buying' : 'First in AI answers';
+  const first = o.ai?.tied?.length ? 'Joint first' : 'First';
+  if (o.ai?.me.answers && o.ai.place === 1) return g < 0 ? `${first} in AI answers, with Google to win back` : c > 0 ? `${first} in AI answers, and more people buying` : `${first} in AI answers`;
   const ups = [ai, g].filter((v) => v > 0).length;
   const downs = [ai, g].filter((v) => v < 0).length;
   if (ups && !downs) return c > 0 ? 'Found more often, and chosen more often' : 'Found more often';
@@ -270,7 +272,7 @@ function numbersBlock(o, h) {
       value: me.answers ? ordinal(o.ai.place) : '–',
       label: 'Against competitors',
       chg: me.answers ? placeChange(o.ai.place, o.ai.prevPlace) : null,
-      caption: me.answers ? `Of ${plural(o.ai.field, 'business', 'businesses')} named.${o.ai.place !== 1 && rivals[0] ? ` ${rivals[0].name} is first.` : ''}` : `Not named yet.${rivals[0] ? ` ${rivals[0].name} is first.` : ''}`,
+      caption: me.answers ? `${o.ai.tied?.length ? `Level with ${namesText(o.ai.tied)}, of` : 'Of'} ${plural(o.ai.field, 'business', 'businesses')} named, by how many answers name each.${o.ai.place !== 1 && rivals[0] ? ` ${rivals[0].name} is first.` : ''}` : `Not named yet.${rivals[0] ? ` ${rivals[0].name} is first.` : ''}`,
     }));
   } else {
     items.push(stat({ value: '–', label: 'Named by ChatGPT', caption: 'No finished run yet.', href: h.ai, linkText: 'AI visibility' }));
@@ -560,9 +562,9 @@ body.site .sheet > .ov-edit { margin: 24px 24px 0; }
 .ov-badges { display: flex; flex-wrap: wrap; gap: 8px; }
 .ov-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line); font: 500 14px/1.2 var(--display); text-transform: uppercase; color: var(--ink); text-decoration: none; }
 .ov-badge.soft { border-color: transparent; background: var(--box); padding: 12px 16px; }
-.ov-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #2fbf71; }
-.ov-badge.care .dot { background: #f5b300; }
-.ov-badge.unreliable .dot { background: #ff5a5a; }
+.ov-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ov-badge.check { border-color: currentColor; }
+.ov-badge.unreliable { background: var(--ink); color: var(--paper, #ffffff); }
 a.ov-badge:hover { border-color: var(--ink); }
 .ov-sec { margin: 0 24px; padding: 80px 0; border-top: 1px solid var(--line); }
 .ov-band + .ov-sec, .ov-floor + .ov-sec { border-top: 0; }

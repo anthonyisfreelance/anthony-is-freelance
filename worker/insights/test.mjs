@@ -246,6 +246,24 @@ await test('visibility score: same points rule for the brand and every rival', (
   assert.equal(b.scoreRank, 2);
 });
 
+await test('place is by how many answers name a business, and a tie is said as a tie', async () => {
+  const { leadSentence } = await import('./dashboard.js');
+  const row = (named, ...others) => ({ brand_named: named ? 1 : 0, brand_position: named ? 2 : null, recommended: [...others.map((n) => ({ name: n, is_brand: false })), ...(named ? [{ name: 'Example Studio', is_brand: true }] : [])] });
+  // You and Rival are each named in 2 of 4; Rival sits higher in the lists.
+  const tie = leaderboard([row(true, 'Rival'), row(true, 'Rival'), row(false, 'Other'), row(false)], BRAND);
+  assert.equal(tie.rank, 1);
+  assert.deepEqual(tie.tied.map((e) => e.name), ['Rival']);
+  assert.equal(tie.list[0].name, 'Rival', 'level on answers, the one placed higher is listed first');
+  assert.match(leadSentence(tie), /named you in 2 of 4 answers \(50%\), level with Rival as the most named\./);
+  assert.doesNotMatch(leadSentence(tie), /more than any other/);
+  const ahead = leaderboard([row(true, 'Rival'), row(true), row(true, 'Other'), row(false)], BRAND);
+  assert.match(leadSentence(ahead), /named you in 3 of 4 answers \(75%\), more than any other business\. (Rival|Other) is next, in 1 of 4\./);
+  const behind = leaderboard([row(true, 'Rival'), row(false, 'Rival'), row(false, 'Rival', 'Other'), row(false, 'Other')], BRAND);
+  assert.equal(behind.rank, 3);
+  assert.match(leadSentence(behind, 'Google AI Mode'), /Google AI Mode named you in 1 of 4 answers \(25%\)\. Rival was named most, in 3 of 4\. That puts you third of 3 businesses\./);
+  assert.match(leadSentence(leaderboard([row(false, 'Rival')], BRAND)), /didn't name you in any of the 1 answers\. Rival was named most, in 1 of 1\./);
+});
+
 await test('trend chart: plain SVG, launch date marked', () => {
   const t = [
     { id: 2, started_at: '2026-11-09T06:00:00Z', n: 90, named: 30, na: 18, nameda: 3, nb: 12, namedb: 8 },
@@ -285,7 +303,8 @@ await test('report: numbers frozen from a run, excerpts escaped, recommendations
   const html = reportPage({ base: 'https://insights.example', report: { id: 1, token: 'x'.repeat(22), kind: 'snapshot', status: 'approved', title: 'T', data, recommendations: '' }, brand: { ...BRAND, slug: 'ex' } });
   assert.ok(!html.includes('<img src=x'));
   assert.ok(!html.includes('>Recommendations<'));
-  assert.match(html, /Visibility score/);
+  assert.match(html, /Named in answers/);
+  assert.doesNotMatch(html, /Visibility score|<small>\/100|Category leader level/);
 });
 
 
@@ -548,8 +567,8 @@ await test('Google positions: bands, the 5-impression floor, climbs and drops', 
   assert.deepEqual(p.up.map((r) => r.query), ['b']);
   assert.deepEqual(p.down.map((r) => r.query), ['f']);
   assert.equal(p.top.find((r) => r.query === 'e').before, null);
-  assert.deepEqual(posChange(6.1, 9.4), { text: 'Up 3.3', dir: 1, cls: 'good' });
-  assert.deepEqual(posChange(9.4, 6.1), { text: 'Down 3.3', dir: -1, cls: 'bad' });
+  assert.deepEqual(posChange(6.1, 9.4), { text: 'Climbed 3.3 places', dir: 1, cls: 'good' });
+  assert.deepEqual(posChange(9.4, 6.1), { text: 'Slipped 3.3 places', dir: -1, cls: 'bad' });
 });
 
 await test('competitors: the field, head to head, where to get listed, descriptions', async () => {
@@ -582,6 +601,14 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.match(html, /Where to get listed/);
   assert.match(html, /Head to head/);
   assert.ok(!html.includes('<b>'));
+  assert.equal(c.place, 2);
+  assert.match(html, /Big Agency is named more often than you\. Big Agency leads, in 3 of 4 answers\. You're in 2 of 4\./);
+  assert.doesNotMatch(html, /<small>\/100|leads with a score|You lead the field/, 'ranked by answers, with no score out of 100');
+  // Level on answers: said as level, on the tab and on the Overview's facts.
+  const level = competitorsOf([rows[0], rows[2], rows[3]], brand);
+  assert.equal(level.place, 1);
+  assert.deepEqual(level.tied, [{ name: 'Big Agency' }]);
+  assert.match(competitorsTab({ brand: { ...brand, slug: 'x' }, run: { started_at: '2026-11-27T10:00:00Z' }, rows: [rows[0], rows[2], rows[3]] }), /You're named in 2 of 3 answers \(67%\), level with Big Agency as the most named\./);
   assert.deepEqual(blockedBots('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /admin'), ['GPTBot']);
   assert.deepEqual(blockedBots('User-agent: *\nDisallow: /'), ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']);
   assert.deepEqual(blockedBots(''), []);
@@ -989,7 +1016,8 @@ if (BASE) {
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.ok(!page.includes('${'), 'a template left unfilled');
-    for (const t of ['of answers name you', 'What to do next', 'Visibility score', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
+    for (const t of ['The short answer', 'class="sum-lead"', 'What to do next', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
+    assert.doesNotMatch(page, /Visibility score|Category leader level|In the running \(|20 to 40%/, 'no score out of 100 and no benchmark bands');
     assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
     assert.equal(r.ok, true, r.error);
@@ -1011,7 +1039,7 @@ if (BASE) {
     assert.match(g, /<a href="\/admin\/brands\/[^"]+\/\?engine=google_ai_mode" aria-current="page">Google AI Mode<\/a>/);
     assert.match(g, /Google AI Mode through DataForSEO/);
     assert.match(g, /Cost this run: about \$/);
-    assert.match(g, /of answers name you/);
+    assert.match(g, /class="sum-lead">Google AI Mode (named you in|didn't name you)/);
     // The ChatGPT view and the competitors stay on ChatGPT.
     assert.match(page, /aria-current="page">ChatGPT<\/a>/);
     assert.ok(!page.includes('Google AI Mode through DataForSEO'));
@@ -1252,7 +1280,7 @@ if (BASE) {
     const mine = await get(`/report/${reportToken}/`);
     assert.equal(mine.status, 200);
     const mineText = await mine.text();
-    assert.match(mineText, /Visibility score/i);
+    assert.match(mineText, /Named in answers/i);
     assert.match(mineText, /What it brought in/);
     const theirs = await fetch(`${BASE}/report/${reportToken}/`, { headers: { 'cf-connecting-ip': ip() } });
     assert.equal(theirs.status, 404);
@@ -1479,6 +1507,13 @@ if (BASE) {
   await test('the page script parses', async () => {
     const { INSIGHTS_SCRIPT } = await import('./pages.js');
     assert.doesNotThrow(() => new Function(INSIGHTS_SCRIPT));
+  });
+
+  await test('no green, amber or red on the insights pages', async () => {
+    for (const t of ['ga4', '', 'competitors']) {
+      const page = await get(`/admin/samples/ai-${t || 'visibility'}/`).then((x) => x.text());
+      assert.doesNotMatch(page, /#2fbf71|#0d7a3f|#f2b632|#f5b300|#8a5a00|#ff5a5a|class="t-red"/i, `status colours on the sample ${t || 'visibility'} page`);
+    }
   });
 
   await test('questions about the report: answered from its numbers, checked, logged and counted', async () => {

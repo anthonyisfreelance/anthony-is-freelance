@@ -11,7 +11,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
-import { leaderboard, safeLink, groupKeys } from './dashboard.js';
+import { leaderboard, safeLink, groupKeys, nameList, ordWord } from './dashboard.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
@@ -85,7 +85,7 @@ export function competitorsOf(rows, brand, prevRows = null) {
     };
   };
   const me = board.me ? entry(board.me) : { key: '\u0000brand', name: brand.name, isBrand: true, score: 0, answers: 0, rate: 0, position: null, before: null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n, rate: g.board.n ? 0 : null })), descriptions: [], site: (brand.match_domains || [])[0] || '' };
-  const rivals = board.ranked.filter((e) => !e.isBrand).slice(0, TOP).map(entry);
+  const rivals = board.list.filter((e) => !e.isBrand).slice(0, TOP).map(entry);
 
   // Where to get listed: third-party pages cited in answers that name a competitor and not the
   // brand. The brand's own sites and the competitors' own sites are left out.
@@ -123,7 +123,7 @@ export function competitorsOf(rows, brand, prevRows = null) {
     .slice(0, 15)
     .map((p) => ({ url: p.url, title: p.title, domain: p.domain, without: p.without, with: p.with, names: top(p.names, 3) }));
 
-  return { n: board.n, run: null, me, rivals, place: board.scoreRank, field: board.ranked.length, prevPlace: prevBoard?.scoreRank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
+  return { n: board.n, run: null, me, rivals, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
 }
 
 /* ---------- Site checks ---------- */
@@ -218,23 +218,32 @@ function change(now, before) {
   if (before == null) return null;
   const d = now - before;
   // A competitor climbing is bad news for you, so up is outlined ink and down is blue.
-  return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' };
+  return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} pts since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' };
 }
 
 function fieldPanel(c) {
-  const all = [c.me, ...c.rivals].sort((a, b) => b.score - a.score || b.answers - a.answers);
-  const max = Math.max(1, ...all.map((e) => e.score));
+  // By how many answers name each business. Level on answers, the one placed higher goes first.
+  const all = [c.me, ...c.rivals].sort((a, b) => b.answers - a.answers || b.score - a.score);
+  const place = (e) => 1 + all.filter((x) => x.answers > e.answers).length;
   const rows = all
-    .map((e, i) => `<li class="${e.isBrand ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="nm">${esc(e.name)}${e.isBrand ? ' <small>you</small>' : ''}</span><span class="sbar2"><span style="width:${Math.round((e.score / max) * 100)}%"></span></span><span class="sc">${e.score}</span><span class="rt">${e.rate}%</span></li>`)
+    .map((e) => `<li class="${e.isBrand ? 'me' : ''}"><span class="rk">${all.filter((x) => x.answers === e.answers).length > 1 ? '=' : ''}${place(e)}</span><span class="nm">${esc(e.name)}${e.isBrand ? ' <small>you</small>' : ''}</span><span class="sbar2"><span style="width:${e.rate}%"></span></span><span class="rt">${e.answers} of ${c.n}</span><span class="sc">${e.position == null ? '–' : `#${Math.round(e.position)}`}</span></li>`)
     .join('');
-  const ahead = c.rivals.filter((r) => r.score > c.me.score);
-  const lead = ahead.length
-    ? `${ahead.length === 1 ? `${esc(ahead[0].name)} is` : `${ahead.length} businesses are`} ahead of you. ${esc(c.rivals[0].name)} leads with a score of ${c.rivals[0].score}, named in ${c.rivals[0].rate}% of answers.`
-    : `You lead the field, named in ${c.me.rate}% of answers. ${c.rivals[0] ? `${esc(c.rivals[0].name)} is closest, on ${c.rivals[0].score}.` : ''}`;
+  const top = c.rivals[0];
+  const of = (e) => `${e.answers} of ${c.n}`;
+  const ahead = c.rivals.filter((r) => r.answers > c.me.answers);
+  const level = c.rivals.filter((r) => r.answers === c.me.answers && c.me.answers);
+  const lead = !c.me.answers
+    ? `You weren't named in these ${c.n} answers.${top ? ` ${esc(top.name)} was named most, in ${of(top)}.` : ''}`
+    : ahead.length
+      ? `${ahead.length === 1 ? `${esc(ahead[0].name)} is` : `${ahead.length} businesses are`} named more often than you. ${esc(top.name)} leads, in ${of(top)} answers. You're in ${of(c.me)}.`
+      : level.length
+        ? `You're named in ${of(c.me)} answers (${c.me.rate}%), level with ${nameList(level)} as the most named.`
+        : `You're named in ${of(c.me)} answers (${c.me.rate}%), more than any other business.${top ? ` ${esc(top.name)} is next, in ${of(top)}.` : ''}`;
   return `<section class="summary cmp-field" aria-label="The field">
     <p class="eyebrow-d">The field, from ${c.n} answers to questions that don't name you</p>
     <p class="cmp-lead">${lead}</p>
-    <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Score</span><span>Named in</span></li>${rows}</ol>
+    <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
+    <p class="field-how">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
   </section>`;
 }
 
@@ -243,11 +252,12 @@ function rivalCards(c) {
     .slice(0, 6)
     .map((r) => {
       const wins = r.groups.filter((g) => g.rate != null && g.n && g.rate > (c.me.groups.find((x) => x.key === g.key)?.rate ?? 0));
+      const chg = r.before ? change(r.rate, r.before.rate) : null;
       return `<div class="rcard">
       <p class="lbl">${esc(r.name)}</p>
-      <p class="big">${r.score}<small>/100</small>${bigArrow(r.before ? change(r.score, r.before.score) : null)}</p>
-      ${r.before ? `<p class="chg-line">${words(change(r.score, r.before.score))}</p>` : ''}
-      <p class="ln">Named in ${r.rate}% of answers, average position ${posText(r.position)}.</p>
+      <p class="big">${r.rate}<small>%</small>${bigArrow(chg)}</p>
+      ${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}
+      <p class="ln">Named in ${r.answers} of ${c.n} answers${r.position == null ? '' : `, usually ${ordWord(Math.round(r.position))} in the list`}.</p>
       <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
       ${r.descriptions.length ? `<p class="desc">“${esc(r.descriptions[0])}”</p>` : ''}
     </div>`;
@@ -346,9 +356,10 @@ export function competitorsTab({ brand, run, rows, prevRows = null, sites = new 
 
 export const COMPETITOR_CSS = `
 .cmp-field .eyebrow-d { margin-bottom: 12px; }
+.field-how { margin-top: 20px; max-width: 760px; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: #9a9a9a; }
 .cmp-lead { max-width: 900px; font: 500 26px/1.35 var(--display); color: var(--on-desk); }
 .field { list-style: none; margin: 28px 0 0; padding: 0; }
-.field li { display: grid; grid-template-columns: 32px minmax(0, 240px) minmax(0, 1fr) 56px 80px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid #2a2a2a; font: 500 17px/1.25 var(--display); color: #cfcfcf; }
+.field li { display: grid; grid-template-columns: 32px minmax(0, 240px) minmax(0, 1fr) 88px 96px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid #2a2a2a; font: 500 17px/1.25 var(--display); color: #cfcfcf; }
 .field li.hd { padding-top: 0; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
 .field li.me { color: var(--on-desk); }
 .field li.me .nm small { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--blue); font-size: 11px; text-transform: uppercase; color: var(--on-desk); }
@@ -377,8 +388,8 @@ export const COMPETITOR_CSS = `
 .site-card .noshot { display: flex; align-items: center; justify-content: center; padding: 12px; font: 500 12px/1.3 var(--display); text-align: center; color: var(--muted); }
 .site-card .lbl { font: 500 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .checks { margin: 10px 0 0; padding: 0; list-style: none; font: 400 14px/1.5 var(--serif); }
-.checks li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #2fbf71; }
-.checks li.no::before { background: #bdbdbd; }
+.checks li::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ink); }
+.checks li.no::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted); }
 .site-card .when { margin-top: 6px; font: 400 12px/1.3 var(--serif); color: var(--muted); }
 .site-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 12px; }
 .site-form label { flex: 1 1 160px; }
@@ -390,7 +401,7 @@ export const COMPETITOR_CSS = `
 @media (max-width: 700px) {
   .rcards, .desc-grid { grid-template-columns: 1fr; }
   .cmp-lead { font-size: 20px; }
-  .field li { grid-template-columns: 24px minmax(0, 1fr) 44px 64px; }
+  .field li { grid-template-columns: 28px minmax(0, 1fr) 72px 56px; }
   .field .sbar2, .field li.hd span:nth-child(3) { display: none; }
   .site-card { grid-template-columns: 100px minmax(0, 1fr); }
   .site-card .shot img, .site-card .noshot { width: 100px; }

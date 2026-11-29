@@ -72,8 +72,9 @@ lead event (empty for a shop), a UK-only switch, how many times each
   `/report/<token>/report.pdf`. The token is random (128 bits). Runs are the saved snapshots: every
   run is kept with its date, and a report takes its own copy of the numbers when it is made, so it
   never changes if runs are re-scored later. A draft can take a fresh copy (Refresh the numbers).
-- **What it shows.** The visibility score and the three headline rates (counting only questions
-  that don't name the business), the score table, the group table, who is named instead, the most
+- **What it shows.** How many answers name the business and its place by that count, the rates
+  for the two main question groups (counting only questions that don't name the business), who is
+  named most, the group table, who is named instead, the most
   cited sites and third-party pages, three short excerpts, and the method note with the dates,
   engine, model, answer counts and the two limits. Before and after shows each change and the
   comparison line ("Comparing ChatGPT's answers on … with …, N days apart", with the launch date
@@ -162,8 +163,10 @@ The Competitors tab (`competitors.js`) works from answers a run has already save
 it costs no extra API calls: tracking more competitors doesn't mean asking more questions.
 
 - **The field.** Every business named in answers to questions that don't name the brand, ranked by
-  the same visibility score as the AI visibility tab, with the change since the run before.
-- **Closest competitors.** Score, mention rate, average position, the question groups where each
+  how many answers name each one, the same order as the AI visibility tab. Level on answers is
+  shown as level ("=1"), and the lead sentence says so. Usual place in the list is a small column
+  that only settles the order within a tie.
+- **Closest competitors.** Mention rate with its count and change, usual place, the question groups where each
   is named more often than the brand, and how the answers describe them.
 - **Head to head.** Mention rate per question group for the brand and each competitor.
 - **Where to get listed.** Third-party pages cited in answers that recommend a competitor and
@@ -233,6 +236,22 @@ it costs no extra API calls: tracking more competitors doesn't mean asking more 
   and PDF, private until shared. AI visibility reports made after an audit also show "What it
   brought in": visits and orders (or leads) from AI assistants and Google search clicks from the
   latest audit.
+
+## How a place is worked out, and why there is no score out of 100
+
+Businesses are ranked by how many answers name them, counted once per answer (`leaderboard` in
+`dashboard.js`). `rank` is one more than the number of businesses named in more answers, and `tied`
+lists the others on the same count, so a tie is always said as a tie: "level with X as the most
+named", "Joint first in AI answers". The points for position (first 100, second 85 and so on) are
+still worked out, but only to order businesses inside a tie; no page shows a score out of 100.
+The reason: the order inside an AI answer changes far more from run to run than whether a business
+is named at all, so the count is the number that holds up. Percentages always sit beside their
+counts ("13 of 21 answers"), because the bases are small.
+
+Every tab opens with one sentence that states the finding (`leadSentence` on AI visibility, the
+lead on Competitors, the headline on GA4 and Behaviour, the total on Site checks). There are no
+benchmark bands, and no green, amber or red: the data check badge is a ring, a filled dot or a
+filled block, and the words say which.
 
 ## Shop or service, and where people drop out
 

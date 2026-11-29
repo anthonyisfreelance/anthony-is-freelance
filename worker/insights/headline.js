@@ -26,8 +26,10 @@ export function headlineFacts(o) {
     const { me, place, field, prevPlace, rivals, n } = o.ai;
     const leader = rivals[0];
     f.push(`ChatGPT: asked ${n} questions a customer might ask. ${name} was named in ${me.rate}% of answers${me.before?.rate != null ? ` (the issue before: ${me.before.rate}%)` : ''}.`);
-    if (me.answers) f.push(`Against ${field} businesses ChatGPT named, ${name} came ${ord(place)} of ${field} (place ${place})${prevPlace ? ` (the issue before: ${ord(prevPlace)}, place ${prevPlace})` : ''}.${place > 1 && leader ? ` ${leader.name} came first, named in ${leader.rate}%.` : ''}`);
-    if (place === 1 && me.answers) f.push(`${name} is named more often than any other business by ChatGPT.`);
+    const tied = o.ai.tied || [];
+    if (me.answers) f.push(`Against ${field} businesses ChatGPT named, ${name} came ${tied.length ? 'joint ' : ''}${ord(place)} of ${field} (place ${place}${tied.length ? `, level with ${tied.map((t) => t.name).join(', ')}` : ''})${prevPlace ? ` (the issue before: ${ord(prevPlace)}, place ${prevPlace})` : ''}.${place > 1 && leader ? ` ${leader.name} came first, named in ${leader.rate}%.` : ''}`);
+    if (place === 1 && me.answers && !tied.length) f.push(`${name} is named more often than any other business by ChatGPT.`);
+    if (place === 1 && tied.length) f.push(`${name} is joint first, not first alone: never say it leads or is named most without saying it is level with ${tied.map((t) => t.name).join(', ')}.`);
   }
   if (o.pageOne) {
     const { now: p1, before, top3 } = o.pageOne;
