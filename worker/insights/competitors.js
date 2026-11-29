@@ -245,7 +245,7 @@ function rivalCards(c) {
       const wins = r.groups.filter((g) => g.rate != null && g.n && g.rate > (c.me.groups.find((x) => x.key === g.key)?.rate ?? 0));
       return `<div class="rcard">
       <p class="lbl">${esc(r.name)}</p>
-      <p class="big">${bigArrow(r.before ? change(r.score, r.before.score) : null)}${r.score}<small>/100</small></p>
+      <p class="big">${r.score}<small>/100</small>${bigArrow(r.before ? change(r.score, r.before.score) : null)}</p>
       ${r.before ? `<p class="chg-line">${words(change(r.score, r.before.score))}</p>` : ''}
       <p class="ln">Named in ${r.rate}% of answers, average position ${posText(r.position)}.</p>
       <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
