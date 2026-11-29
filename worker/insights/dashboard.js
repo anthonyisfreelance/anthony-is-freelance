@@ -9,7 +9,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { tabHero } from './hero.js';
-import { stat, heading, phoneTile } from './parts.js';
+import { stat, heading, phoneTile, topPhone, topCaption } from './parts.js';
 import { info } from './info.js';
 import { describedBlock } from './described.js';
 import { parse } from './db.js';
@@ -268,7 +268,7 @@ export function leadTitle(board) {
   return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
 }
 
-export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt') {
+export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map()) {
   const who = engineName(engine);
   if (!m.scored) return '';
   const done = (p) => p.answers.filter((x) => x.status === 'done' && x.s_status);
@@ -375,7 +375,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     stat({ value: pctText(m.ownCited, m.scored), label: `${unit === 'answers' ? 'Answers' : 'AI Overviews'} that cite your site`, about: 'cited', caption: `${m.ownCited} of ${plural(m.scored, unit === 'answers' ? 'answer' : 'AI Overview')} used one of your pages as a source.` }),
   ];
   return `${tabHero({ eyebrow: 'AI visibility', title: leadTitle(all), copy: leadSentence(all, who, unit) })}
-  ${fieldBlock(all, who, unit, screen, brand)}
+  ${fieldBlock(all, who, unit, screen, brand, sites)}
   <section class="ov-sec ai-glance">${heading('The numbers', 'At a glance', 2, engine === 'google_aio' ? '' : gapWords(m))}<dl class="ov-stats">${glance.join('')}</dl></section>
   <section class="summary" aria-label="What to do next">
     <div class="sum-next">
@@ -389,15 +389,18 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
 
 // Who is named most, as a 50/50 like the Overview's shop floor: the client's homepage on a phone
 // (scrolling, when the whole page was saved) on one side, the businesses named most on the other.
-function fieldBlock(board, who, unit, screen, brand) {
+function fieldBlock(board, who, unit, screen, brand, sites = new Map()) {
   if (!board.n) return '';
-  const top = board.list.slice(0, 6);
-  if (board.me && !top.includes(board.me)) top.push(board.me);
-  const rows = top
+  const shown = board.list.slice(0, 6);
+  if (board.me && !shown.includes(board.me)) shown.push(board.me);
+  const rows = shown
     .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
     .join('');
-  const shot = screen?.src ? phoneTile(brand.name || 'The business', screen) : '';
-  const note = screen ? `<p class="field-shot">${screen.src ? `${esc(shortUrl(screen.url))} on a phone${screen.taken_at ? `, ${esc(fmtDate(screen.taken_at))}` : ''}.` : 'No screenshot of the homepage yet.'} ${screen.action || ''}</p>` : '';
+  // The homepage of whoever is named most: the client's when they lead, otherwise the leader's.
+  const lead = board.list[0];
+  const phone = topPhone(lead, { brand, screen, sites });
+  const shot = phone ? phoneTile(phone.name, phone) : '';
+  const note = lead ? `<p class="field-shot">${topCaption(phone, lead)}${lead.isBrand && screen?.action ? ` ${screen.action}` : ''}</p>` : '';
   return `<section class="ov-floor ai-field">
     ${shot}
     <div class="ov-copy">
@@ -603,7 +606,7 @@ export function methodNote(run, m, model) {
 /* ---------- The tab ---------- */
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
-export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map() }) {
+export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map() }) {
   if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand);
   const model = rows.find((r) => r.model)?.model;
@@ -613,11 +616,11 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
     if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine, sites), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
-    summaryBlock(m, prev, screen, brand, engine),
+    summaryBlock(m, prev, screen, brand, engine, sites),
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),

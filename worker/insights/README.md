@@ -253,6 +253,25 @@ lead on Competitors, the headline on GA4 and Behaviour, the total on Site checks
 benchmark bands, and no green, amber or red: the data check badge is a ring, a filled dot or a
 filled block, and the words say which.
 
+## How a change shows
+
+One thin 45-degree arrow (`tone.js`), the same style for good and bad news; the words say which.
+Next to a big number the arrow sits in front of it (`bigArrow`), so the number can count up without
+the arrow moving. In a table or a sentence it sits in front of the words. No arrow when nothing
+changed. No green or red.
+
+## The homepage of whoever is named most
+
+The picture beside "Who ChatGPT names" (each engine's view) and "Who is named most" (Competitors) is
+the homepage of whoever that list puts first: the client's own when they lead, otherwise the
+leader's. When a run finishes, the cron photographs that business's homepage, the whole page so it
+scrolls (`topshot.js`, one a tick; the run records which business it was in `runs.top_key`). A
+picture under two hours old is kept, so a business leading several engines is photographed once.
+Competitors' pictures are kept in `rivals` (with the whole page in `tall`), the same place "Their
+sites" uses, so those cards stay fresh too. Every picture uses the Overview's tile: the bare screen
+in a blurred copy of itself, no phone frame; the Behaviour page screenshots and "Their sites" cards
+use it too. On a phone the picture comes first, then the list.
+
 ## AI visibility: the layout
 
 After the opening, the tab has a 50/50 like the Overview's shop floor (`fieldBlock` in

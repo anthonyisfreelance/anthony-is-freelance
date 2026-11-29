@@ -684,7 +684,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
-  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (up|down)"/);
+  assert.match(html, /<b class="blue"><svg class="big-arr (up|down)"[^>]*>[\s\S]*?<\/svg>[\d,]+<\/b>/, 'the arrow sits in front of the number, so counting up never moves it');
   assert.doesNotMatch(html, /ov-ic/);
   // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.
   const { tag: toneTag } = await import('./tone.js');
@@ -1021,7 +1021,7 @@ if (BASE) {
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.ok(!page.includes('${'), 'a template left unfilled');
-    for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'class="ov-floor ai-field"', 'class="ov-phone"', 'At a glance', 'What to do next', '<dt>Measure</dt>', 'The detail']) assert.ok(page.includes(t), `missing "${t}"`);
+    for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'class="ov-floor ai-field"', 'At a glance', 'What to do next', '<dt>Measure</dt>', 'The detail']) assert.ok(page.includes(t), `missing "${t}"`);
     assert.doesNotMatch(page, /Visibility score|Category leader level|In the running \(|20 to 40%/, 'no score out of 100 and no benchmark bands');
     assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
@@ -1031,8 +1031,9 @@ if (BASE) {
     assert.match(img.headers.get('content-type'), /^image\//);
     const page2 = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     // The homepage as on the Overview: a bare screen in a blurred copy, scrolling the whole page.
-    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/screen\/\?tall=1/);
-    assert.match(page2, /testwidget\.example on a phone/);
+    // The picture is the homepage of whoever is named most: the client's own, or the leader's.
+    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/(screen\/\?tall=1|rival\/[^"]+&amp;tall=1)|No screenshot of .+ homepage yet/);
+    assert.match(page2, /(Your homepage on a phone, .+ You're named most|homepage on a phone, .+ They're named most|No screenshot of .+ homepage yet)/);
     assert.doesNotMatch(page2, /class="iphone"/, 'no phone frame on the AI tab');
   });
 
@@ -1078,6 +1079,27 @@ if (BASE) {
     assert.match(g, /Searches are free for the first 5,000 answers a month/);
     assert.match(g, /class="ov-stand">Gemini (named you in|didn't name you)/);
     assert.doesNotMatch(g, /vertexaisearch/);
+  });
+
+  await test('the leader\'s homepage: photographed when a run finishes, shown beside who is named most', async () => {
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    for (let i = 0; i < 8; i++) await fetch(cronUrl);
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    const field = page.match(/<section class="ov-floor ai-field">[\s\S]*?<\/section>/)?.[0] || '';
+    assert.match(field, /class="ov-phone"/, 'a picture once the run has finished');
+    const leader = field.match(/<li( class="me")?><span class="who">([^<]+)<\/span>/);
+    if (leader[1]) assert.match(field, /Your homepage on a phone/);
+    else {
+      assert.match(field, new RegExp(`${leader[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&amp;/g, '&(amp;)?')}'s homepage on a phone`));
+      const src = field.match(/<img src="(\/admin\/brands\/[^"]+\/rival\/[^"]+)"/)[1].replace(/&amp;/g, '&');
+      const img = await get(src);
+      assert.equal(img.status, 200);
+      assert.match(img.headers.get('content-type'), /^image\//);
+    }
+    const cmp = await get(`/admin/brands/${slug}/competitors/`).then((x) => x.text());
+    assert.match(cmp, /<section class="ov-floor ai-field cmp-field"/);
+    assert.match(cmp, /class="ov-phone"/);
+    assert.doesNotMatch(cmp + page, /class="iphone"/, 'no phone frames');
   });
 
   await test('dashboard: filter by group and by prompt', async () => {

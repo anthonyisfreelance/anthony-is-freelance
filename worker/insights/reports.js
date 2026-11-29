@@ -170,13 +170,13 @@ function panel(a, b, screen) {
   const tied = a.named?.tied || [];
   const place = a.ranks.all ? (a.ranks.all === 1 ? (tied.length ? `Joint most named of ${of} businesses, level with ${tied.slice(0, 2).join(' and ')}${tied.length > 2 ? ` and ${tied.length - 2} more` : ''}` : `Most named of ${of} businesses`) : `#${a.ranks.all} of ${of} businesses named${a.leaders.all ? `. ${a.leaders.all.name} leads with ${a.leaders.all.pct}%` : ''}`) : 'Not named in these answers';
   const placeCls = a.ranks.all === 1 ? 'ahead' : a.ranks.all && a.ranks.all <= 3 ? 'close' : 'behind';
-  const num = (value, label, st, before) => `<div><p class="big">${value == null ? '–' : `${value}%`}${bigArrow(move(value, before))}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
+  const num = (value, label, st, before) => `<div><p class="big">${bigArrow(move(value, before))}${value == null ? '–' : `${value}%`}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
   const list = a.named?.n ? `<ol class="rp-top">${a.named.top.map((e) => `<li${e.me ? ' class="me"' : ''}><span class="who">${esc(e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, a.named.n)}%"></span></span><span class="pts">${e.answers} of ${a.named.n}</span></li>`).join('')}</ol>` : '';
   return `<section class="rp${screen ? ' with-phone' : ''}" aria-label="Summary">
     ${screen ? `<figure class="rp-phone">${phoneFrame(screen)}<figcaption>${esc(domainOf(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}</figcaption></figure>` : ''}
     <div class="rp-score">
       <p class="eyebrow-d">Named in answers${a.named?.n ? `, ${a.named.top.find((e) => e.me)?.answers ?? 0} of ${a.named.n}` : ''}</p>
-      <p class="score"><span class="blue">${a.rates.all == null ? '–' : a.rates.all}</span><small>%</small>${bigArrow(move(a.rates.all, b?.rates.all))}</p>
+      <p class="score">${bigArrow(move(a.rates.all, b?.rates.all))}<span class="blue">${a.rates.all == null ? '–' : a.rates.all}</span><small>%</small></p>
       ${chg(a.rates.all, b?.rates.all)}
       <p class="verdict ${placeCls}">${esc(place)}</p>
       ${list}

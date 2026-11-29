@@ -263,7 +263,8 @@ function numbersBlock(o, h) {
     const { me, n, rivals } = o.ai;
     items.push(stat({ value: `${me.rate}%`, label: 'Named by ChatGPT', about: 'named', chg: ptsChange(me.rate, me.before?.rate), caption: `Of ${num(n)} answers to questions that don't name you.` }));
     items.push(stat({
-      value: me.answers ? ordinal(o.ai.place) : '–',
+      // A tie shows as =1st, the same as the Competitors list.
+      value: me.answers ? `${o.ai.tied?.length ? '=' : ''}${ordinal(o.ai.place)}` : '–',
       label: 'Against competitors',
       about: 'place',
       chg: me.answers ? placeChange(o.ai.place, o.ai.prevPlace) : null,
@@ -309,7 +310,7 @@ function spotlightBlock(o) {
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
   const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '' };
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant" data-count="${p}">${p}%${bigArrow(chg)}</p>
+    <p class="ov-giant" data-count="${p}">${bigArrow(chg)}${p}%</p>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
       <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
@@ -357,7 +358,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}${bigArrow(chg)}</b>${capLine(chg, small)}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${bigArrow(chg)}${big}</b>${capLine(chg, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -696,9 +697,7 @@ a.ov-badge:hover { border-color: var(--ink); }
   .ov-hero { padding: 48px 24px 64px; }
   .ov-band { padding: 64px 24px; }
   .ov-sec { padding: 64px 0; }
-  .ov-floor > .ov-copy { padding: 0 24px 64px; }
-  .ai-field .score-list li { grid-template-columns: minmax(0, 1fr) 72px; font-size: 16px; }
-  .ai-field .score-list .sbar { display: none; }
+  .ov-floor > .ov-copy { padding: 40px 24px 64px; }
   .ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ov-next li { grid-template-columns: 64px minmax(0, 1fr); }
   .ov-next li > p, .ov-next li > .ov-link { grid-column: 2; justify-self: start; }
@@ -740,6 +739,17 @@ body.site .summary { margin: 0; padding: 0 24px 80px; background: transparent; c
 .ai-field .field-shot button { margin-left: 8px; }
 .ai-field + .ov-sec { border-top: 1px solid var(--line); }
 .ai-detail { margin-top: 40px !important; }
+/* On a phone: the picture, then the list straight under it, with even, tighter spacing. */
+@media (max-width: 900px) {
+  .ai-field > .ov-copy { padding: 32px 24px 48px; }
+  .ai-field .ov-eyebrow { margin-bottom: 16px; }
+  .ai-field .score-list, .ai-field .field { margin-top: 24px; }
+  .ai-field .score-list li { grid-template-columns: minmax(0, 1fr) 72px; gap: 16px; padding: 14px 0; font-size: 16px; }
+  .ai-field .score-list .who { white-space: normal; overflow: visible; }
+  .ai-field .score-list .sbar { display: none; }
+  .ai-field .ov-body { margin-top: 20px; }
+  .ai-field .field-shot { margin-top: 12px; }
+}
 .ov-hero.tab { padding-bottom: 64px; }
 body.site .summary + * { margin-top: 0; }
 body.site .summary h2 { font: 500 14px/1.3 var(--display); text-transform: none; }

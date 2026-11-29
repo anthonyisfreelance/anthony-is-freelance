@@ -294,6 +294,14 @@ export const STEPS = [
   ],
   // 19: Anthony's check of how the AI describes a client: right, or wrong with what is true.
   [`CREATE TABLE IF NOT EXISTS desc_checks (brand_id INTEGER NOT NULL, key TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', checked_on TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (brand_id, key))`],
+  // 20: the homepage of whoever is named most, retaken when each run finishes (topshot.js): the
+  // whole page for a competitor too, so it scrolls; and which business it was, on the run.
+  [
+    `ALTER TABLE rivals ADD COLUMN tall BLOB`,
+    `ALTER TABLE rivals ADD COLUMN tall_type TEXT`,
+    `ALTER TABLE runs ADD COLUMN top_key TEXT`,
+    `ALTER TABLE runs ADD COLUMN top_shot_at TEXT`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
