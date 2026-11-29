@@ -34,7 +34,9 @@ export function navParts(list, current, { href, has = () => true, label = 'Secti
   const secs = list.map((s) => ({ ...s, pages: s.pages.filter(has) })).filter((s) => s.pages.length);
   const here = secs.find((s) => s.pages.some((p) => p.key === current)) || secs[0];
   const cur = (on) => (on ? ' aria-current="page"' : '');
-  const top = `<nav class="doc-tabs" aria-label="${esc(label)}">${secs.map((s) => `<a href="${esc(href(s.pages[0]))}"${cur(s === here)}>${esc(s.label)}</a>`).join('')}<button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Menu, now on ${esc(here?.label || '')}">${esc(here?.label || 'Menu')}</button></nav>`;
+  // Admin lives in the dark bar at the top (pages.js), so the top row is the client's sections
+  // only; the phone panel and the second row still list it.
+  const top = `<nav class="doc-tabs" aria-label="${esc(label)}">${secs.filter((s) => s.key !== 'admin').map((s) => `<a href="${esc(href(s.pages[0]))}"${cur(s === here)}>${esc(s.label)}</a>`).join('')}<button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Menu, now on ${esc(here?.label || '')}">${esc(here?.label || 'Menu')}</button></nav>`;
   const sheet = `<div class="menu-sheet" id="site-menu" popover aria-label="Menu">
     <div class="menu-top"><p>Menu</p><button type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button></div>
     <ul>${secs.map((s) => `<li><a class="menu-sec" href="${esc(href(s.pages[0]))}"${cur(s === here && s.pages.length === 1)}>${esc(s.label)}</a>${s.pages.length > 1 ? `<ul>${s.pages.map((p) => `<li><a href="${esc(href(p))}"${cur(p.key === current)}>${esc(p.label)}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>

@@ -28,4 +28,7 @@ export const DATES_CSS = `
 @media (max-width: 900px) { .dates-list { left: 0; right: auto; } }
 @media print { .dates-list, .dates .caret { display: none; } }
 .bar > .grow { flex: 1 1 auto; }
+.bar a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
+/* On a phone the Admin links are in the Menu panel, so the bar keeps just the way back. */
+@media (max-width: 900px) { .bar .adm-link { display: none; } }
 `;

@@ -1519,7 +1519,7 @@ if (BASE) {
       assert.match(page, /<div class="aside"><(span|details) class="[^"]*dates/, 'the dates top right');
     }
     const ai = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    assert.match(ai, />Admin</, 'Admin is Anthony\'s');
+    assert.match(ai, /class="adm-link"[^>]*>Runs</, 'Admin is Anthony\'s');
     const answer = ai.match(new RegExp(`href="(/admin/brands/${slug}/answers/\\d+/)"`));
     if (answer) assert.doesNotMatch(await get(answer[1]).then((x) => x.text()), /Tokens|class="facts"/);
     const edit = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
@@ -1570,7 +1570,10 @@ if (BASE) {
   await test('menu: sections, a second row, a phone Menu panel, Found in AI and Found on Google', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     const top = page.match(/<nav class="doc-tabs"[\s\S]*?<\/nav>/)?.[0] || '';
-    for (const s of ['Overview', 'Found in AI', 'Found on Google', 'Competitors', 'On your site', 'Admin']) assert.match(top, new RegExp(`>${s}</a>`), s);
+    for (const s of ['Overview', 'Found in AI', 'Found on Google', 'Competitors', 'On your site']) assert.match(top, new RegExp(`>${s}</a>`), s);
+    assert.doesNotMatch(top, />Admin</, 'Admin is in the dark bar, not the menu');
+    for (const k of ['runs', 'edit', 'reports', 'schedule', 'settings']) assert.match(page, new RegExp(`<a class="adm-link" href="/admin/brands/${slug}/${k}/"`), `${k} in the bar`);
+    assert.match(page.match(/<div class="menu-sheet"[\s\S]*?<\/div>\s*<\/div>|<div class="menu-sheet"[\s\S]*$/)?.[0] || '', />Admin</, 'and in the phone panel');
     assert.match(top, /aria-current="page">Found in AI<\/a>/, 'an assistant page sits in Found in AI');
     assert.match(top, /popovertarget="site-menu" aria-label="Menu, now on Found in AI">Found in AI<\/button>/, 'the phone button names the section');
     assert.match(page, /<div class="menu-sheet" id="site-menu" popover/);
