@@ -223,6 +223,22 @@ export const STEPS = [
   // 10: the whole homepage, top to bottom, for the Overview's scrolling phone (screen.js); and
   // per brand, searches and sites to leave out of the advice (one per line, set in Settings).
   [`ALTER TABLE shots ADD COLUMN tall BLOB`, `ALTER TABLE shots ADD COLUMN tall_type TEXT`, `ALTER TABLE brands ADD COLUMN ignore_list TEXT NOT NULL DEFAULT ''`],
+  // 11: QA notes (qa.js): notes Anthony leaves on any admin page while checking it, kept here and
+  // never on GitHub (the pages show client data). target: where on the page, as the comment tool
+  // describes it. brand_slug: the client the page belongs to, '' for pages that aren't one client's.
+  [
+    `CREATE TABLE IF NOT EXISTS qa_notes (
+      id INTEGER PRIMARY KEY,
+      path TEXT NOT NULL,
+      brand_slug TEXT NOT NULL DEFAULT '',
+      target TEXT NOT NULL DEFAULT '{}',
+      text TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL,
+      done_at TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS qa_notes_open ON qa_notes (status, created_at)`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

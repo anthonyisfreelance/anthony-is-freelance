@@ -1,10 +1,15 @@
 // Test-site comment tool. Loaded only when feedback mode is on (see the loader in
 // Base.astro) and never on anthonyis.uk. Click "Comment", click any element, type,
 // post. Each comment becomes a GitHub issue via /api/feedback (worker/index.js).
+//
+// Private mode (window.__aifFeedbackApi, set by the insights admin pages): the same tool, but the
+// notes go to that address and stay in the insights database, never on GitHub, because those pages
+// show real client data.
 (function () {
+  const PRIVATE = typeof window.__aifFeedbackApi === 'string' && /^\/admin\/[a-z-]+$/.test(window.__aifFeedbackApi) ? window.__aifFeedbackApi : '';
   // On the documents subdomain the tool runs only on the made-up sample pages, signed in to the
   // admin (window.__aifFeedbackLogin is set by those pages), and needs no key.
-  const login = Boolean(window.__aifFeedbackLogin) && location.pathname.startsWith('/admin/samples/');
+  const login = Boolean(window.__aifFeedbackLogin) && (location.pathname.startsWith('/admin/samples/') || Boolean(PRIVATE));
   if ((/(^|\.)anthonyis\.uk$/.test(location.hostname) && !login) || window.__aifFeedback) return;
   window.__aifFeedback = true;
 
@@ -114,7 +119,7 @@
 
   // ---------------------------------------------------------------- API
   async function api(method, path, body) {
-    const res = await fetch('/api/feedback' + (path || ''), {
+    const res = await fetch((PRIVATE || '/api/feedback') + (path || ''), {
       method,
       headers: { 'x-feedback-key': store.get(KEY), ...(body ? { 'content-type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
@@ -403,7 +408,7 @@
       <p style="margin:0;white-space:pre-wrap"></p>
       <div class="err" hidden></div>
       <div class="row">
-        <a class="link" target="_blank" rel="noopener">View on GitHub</a>
+        <a class="link"${PRIVATE ? '' : ' target="_blank" rel="noopener"'}>${PRIVATE ? 'All QA notes' : 'View on GitHub'}</a>
         <span class="grow"></span>
         <button class="btn b-close">Close</button>
         <button class="btn yel b-done">Done</button>

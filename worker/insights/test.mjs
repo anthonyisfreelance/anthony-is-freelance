@@ -1279,6 +1279,33 @@ if (BASE) {
     assert.doesNotMatch(await out.text(), /"clients"/);
   });
 
+  await test('QA notes: the private tool on admin pages, notes kept here, done and listed', async () => {
+    const tab = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(tab, /window\.__aifFeedbackApi = '\/admin\/qa-api'/);
+    const sample = await get('/admin/samples/ai-overview/').then((x) => x.text());
+    assert.doesNotMatch(sample, /__aifFeedbackApi/);
+    const send = (method, path, body) => fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookieHeader(), 'cf-connecting-ip': ip(), origin: BASE, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const made = await send('POST', '/admin/qa-api', { comment: 'Arrow too close to the number', path: `/admin/brands/${slug}/overview/`, selector: 'body > main', text: '62%', tag: 'dd', vw: 1440, vh: 900 });
+    assert.equal(made.status, 200);
+    const { number } = await made.json();
+    assert.ok(number > 0);
+    const listed = await fetch(`${BASE}/admin/qa-api`, { headers: { cookie: cookieHeader(), 'cf-connecting-ip': ip() } }).then((x) => x.json());
+    assert.ok(listed.items.some((i) => i.number === number && i.path === `/admin/brands/${slug}/overview/`));
+    const foreign = await fetch(`${BASE}/admin/qa-api`, { method: 'POST', headers: { cookie: cookieHeader(), 'cf-connecting-ip': ip(), origin: 'https://evil.example', 'content-type': 'application/json' }, body: '{}' });
+    assert.equal(foreign.status, 403);
+    const anon = await fetch(`${BASE}/admin/qa-api`);
+    assert.equal(anon.status, 401);
+    const page = await get('/admin/qa/').then((x) => x.text());
+    assert.match(page, /Arrow too close to the number/);
+    const exported = await get(`/admin/brands/${slug}/export/`).then((x) => x.json());
+    assert.ok(exported.clients[0].qa_notes.some((n) => n.id === number && n.target.text === '62%'));
+    assert.equal((await send('PATCH', `/admin/qa-api/${number}`)).status, 200);
+    const after = await fetch(`${BASE}/admin/qa-api`, { headers: { cookie: cookieHeader(), 'cf-connecting-ip': ip() } }).then((x) => x.json());
+    assert.ok(!after.items.some((i) => i.number === number));
+    const file = await get('/admin/qa/export/');
+    assert.match(file.headers.get('content-disposition') || '', /insights-qa-notes-/);
+  });
+
   await test('log out ends the session', async () => {
     const r = await post('/admin/logout', {});
     assert.equal(r.status, 200);

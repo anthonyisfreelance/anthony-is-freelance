@@ -50,6 +50,7 @@ import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitor
 import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
+import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
 const CODE_MINUTES = 10;
@@ -118,6 +119,17 @@ async function admin(request, env, url, parts, ctx) {
   const session = await insightsSession(request, env);
   const action = parts[0] || '';
 
+  // QA notes from the comment tool: GET, POST and PATCH, logged in, changes from this site only.
+  if (action === 'qa-api') {
+    if (!session) return json({ error: 'Log in at /admin/ first.' }, 401);
+    if (request.method !== 'GET') {
+      if (!fromHere(request, url)) return json({ error: 'Not allowed.' }, 403);
+      if (!(await allowed(env, 'DOCS_RL_POST', request, RL))) return json({ error: 'Too many in a short time. Please wait a minute.' }, 429);
+    }
+    await ensureSchema(env);
+    return qaApi(request, env, parts);
+  }
+
   if (request.method === 'GET') {
     if (!(await allowed(env, 'DOCS_RL_READ', request, RL))) return tooMany(request, base);
     if (!url.pathname.endsWith('/') && !url.pathname.endsWith('.pdf')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
@@ -128,6 +140,8 @@ async function admin(request, env, url, parts, ctx) {
     if (action === 'samples') return samples(request, env, url, parts.slice(1), ctx);
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env) }));
+    if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
+    if (action === 'qa' && parts[1] === 'export' && parts.length === 2) return qaExport(await qaNotes(env), ukClock().day);
     // Download everything: every client, or one (below, under its brand).
     if (action === 'export' && parts.length === 1) {
       const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
@@ -594,6 +608,11 @@ async function act(env, body, ctx, request, base) {
       .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
+  }
+
+  if (body.action === 'qa-done' || body.action === 'qa-reopen') {
+    await qaSet(env, Number(token) || 0, body.action === 'qa-done' ? 'done' : 'open');
+    return json({ ok: true, message: body.action === 'qa-done' ? 'Done.' : 'Reopened.', go: '/admin/qa/' });
   }
 
   if (body.action === 'rival-check') {
