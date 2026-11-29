@@ -51,7 +51,7 @@ import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs }
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
-import { clientTabs, adminRest, clientPage, SWITCHABLE, IMAGES } from './client.js';
+import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from './client.js';
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -156,7 +156,7 @@ async function admin(request, env, url, parts, ctx) {
       const brand = await getBrand(env, parts[1]);
       if (!brand) return message(base, 'Brand not found', 'There is no brand at this address.');
       if (parts[2] === 'export' && parts.length === 3) return download(env, ctx, [brand]);
-      if (parts[2] === 'client') return clientView(env, url, brand, parts.slice(3));
+      if (parts[2] === 'client') return clientView(env, url, brand, parts.slice(3), { ctx, request });
       return brandPages(env, url, brand, parts.slice(2));
     }
     return message(base, 'Not found', 'There is no page here.');
@@ -451,7 +451,7 @@ async function clientLink(request, env, url, parts, ctx) {
   const token = parts[0] || '';
   if (request.method !== 'GET' || !/^[A-Za-z0-9_-]{24,48}$/.test(token)) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
   if (!(await allowed(env, 'DOCS_RL_READ', request, RL))) return tooMany(request, base);
-  if (!url.pathname.endsWith('/')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
+  if (!url.pathname.endsWith('/') && !url.pathname.endsWith('.pdf')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
   await ensureSchema(env);
   const brand = brandOf(await db(env).prepare(`SELECT * FROM brands WHERE client_token = ? AND client_token != ''`).bind(token).first());
   if (!brand) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
@@ -460,10 +460,10 @@ async function clientLink(request, env, url, parts, ctx) {
     if (!IMAGES.includes(rest[1])) return message(base, 'Not found', 'There is no image here.');
     return brandPages(env, url, brand, rest.slice(1));
   }
-  return clientView(env, url, brand, rest, { token });
+  return clientView(env, url, brand, rest, { token, ctx, request });
 }
 
-async function clientView(env, url, brand, rest, { token = null } = {}) {
+async function clientView(env, url, brand, rest, { token = null, ctx = null, request = null } = {}) {
   const d = db(env);
   const [run, audit, clarity, walk] = await Promise.all([
     d.prepare(`SELECT 1 AS y FROM runs WHERE brand_id = ? AND status = 'complete' LIMIT 1`).bind(brand.id).first(),
@@ -473,11 +473,31 @@ async function clientView(env, url, brand, rest, { token = null } = {}) {
   ]);
   if (audit && audit.shop != null) brand = { ...brand, shop: Boolean(audit.shop) };
   const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand), checks: !!walk });
+  if (rest[0] === 'report.pdf' && rest.length === 1) return overviewPdf(env, url, brand, tabs, { token, ctx, request });
   const admin = adminRest(tabs, rest);
   if (!admin) return message(url.origin, 'Not found', token ? 'There is no page here.' : `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
   const res = await brandPages(env, url, brand, admin, { client: true });
   const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
-  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token });
+  const pdf = `<a class="up" href="${token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`}report.pdf">Download PDF</a>`;
+  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token, barExtra: pdf });
+}
+
+// The Overview as a PDF, in the site design (client.js printPage), cached by its content.
+// ?html=1 (Anthony only) returns the HTML that goes to the renderer, for checking.
+async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
+  const res = clientPage(await brandPages(env, url, brand, ['overview'], { client: true }), { brand, tabs, current: '', adminHref: '' });
+  const image = async (src) => {
+    const u = new URL(src, url.origin);
+    const r = await brandPages(env, u, brand, u.pathname.split('/').filter(Boolean).slice(3));
+    if (!r.ok || !/^image\//.test(r.headers.get('content-type') || '')) return null;
+    return `data:${r.headers.get('content-type')};base64,${toBase64(new Uint8Array(await r.arrayBuffer()))}`;
+  };
+  const html = await printPage(res, { brand, origin: url.origin, token, image });
+  if (!token && url.searchParams.get('html') === '1') return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', ...headers() } });
+  const bytes = await cachedPdf(env, ctx, url.origin, html, async (h) => (await renderPdfs(env, [h]))[0], () => allowed(env, 'DOCS_RL_PDF', request, RL));
+  if (!bytes) return tooMany(request, url.origin);
+  const safe = (t) => String(t).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  return new Response(bytes, { headers: { ...headers(), 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${safe(brand.name)}_search_and_discovery_${ukClock().day}.pdf"` } });
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
