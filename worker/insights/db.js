@@ -255,6 +255,9 @@ export const STEPS = [
     )`,
     `CREATE INDEX IF NOT EXISTS walkthroughs_brand ON walkthroughs (brand_id, done_on)`,
   ],
+  // 14: the client's private link (client.js): /c/<client_token>/ opens the client view with no
+  // login. Empty until Anthony makes one; a new one replaces it, and off empties it.
+  [`ALTER TABLE brands ADD COLUMN client_token TEXT NOT NULL DEFAULT ''`, `CREATE INDEX IF NOT EXISTS brands_client_token ON brands (client_token)`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
