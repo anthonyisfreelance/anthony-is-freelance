@@ -18,7 +18,7 @@ import { db, parse, now } from './db.js';
 import { summarise, leaderboard, LIMITS, safeLink, phoneFrame, PHONE_CSS } from './dashboard.js';
 import { namePattern, domainOf } from './text.js';
 import { ga4ReportPage, trafficSection } from './ga4view.js';
-import { tag, bigArrow, words, TONE_CSS } from './tone.js';
+import { tag, bigArrow, words, TONE_CSS, badge } from './tone.js';
 
 export const REPORT_KINDS = { snapshot: 'AI visibility snapshot', compare: 'AI visibility before and after', ga4: 'GA4 and search audit' };
 
@@ -160,24 +160,21 @@ function panel(a, b, screen) {
     const d = now - before;
     return { text: `${d === 0 ? 'No change' : `${d > 0 ? '+' : ''}${d}${unit}`}${since}`, dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
   };
-  const chg = (now, before, unit) => {
-    const c = move(now, before, unit);
-    return c ? `<p class="chg-line">${words(c)}</p>` : '';
-  };
+  const chg = (now, before, unit) => badge(move(now, before, unit));
   // Leads with how many answers name the business, and its place by that. Reports saved before
   // this have no counts frozen, so they show the percentage and the place without the list.
   const of = a.ranks.ofAll;
   const tied = a.named?.tied || [];
   const place = a.ranks.all ? (a.ranks.all === 1 ? (tied.length ? `Joint most named of ${of} businesses, level with ${tied.slice(0, 2).join(' and ')}${tied.length > 2 ? ` and ${tied.length - 2} more` : ''}` : `Most named of ${of} businesses`) : `#${a.ranks.all} of ${of} businesses named${a.leaders.all ? `. ${a.leaders.all.name} leads with ${a.leaders.all.pct}%` : ''}`) : 'Not named in these answers';
   const placeCls = a.ranks.all === 1 ? 'ahead' : a.ranks.all && a.ranks.all <= 3 ? 'close' : 'behind';
-  const num = (value, label, st, before) => `<div><p class="big">${bigArrow(move(value, before))}${value == null ? '–' : `${value}%`}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
+  const num = (value, label, st, before) => `<div>${chg(value, before)}<p class="big">${value == null ? '–' : `${value}%`}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}</div>`;
   const list = a.named?.n ? `<ol class="rp-top">${a.named.top.map((e) => `<li${e.me ? ' class="me"' : ''}><span class="who">${esc(e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, a.named.n)}%"></span></span><span class="pts">${e.answers} of ${a.named.n}</span></li>`).join('')}</ol>` : '';
   return `<section class="rp${screen ? ' with-phone' : ''}" aria-label="Summary">
     ${screen ? `<figure class="rp-phone">${phoneFrame(screen)}<figcaption>${esc(domainOf(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}</figcaption></figure>` : ''}
     <div class="rp-score">
       <p class="eyebrow-d">Named in answers${a.named?.n ? `, ${a.named.top.find((e) => e.me)?.answers ?? 0} of ${a.named.n}` : ''}</p>
-      <p class="score">${bigArrow(move(a.rates.all, b?.rates.all))}<span class="blue">${a.rates.all == null ? '–' : a.rates.all}</span><small>%</small></p>
       ${chg(a.rates.all, b?.rates.all)}
+      <p class="score"><span class="blue">${a.rates.all == null ? '–' : a.rates.all}</span><small>%</small></p>
       <p class="verdict ${placeCls}">${esc(place)}</p>
       ${list}
     </div>

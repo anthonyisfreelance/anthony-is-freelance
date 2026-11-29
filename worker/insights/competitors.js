@@ -18,7 +18,7 @@ import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
-import { bigArrow, words } from './tone.js';
+import { bigArrow, words, badge } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const posText = (p) => (p == null ? '–' : p.toFixed(1));
@@ -269,8 +269,7 @@ function rivalCards(c) {
       const chg = r.before ? change(r.rate, r.before.rate) : null;
       return `<div class="rcard">
       <p class="lbl">${esc(r.name)}</p>
-      <p class="big">${bigArrow(chg)}${r.rate}<small>%</small></p>
-      ${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}
+      ${badge(chg)}<p class="big">${r.rate}<small>%</small></p>
       <p class="ln">Named in ${r.answers} of ${c.n} answers${r.position == null ? '' : `, usually ${ordWord(Math.round(r.position))} in the list`}.</p>
       <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
       ${r.descriptions.length ? `<p class="desc">“${esc(r.descriptions[0])}”</p>` : ''}

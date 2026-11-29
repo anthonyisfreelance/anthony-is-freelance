@@ -11,7 +11,7 @@ import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
 import { rangeCaps, changeWords, num, money, funnelBlock, worthOf } from './ga4view.js';
 import { stepRate, FUNNEL_RULES } from './funnel.js';
-import { bigArrow, words } from './tone.js';
+import { bigArrow, words, badge } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame, namesText } from './dashboard.js';
 import { ARROW, link, heading, stat, phoneTile } from './parts.js';
@@ -308,9 +308,10 @@ function spotlightBlock(o) {
   const tb = o.x.compare ? o.x.totals.before?.conv || 0 : 0;
   const pb = tb ? Math.round((found(o, 'before') / tb) * 100) : null;
   const was = pb == null ? '' : `, ${pb === p ? 'the same as' : pb < p ? 'up from' : 'down from'} ${pb}% ${o.x.compare.kind === 'year' ? 'last year' : 'the period before'}`;
-  const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '' };
+  const when = o.x.compare?.kind === 'year' ? 'last year' : 'the period before';
+  const chg = pb == null ? null : { dir: Math.sign(p - pb), cls: p > pb ? 'good' : p < pb ? 'bad' : '', text: pb === p ? `Same as ${when}` : `${pb < p ? 'Up' : 'Down'} from ${pb}% ${when}` };
   return `<section class="ov-band ov-dark ov-spot">
-    <p class="ov-giant" data-count="${p}">${bigArrow(chg)}${p}%</p>
+    <div class="ov-giant-wrap">${badge(chg)}<p class="ov-giant" data-count="${p}">${p}%</p></div>
     <div class="ov-copy">
       ${heading(`Where your ${sales(o)} begin`, `${shareWords(p)} your ${sales(o)} start with a search or an AI answer`)}
       <p class="ov-body">${num(f)} of ${num(total)} ${sales(o)} this period${was}.</p>
@@ -358,7 +359,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${bigArrow(chg)}${big}</b>${capLine(chg, small)}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td>${badge(chg)}<b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(null, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -608,6 +609,8 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-band + .ov-sec, .ov-floor + .ov-sec { border-top: 0; }
 .ov-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin: 64px 0 0; }
 .ov-stat { display: flex; flex-direction: column; gap: 16px; }
+.ov-chg { order: 0; margin: 0; }
+.ov-chg .chg-badge-line { margin: 0; }
 .ov-num { order: 1; margin: 0; font: 500 80px/1 var(--display); color: var(--blue); overflow-wrap: anywhere; }
 .ov-num.none { color: var(--line); }
 .ov-num.small { font-size: 32px; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
