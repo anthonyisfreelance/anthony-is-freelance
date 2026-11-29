@@ -1,6 +1,6 @@
 // The menu: six sections, each with its own pages, grouped by the client's questions rather than by
 // tool. The top row is the sections; when a section has more than one page, a second row lists them.
-// On a phone the top row folds into a Menu button that opens a panel with every section and page
+// On a phone the top row folds into a button, named for the section you're in, that opens a panel with every section and page
 // (the browser's own popover, no script), like the menu on anthonyis.uk.
 //
 // Pages are named by their admin key ('' is an AI assistant page, picked by engine). The admin and
@@ -34,7 +34,7 @@ export function navParts(list, current, { href, has = () => true, label = 'Secti
   const secs = list.map((s) => ({ ...s, pages: s.pages.filter(has) })).filter((s) => s.pages.length);
   const here = secs.find((s) => s.pages.some((p) => p.key === current)) || secs[0];
   const cur = (on) => (on ? ' aria-current="page"' : '');
-  const top = `<nav class="doc-tabs" aria-label="${esc(label)}">${secs.map((s) => `<a href="${esc(href(s.pages[0]))}"${cur(s === here)}>${esc(s.label)}</a>`).join('')}<button type="button" class="menu-btn" popovertarget="site-menu">Menu</button></nav>`;
+  const top = `<nav class="doc-tabs" aria-label="${esc(label)}">${secs.map((s) => `<a href="${esc(href(s.pages[0]))}"${cur(s === here)}>${esc(s.label)}</a>`).join('')}<button type="button" class="menu-btn" popovertarget="site-menu" aria-label="Menu, now on ${esc(here?.label || '')}">${esc(here?.label || 'Menu')}</button></nav>`;
   const sheet = `<div class="menu-sheet" id="site-menu" popover aria-label="Menu">
     <div class="menu-top"><p>Menu</p><button type="button" popovertarget="site-menu" popovertargetaction="hide">Close</button></div>
     <ul>${secs.map((s) => `<li><a class="menu-sec" href="${esc(href(s.pages[0]))}"${cur(s === here && s.pages.length === 1)}>${esc(s.label)}</a>${s.pages.length > 1 ? `<ul>${s.pages.map((p) => `<li><a href="${esc(href(p))}"${cur(p.key === current)}>${esc(p.label)}</a></li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>
@@ -68,7 +68,7 @@ export const NAV_CSS = `
 @media (max-width: 900px) {
   .doc-tabs > a { display: none; }
   .doc-tabs { overflow: visible; }
-  .doc-tabs .menu-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 0; border: 0; background: none; color: var(--ink); font: 500 16px/1 var(--display); text-transform: uppercase; cursor: pointer; }
+  .doc-tabs .menu-btn { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border: 0; background: none; color: var(--ink); font: 500 16px/1 var(--display); text-transform: uppercase; cursor: pointer; }
   .doc-tabs .menu-btn::after { content: ""; width: 16px; height: 10px; background: linear-gradient(currentColor, currentColor) top / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) bottom / 100% 1.5px no-repeat; }
   .sub-tabs { padding: 12px 24px 0; gap: 20px; }
 }

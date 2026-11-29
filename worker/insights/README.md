@@ -297,7 +297,7 @@ Pages are grouped by the client's questions, as Semrush and Ahrefs do, not by th
 - **On your site**: Behaviour and Site checks.
 - **Admin** (Anthony only): Reports, Schedule, Settings.
 
-A section with more than one page gets a second row under the first. On a phone (900px and under) the top row folds into a Menu button that opens a panel with every section and page, dark like the menu on anthonyis.uk. It's the browser's own popover, so there's no script. The admin lists every assistant that's switched on or has runs; the client view only those with a finished run.
+A section with more than one page gets a second row under the first. On a phone (900px and under) the top row folds into a button named for the section you're in ("Found in AI", with the menu lines beside it) that opens a panel with every section and page, dark like the menu on anthonyis.uk. It's the browser's own popover, so there's no script. The admin lists every assistant that's switched on or has runs; the client view only those with a finished run.
 
 ## The opening of each tab, and "About this number"
 

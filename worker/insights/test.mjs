@@ -1518,7 +1518,7 @@ if (BASE) {
     const top = page.match(/<nav class="doc-tabs"[\s\S]*?<\/nav>/)?.[0] || '';
     for (const s of ['Overview', 'Found in AI', 'Found on Google', 'Competitors', 'On your site', 'Admin']) assert.match(top, new RegExp(`>${s}</a>`), s);
     assert.match(top, /aria-current="page">Found in AI<\/a>/, 'an assistant page sits in Found in AI');
-    assert.match(top, /popovertarget="site-menu">Menu<\/button>/);
+    assert.match(top, /popovertarget="site-menu" aria-label="Menu, now on Found in AI">Found in AI<\/button>/, 'the phone button names the section');
     assert.match(page, /<div class="menu-sheet" id="site-menu" popover/);
     const sub = page.match(/<nav class="sub-tabs"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
     assert.match(sub, new RegExp(`href="/admin/brands/${slug}/ai-all/">All assistants</a>`));
