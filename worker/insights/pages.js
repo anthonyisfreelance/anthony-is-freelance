@@ -6,7 +6,7 @@ import { esc, fmtDate, fmtDateTime, masthead, eyebrow, shell, topBar, backLink }
 import { ADMIN_CSS, DASH_CSS, ADMIN_SCRIPT } from '../docs/admin.js';
 import { DASH_STYLES } from './dashboard.js';
 import { formatPromptList } from './prompts.js';
-import { GA4_CSS } from './ga4view.js';
+import { GA4_CSS, FUNNEL_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
 import { TONE_CSS } from './tone.js';
@@ -183,7 +183,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + TONE_CSS + QA_CSS + CLIENT_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.
@@ -256,7 +256,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Search Console property', `<input name="gsc_site" maxlength="200" placeholder="sc-domain:example.com" value="${esc(b.gsc_site || '')}">`, { hint: 'Optional. A domain property (sc-domain:example.com) or a URL prefix (https://www.example.com/). Read alongside GA4.' })}
     ${field('Cover image', `<input name="cover_url" type="url" maxlength="1000" placeholder="https://" value="${esc(b.cover_url || '')}">`, { hint: 'Optional. A lifestyle image from the brand\'s own site for the Overview. Left empty, the image the homepage shares is used.' })}
     ${field('Clarity project id', `<input name="clarity_project" maxlength="40" pattern="[A-Za-z0-9]+" value="${esc(b.clarity_project || '')}">`, { hint: `Optional, for links into Clarity: the code in the project's address (clarity.microsoft.com/projects/view/<this>/). The Clarity token goes in Cloudflare as a secret${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${claritySecret(b.slug)}`}.` })}
-    ${field('GA4 lead event', `<input name="ga4_goal" maxlength="40" placeholder="generate_lead" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty for a shop: the audit counts purchases. For a site that takes enquiries, the key event to count as a lead.' })}
+    ${field('Shop or service', `<input name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty: the audit works it out from GA4. Purchases mean a shop; otherwise the key event the site records (a form sent) means a service, counted as enquiries. Only fill this in to override it: "purchase" for a shop, or the event to count as an enquiry, such as generate_lead.' })}
     ${field('Times each prompt is asked a week', `<input name="asks_per_week" type="number" min="1" max="10" value="${Number(b.asks_per_week) || 3}">`)}
     ${field('Weekly run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}
     <label class="check wide"><input type="checkbox" name="uk_only"${b.uk_only ? ' checked' : ''}> <span>GA4: UK visitors only</span></label>

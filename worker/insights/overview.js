@@ -9,7 +9,8 @@ import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
-import { rangeCaps, changeWords, num, money } from './ga4view.js';
+import { rangeCaps, changeWords, num, money, funnelBlock } from './ga4view.js';
+import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame } from './dashboard.js';
@@ -111,6 +112,18 @@ export function overviewActions(o, h) {
       where: [h.check, 'The data check'],
     });
   }
+  // Tracking that's missing for the steps: a fix for whoever looks after the site's GA4.
+  const fc = o.x?.funnel?.check;
+  if (fc && fc.level !== 'ok') {
+    out.push({
+      title: shop ? 'Fix the shop tracking' : 'Fix the enquiry tracking',
+      why: fc.lines[0],
+      todo: shop
+        ? 'Ask whoever looks after the site to send the missing GA4 events (on Shopify, the Google & YouTube app sends them all), then run a fresh audit.'
+        : 'Mark the form\'s "sent" event as a key event in GA4, then run a fresh audit.',
+      where: [`${h.ga4}#funnel`, 'Where people drop out'],
+    });
+  }
   if (!o.run) out.push({ title: 'Run AI visibility', why: 'There is no finished run yet, so there is nothing on AI answers or competitors.', todo: 'Add the prompts in Settings, then press Run now on the AI visibility tab.', where: [h.ai, 'AI visibility'] });
   if (!o.audit) out.push({ title: 'Run a GA4 audit', why: 'There is no audit yet, so there is nothing on Google positions, visits or enquiries.', todo: `Give the platform read access to GA4 and Search Console (the steps are on the GA4 tab), then run an audit.`, where: [h.ga4, 'The GA4 tab'] });
   else if (o.stale) out.push({ title: 'Run a fresh GA4 audit', why: `The latest audit is ${plural(o.auditAge, 'day')} old.`, todo: 'Run a new one for the last 28 or 90 days, so the Google and visits numbers line up with the AI run.', where: [h.ga4, 'The GA4 tab'] });
@@ -124,6 +137,27 @@ export function overviewActions(o, h) {
       todo: 'Search it yourself and see who has taken your place. Check the page that ranked for it still answers that search plainly, and link to it from your homepage.',
       where: [h.ga4, 'Google positions'],
     });
+  }
+  // A channel that brings plenty of visits but rarely gets to the basket (or an enquiry): its
+  // visitors aren't finding what brought them. Measured, never estimated.
+  const f = o.x?.funnel;
+  const key = shop ? 'basket' : 'sent';
+  if (f && f.tracked?.[key] && (!fc || fc.level === 'ok')) {
+    const site = stepRate(f.all.now, key);
+    const weak = (f.channels || [])
+      .filter((c) => !c.rest && c.name !== 'Unknown' && c.now.visits >= FUNNEL_RULES.minVisits && c.now.visits >= f.all.now.visits * 0.1)
+      .map((c) => ({ ...c, r: stepRate(c.now, key) }))
+      .filter((c) => site && c.r != null && c.r < site / 2)
+      .sort((a, b) => b.now.visits - a.now.visits)[0];
+    if (weak) {
+      const pc = (r) => `${r < 10 ? r.toFixed(1) : Math.round(r)}%`;
+      out.push({
+        title: shop ? `${weak.name} visitors rarely add to basket` : `${weak.name} visitors rarely get in touch`,
+        why: `${pc(weak.r)} of visits from ${weak.name.toLowerCase()} ${shop ? 'add something to the basket' : 'send an enquiry'}, against ${pc(site)} across the site. It brings ${Math.round((weak.now.visits / f.all.now.visits) * 100)}% of visits.`,
+        todo: 'Look at the pages those visits land on. Check each one delivers what the post, ad or link promised, with the product and the next step in plain sight.',
+        where: [`${h.ga4}#funnel`, 'Where people drop out'],
+      });
+    }
   }
   const listed = o.ai?.listed?.[0];
   if (listed) {
@@ -471,7 +505,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
     behaviour: `/admin/brands/${brand.slug}/behaviour/`,
   };
   const o = overviewOf({ brand, run, rows, prevRows, audit, today });
-  return [heroBlock(o, h, media), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
+  return [heroBlock(o, h, media), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
 }
 
 // The site's light theme, from the Figma design (.insights page): white ground, #111 type and bars,

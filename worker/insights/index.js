@@ -438,9 +438,10 @@ async function clientView(env, url, brand, rest) {
   const d = db(env);
   const [run, audit, clarity] = await Promise.all([
     d.prepare(`SELECT 1 AS y FROM runs WHERE brand_id = ? AND status = 'complete' LIMIT 1`).bind(brand.id).first(),
-    d.prepare(`SELECT 1 AS y FROM audits WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
+    d.prepare(`SELECT json_extract(data, '$.goal.shop') AS shop FROM audits WHERE brand_id = ? ORDER BY created_at DESC LIMIT 1`).bind(brand.id).first(),
     d.prepare(`SELECT 1 AS y FROM clarity_days WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
   ]);
+  if (audit && audit.shop != null) brand = { ...brand, shop: Boolean(audit.shop) };
   const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand) });
   const admin = adminRest(tabs, rest);
   if (!admin) return message(url.origin, 'Not found', `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);

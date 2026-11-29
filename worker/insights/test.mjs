@@ -359,7 +359,7 @@ await test('data check: internal UTMs, duplicates and tracking lines', () => {
   const l = dataCheck(leads);
   assert.equal(l.checks.find((c) => c.key === 'tracking').level, 'care');
   assert.ok(!l.checks.some((c) => c.key === 'duplicates'));
-  assert.ok(l.unsafe.includes('Leads') && !l.safe.includes('Revenue'));
+  assert.ok(l.unsafe.includes('Enquiries') && !l.safe.includes('Revenue'));
 });
 
 await test('audit periods: presets end yesterday, previous and last year, launch, limits', () => {
@@ -411,6 +411,54 @@ await test('GA4 response: rows read by header name, two date ranges told apart',
   assert.deepEqual(rows, [{ deviceCategory: 'mobile', range: 'before', sessions: 12 }]);
 });
 
+await test('shop or service: worked out from GA4, Settings only overrides', async () => {
+  const { detectGoal } = await import('./audit.js');
+  assert.equal(detectGoal([{ eventName: 'purchase', eventCount: 4, keyEvents: 4 }]).shop, true);
+  const svc = detectGoal([{ eventName: 'page_view', eventCount: 900, keyEvents: 0 }, { eventName: 'newsletter_signup', eventCount: 40, keyEvents: 40 }, { eventName: 'generate_lead', eventCount: 12, keyEvents: 12 }]);
+  assert.equal(svc.shop, false);
+  assert.equal(svc.event, 'generate_lead', 'an enquiry-like key event wins over a busier one');
+  assert.equal(svc.metric, 'keyEvents:generate_lead');
+  const broken = detectGoal([{ eventName: 'add_to_cart', eventCount: 30, keyEvents: 0 }]);
+  assert.ok(broken.shop && /purchase tracking/.test(broken.reason));
+  const none = detectGoal([{ eventName: 'page_view', eventCount: 300, keyEvents: 0 }]);
+  assert.ok(!none.shop && none.event === '' && /no enquiry/i.test(none.reason));
+  assert.equal(detectGoal([{ eventName: 'purchase', eventCount: 4, keyEvents: 4 }], 'generate_lead').shop, false);
+  assert.equal(detectGoal([], 'generate_lead').how, 'settings');
+});
+
+await test('funnel: visits at each step, by channel and country, and a check that names what is missing', async () => {
+  const { funnelOf, funnelCheck, stepsFor, biggestDrop } = await import('./funnel.js');
+  const goal = { shop: true, event: 'purchase' };
+  const ev = (name, n, range = 'now') => ({ eventName: name, sessions: n, range });
+  const f = funnelOf({
+    goal,
+    events: [ev('view_item', 5000), ev('add_to_cart', 1200), ev('begin_checkout', 700), ev('purchase', 300), ev('purchase', 250, 'before')],
+    totals: { now: { sessions: 10000 }, before: { sessions: 9000 } },
+    channelTotals: [{ sessionDefaultChannelGroup: 'Organic Search', sessions: 6000, range: 'now' }, { sessionDefaultChannelGroup: 'Organic Social', sessions: 3000, range: 'now' }, { sessionDefaultChannelGroup: 'SMS', sessions: 40, range: 'now' }],
+    channelEvents: [{ sessionDefaultChannelGroup: 'Organic Search', eventName: 'add_to_cart', sessions: 1000, range: 'now' }, { sessionDefaultChannelGroup: 'Organic Social', eventName: 'add_to_cart', sessions: 120, range: 'now' }],
+    compare: true,
+  });
+  assert.deepEqual(f.steps.map((s) => s.key), ['visits', 'viewed', 'basket', 'checkout', 'ordered']);
+  assert.equal(f.all.now.basket, 1200);
+  assert.equal(f.all.before.ordered, 250);
+  assert.equal(f.channels[0].name, 'Search');
+  assert.equal(f.channels[1].name, 'Social');
+  assert.equal(f.check.level, 'ok');
+  assert.equal(biggestDrop(f).to.key, 'basket');
+  // Add to basket not tracked, and checkout counted above the basket.
+  const now = { visits: 10000, viewed: 5000, basket: 0, checkout: 700, ordered: 300 };
+  const c = funnelCheck(stepsFor(goal), now, { visits: true, viewed: true, basket: false, checkout: true, ordered: true }, goal);
+  assert.equal(c.level, 'care');
+  assert.match(c.lines[0], /Added to basket isn't tracked: GA4 records no add_to_cart events/);
+  const over = funnelCheck(stepsFor(goal), { ...now, basket: 500 }, { visits: true, viewed: true, basket: true, checkout: true, ordered: true }, goal);
+  assert.match(over.lines[0], /More visits reach checkout \(700\) than add to basket \(500\)/);
+  const bare = funnelCheck(stepsFor(goal), { visits: 10000, viewed: 0, basket: 0, checkout: 0, ordered: 300 }, { visits: true, viewed: false, basket: false, checkout: false, ordered: true }, goal);
+  assert.equal(bare.level, 'bad');
+  const service = funnelCheck(stepsFor({ shop: false, event: '' }), { visits: 900, sent: 0 }, { visits: true, sent: false }, { shop: false, event: '' });
+  assert.match(service.lines[0], /No enquiry is tracked/);
+  assert.equal(funnelCheck(stepsFor(goal), { visits: 50 }, {}, goal).level, 'ok', 'too few visits to judge');
+});
+
 await test('audit end to end with the fake Google: numbers, check, Search Console, escaped report', async () => {
   const brand = { id: 1, slug: 'x', name: 'Example', ga4_property: '1', gsc_site: 'sc-domain:example.com', uk_only: 1, match_domains: ['example.com'] };
   const x = await runAudit({ INSIGHTS_FAKE_GOOGLE: '1' }, brand, periodFrom({ period: '90', compare: 'year' }, brand, '2026-11-27'));
@@ -449,6 +497,17 @@ await test('audit end to end with the fake Google: numbers, check, Search Consol
   assert.doesNotMatch(ga4Tab({ brand, audits: [], audit: null, ready: true, email: 'e@x' }), /id="new-audit" hidden/);
   assert.match(ga4Tab({ brand: { ...brand, ga4_property: '' }, ready: true }), /property number/);
   assert.match(trafficSection(trafficOf({ id: 1, data: x })), /Visits from AI assistants/);
+  // Shop worked out from GA4, the funnel saved with the audit and shown on the tab and the report.
+  assert.equal(x.goal.shop, true);
+  assert.equal(x.goal.how, 'detected');
+  assert.equal(x.funnel.all.now.basket, 1520);
+  assert.ok(x.funnel.channels.length >= 4 && x.funnel.channels.some((c) => c.name === 'Social'));
+  assert.equal(x.funnel.countries, null, 'a UK-only brand has no country split');
+  assert.match(tab, /id="funnel"[\s\S]*Where people drop out[\s\S]*By channel/);
+  assert.match(page, /Where people drop out/);
+  const world = await runAudit({ INSIGHTS_FAKE_GOOGLE: '1' }, { ...brand, uk_only: 0 }, periodFrom({ period: '90', compare: 'previous' }, brand, '2026-11-27'));
+  assert.ok(world.funnel.countries.some((c) => c.name === 'United States'));
+  assert.ok(world.funnel.countries.some((c) => c.rest));
 });
 
 await test('GA4 words: small changes as counts, big ones as percentages, headline from rules', async () => {
@@ -474,7 +533,7 @@ await test('GA4 words: small changes as counts, big ones as percentages, headlin
     totals: { now: { sessions: 2206, conv: 66 }, before: { sessions: 3091, conv: 78 } },
     sources: [{ name: 'ChatGPT', sessions: 176, conv: 17 }, { name: 'Direct', sessions: 1263, conv: 23 }],
   };
-  assert.equal(headline(audit), 'Fewer visitors, but better ones. Visits fell 29% and leads only 15%, so more of your visitors got in touch. ChatGPT is your best source: 1 in 10 of its visitors sent an enquiry.');
+  assert.equal(headline(audit), 'Fewer visitors, but better ones. Visits fell 29% and enquiries only 15%, so more of your visitors got in touch. ChatGPT is your best source: 1 in 10 of its visitors sent an enquiry.');
   assert.match(headline({ ...audit, check: { rating: 'unreliable' } }), /^The data check found serious problems/);
 });
 
@@ -1023,7 +1082,7 @@ if (BASE) {
     assert.equal(save.ok, true, save.error);
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /value="sc-domain:testwidget\.example"/);
-    assert.match(settings, /name="ga4_goal" maxlength="40" placeholder="generate_lead" value=""/);
+    assert.match(settings, /name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value=""/);
     const bad = await act('audit-run', slug, { period: 'custom', start: '2026-05-01', end: '2026-04-01' });
     assert.equal(bad.status, 400);
     const r = await act('audit-run', slug, { period: '28', compare: 'previous' });
@@ -1035,6 +1094,12 @@ if (BASE) {
     assert.match(tab, /Google positions, UK/);
     assert.match(tab, /Biggest climbs/);
     assert.match(tab, /Top searches/);
+    // Worked out as a shop from GA4, with the funnel and its row in the data check.
+    assert.match(tab, /GA4 records purchases, so this is read as a shop/);
+    assert.match(tab, /id="funnel"/);
+    assert.match(tab, /Shop steps/);
+    const ov = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(ov, /Where people drop out/);
     const rep = await act('report-ga4', slug, { }).catch(() => null);
     const auditId = tab.match(/data-action="report-ga4" data-token="[^"]+" data-value="(\d+)"/)?.[1];
     assert.ok(auditId);
