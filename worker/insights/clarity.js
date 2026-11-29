@@ -372,7 +372,7 @@ export const CLARITY_CSS = `
 .bh-page.no-shot { grid-template-columns: minmax(0, 1fr); }
 .bh-page .phone { margin: 0; }
 .bh-page .phone figcaption { margin-top: 10px; font: 500 12px/1.4 var(--display); color: var(--muted); text-align: center; }
-.bh-body .n { font: 400 40px/1 var(--display); color: var(--ink); }
+.bh-body .n { font: 400 40px/1 var(--display); color: var(--blue); }
 .bh-body h3 { margin: 12px 0 0; font: 500 24px/1.25 var(--display); overflow-wrap: anywhere; }
 .bh-line { margin: 10px 0 0; font: 400 18px/1.45 var(--serif); }
 .bh-chips { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }

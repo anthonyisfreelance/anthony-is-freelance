@@ -592,13 +592,11 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The journey's arrows sit beside the words, as their own block.
   assert.match(html, /<span class="ov-capline"><i class="ov-ic (good|bad|plain)">/);
-  // One change system: good news filled blue, bad news outlined ink, no change grey with a level arrow.
-  const { tag: toneTag, numTone: toneNum } = await import('./tone.js');
+  // One change system: good news solid, bad news outlined, no change grey with a level arrow. Never blue.
+  const { tag: toneTag } = await import('./tone.js');
   assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'good' }), /^<span class="tag good"><svg[^>]*><path d="M2\.5 9\.5/);
   assert.match(toneTag({ text: 'Up 3', dir: 1, cls: 'bad' }), /class="tag bad"/);
   assert.match(toneTag({ text: 'Same', dir: 0, cls: '' }), /class="tag plain"><svg[^>]*><path d="M1\.5 6h8\.5/);
-  assert.equal(toneNum({ cls: 'bad' }), '');
-  assert.equal(toneNum({ cls: 'good' }), ' good');
   assert.doesNotMatch(html, /#2fbf71|#0d7a3f|#6fd08c|#ff7a7a|var\(--red\)/);
   assert.match(html, /data-count="55"/);
   assert.equal(shareWords(5), 'A small share of');
