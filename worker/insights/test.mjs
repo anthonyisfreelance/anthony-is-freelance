@@ -1016,7 +1016,7 @@ if (BASE) {
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.ok(!page.includes('${'), 'a template left unfilled');
-    for (const t of ['The short answer', 'class="sum-lead"', 'What to do next', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
+    for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'What to do next', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
     assert.doesNotMatch(page, /Visibility score|Category leader level|In the running \(|20 to 40%/, 'no score out of 100 and no benchmark bands');
     assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
@@ -1039,7 +1039,7 @@ if (BASE) {
     assert.match(g, /<a href="\/admin\/brands\/[^"]+\/\?engine=google_ai_mode" aria-current="page">Google AI Mode<\/a>/);
     assert.match(g, /Google AI Mode through DataForSEO/);
     assert.match(g, /Cost this run: about \$/);
-    assert.match(g, /class="sum-lead">Google AI Mode (named you in|didn't name you)/);
+    assert.match(g, /class="ov-stand">Google AI Mode (named you in|didn't name you)/);
     // The ChatGPT view and the competitors stay on ChatGPT.
     assert.match(page, /aria-current="page">ChatGPT<\/a>/);
     assert.ok(!page.includes('Google AI Mode through DataForSEO'));

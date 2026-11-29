@@ -11,6 +11,7 @@
 // each day so the reading can be put right later from saved data.
 
 import { esc, fmtDate } from '../docs/shared.js';
+import { tabHero } from './hero.js';
 import { db, now, parse } from './db.js';
 import { capture, cleanColour } from './screen.js';
 import { phoneFrame } from './dashboard.js';
@@ -341,10 +342,10 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   const deviceTotal = b.devices.reduce((s, d) => s + (d.sessions || 0), 0);
   const devices = b.devices.length && deviceTotal ? `<p class="sec-note">Devices: ${b.devices.map((d) => `${esc(d.name)} ${Math.round((d.sessions / deviceTotal) * 100)}%`).join(', ')}.</p>` : '';
   return `<div class="run-bar"><div class="grow">${t.days === 1 ? 'One day saved' : `${t.days} days saved`}, ${esc(fmtDate(t.first))} to ${esc(fmtDate(t.last))}<span>A snapshot is saved every morning. The page reads the last ${DAYS} days.</span></div>${fetchBtn}</div>
+  ${tabHero({ eyebrow: 'Behaviour', title: 'How people use the site', copy: esc(behaviourHeadline(b)) })}
   <section class="summary ga2 ov" aria-label="Behaviour">
-    <div class="ga-head"><div><p class="ga-when">How people use the site</p><p class="ga-vs">${esc(`${fmtDate(t.first, 'long')} to ${fmtDate(t.last, 'long')}`.toUpperCase())}</p></div>
+    <div class="ga-head"><div><p class="ga-when">${esc(`${fmtDate(t.first, 'long')} to ${fmtDate(t.last, 'long')}`.toUpperCase())}</p></div>
       <a class="ga-badge clean" href="${esc(clarityLink)}" rel="noopener noreferrer" target="_blank"><span class="dot"></span>Open Clarity</a></div>
-    <p class="ga-headline">${esc(behaviourHeadline(b))}</p>
     <div class="ga-cards">
       ${card('Visits', num(t.sessions), `Recorded by Clarity over ${t.days === 1 ? 'one day' : `${t.days} days`}, bots left out.`, true)}
       ${card('Rage clicks', pct(t.rage), `Of visits. ${MEANS.rage}`)}

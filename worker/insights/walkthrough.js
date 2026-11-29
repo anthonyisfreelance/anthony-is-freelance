@@ -4,6 +4,7 @@
 // has newly broken. A shop and a service get different lists.
 import { esc, fmtDate } from '../docs/shared.js';
 import { db, now } from './db.js';
+import { tabHero } from './hero.js';
 
 export const CHECKS = {
   shop: [
@@ -140,7 +141,9 @@ export function walkthroughTab({ brand, list, shop, pick = null, today }) {
         })
         .join('')}</div></div></section>`
     : '';
-  return `${current ? walkthroughSummary(current, before) : '<p class="empty">No walkthrough yet. Walk the site on a phone and fill in the list below.</p>'}
+  const cur = current ? compareWalks(current, before) : null;
+  const hero = cur ? tabHero({ eyebrow: 'Site checks', title: cur.fix.length ? `${cur.fix.length} to fix, ${cur.working.length} working` : 'Everything checked is working', copy: esc(`Walked through on a phone on ${fmtDate(current.done_on, 'long')}, as a customer would.${before && cur.fixed.length ? ` ${cur.fixed.length} fixed since ${fmtDate(before.done_on)}.` : ''}`) }) : '';
+  return `${hero}${current ? walkthroughSummary(current, before) : '<p class="empty">No walkthrough yet. Walk the site on a phone and fill in the list below.</p>'}
     ${form(editing)}
     ${history}`;
 }

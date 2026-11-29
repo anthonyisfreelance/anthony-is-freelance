@@ -4,6 +4,7 @@
 // Everything from GA4 and Search Console (page paths, search queries, source names) is escaped.
 
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
+import { tabHero, splitLead } from './hero.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
 import { ARROWS, tag, bigArrow, words as chgWords } from './tone.js';
 import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
@@ -200,10 +201,23 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   }
   const r = x.check.rating;
   const vs = x.compare ? `<p class="ga-vs">Compared with ${rangeCaps(x.compare.start, x.compare.end)}${x.compare.kind === 'year' ? ', the year before' : ''}</p>` : '';
-  return `<section class="${report ? 'rp' : 'summary'} ga2" aria-label="Summary">
+  const badge = `<a class="ga-badge ${r}" href="${esc(checkHref)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a>`;
+  if (!report) {
+    // On the tab: the same opening as the Overview, then the dates, the data check and the cards.
+    const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
+    return `${tabHero({ eyebrow: x.goal.shop ? 'Visits and orders' : 'Visits and enquiries', title: lead.title, copy: esc(lead.copy) })}
+  <section class="summary ga2" aria-label="Summary">
     <div class="ga-head">
       <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
-      <a class="ga-badge ${r}" href="${esc(checkHref)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a>
+      ${badge}
+    </div>
+    <div class="ga-cards">${cards.join('')}</div>
+  </section>`;
+  }
+  return `<section class="rp ga2" aria-label="Summary">
+    <div class="ga-head">
+      <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
+      ${badge}
     </div>
     <p class="ga-headline">${esc(headline(x))}</p>
     <div class="ga-cards">${cards.join('')}</div>
@@ -695,9 +709,9 @@ export function trafficSection(tr) {
 export const GA4_CSS = `
 .ga2 .ga-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
 .ga-when { font: 500 44px/1 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
-.ga-vs { margin-top: 10px; font: 500 15px/1.3 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
-.ga-badge { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 10px 14px; border: 1px solid #6b6b6b; font: 500 13px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-desk); text-decoration: none; white-space: nowrap; }
-.ga-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b6b6b; }
+.ga-vs { margin-top: 10px; font: 500 15px/1.3 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
+.ga-badge { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 10px 14px; border: 1px solid var(--d-mid, #6b6b6b); font: 500 13px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-desk); text-decoration: none; white-space: nowrap; }
+.ga-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d-mid, #6b6b6b); }
 /* No green, amber or red. Clean: a ring and a hairline. Use with care: a filled dot and a full
    outline. Not reliable: the whole badge filled. The words say which. */
 .ga-badge.clean .dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
@@ -705,9 +719,9 @@ export const GA4_CSS = `
 .ga-badge.unreliable { border-color: var(--on-desk); background: var(--on-desk); color: var(--desk); } .ga-badge.unreliable .dot { background: currentColor; }
 .ga-headline { margin: 32px 0 36px; max-width: 920px; font: 500 26px/1.35 var(--display); color: var(--on-desk); }
 .ga-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.ga-card { padding: 20px; background: #1c1c1c; border-top: 3px solid #393939; display: flex; flex-direction: column; }
+.ga-card { padding: 20px; background: #1c1c1c; border-top: 3px solid var(--d-line, #393939); display: flex; flex-direction: column; }
 .ga-card.lead { border-top-color: var(--blue); }
-.ga-card .lbl { font: 500 13px/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
+.ga-card .lbl { font: 500 13px/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
 .ga-card .big { margin-top: 12px; font: 500 56px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; }
 .ga-card .big.long { font-size: 44px; }
 .ga-card .big.xlong { font-size: 36px; }
@@ -717,8 +731,8 @@ export const GA4_CSS = `
 .new-audit { margin-top: 0; padding: 24px 16px 8px; background: var(--box); border-top: 1px solid var(--line); }
 .new-audit .note { margin-top: 12px; }
 .ga-card .care-tag { margin-top: 8px; padding-left: 8px; border-left: 3px solid currentColor; font: 500 12px/1.3 var(--display); color: var(--on-desk); }
-.ga-card .means { margin-top: auto; padding-top: 16px; font: 400 15px/1.45 var(--serif); color: #cfcfcf; }
-.ga-card .chg-line + .means, .ga-card .care-tag + .means { margin-top: 16px; border-top: 1px solid #2a2a2a; }
+.ga-card .means { margin-top: auto; padding-top: 16px; font: 400 15px/1.45 var(--serif); color: var(--d-soft, #cfcfcf); }
+.ga-card .chg-line + .means, .ga-card .care-tag + .means { margin-top: 16px; border-top: 1px solid var(--d-track, #2a2a2a); }
 .src-list { list-style: none; margin: 0; padding: 0; }
 .src-list li { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr) 64px 72px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font: 500 16px/1.3 var(--display); }
 .src-list li.hd { padding-top: 0; font-size: 13px; color: var(--muted); }

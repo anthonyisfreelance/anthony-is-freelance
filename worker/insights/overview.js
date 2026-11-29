@@ -677,22 +677,24 @@ body.site .sheet > .run-bar { margin-top: 40px; }
 body.site .run-bar { padding: 0; background: transparent; border: 0; }
 body.site .run-bar .grow { font-size: 16px; }
 body.site .run-bar .grow > span { margin-top: 4px; font: 400 14px/1.4 var(--serif); }
-body.site .summary { margin: 40px 0 0; padding: 80px 24px; --ink: #ffffff; --muted: #c9c9c9; --line: #393939; --on-desk: #ffffff; --box: #1c1c1c; background: #111111; color: #ffffff; }
+/* The detail tabs are white, like the Overview: the old dark band's greys become the site's. */
+body.site .summary { margin: 0; padding: 0 24px 80px; --d-soft: #333333; --d-mute: #5c5c5c; --d-line: #d8d8d8; --d-track: #ececec; --d-mid: #8a8a8a; --d-bar: #9a9a9a; background: transparent; color: var(--ink); }
+.ov-hero.tab { padding-bottom: 64px; }
 body.site .summary + * { margin-top: 0; }
 body.site .summary h2 { font: 500 14px/1.3 var(--display); text-transform: none; }
 body.site .summary h2::before { content: "+ "; }
 body.site .summary h2::after { content: " +"; }
-body.site .eyebrow-d { font-size: 14px; text-transform: none; color: #ffffff; }
+body.site .eyebrow-d { font-size: 14px; text-transform: none; color: var(--ink); }
 body.site .eyebrow-d::before { content: "+ "; }
 body.site .eyebrow-d::after { content: " +"; }
 body.site .sum-nums .big, body.site .score { color: var(--blue); }
-body.site .score small { color: #c9c9c9; }
-body.site .sum-nums .lbl { font-size: 18px; color: #ffffff; }
+body.site .sum-nums .lbl { font-size: 18px; color: var(--ink); }
 body.site .steps .n { font-size: 64px; }
 body.site .steps h3 { font-size: 26px; text-transform: uppercase; }
 body.site .step-rows dd { font: 400 16px/1.5 var(--serif); }
 body.site .ga-headline { font: 400 26px/1.4 var(--serif); }
-body.site .ga-when { font-size: 38px; }
+body.site .summary .ga-when { font: 500 16px/1.3 var(--display); letter-spacing: 0.02em; }
+body.site .summary .ga-vs { margin-top: 4px; font-size: 13px; }
 body.site .detail-h { margin-top: 80px; padding: 0; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
 body.site .detail-h::before { content: "+ Behind the numbers +"; display: block; margin-bottom: 24px; font: 500 14px/1.3 var(--display); text-transform: none; }
 body.site .sec { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; margin-top: 0; padding: 80px 0; border-top: 1px solid var(--line); }
@@ -750,7 +752,7 @@ body.site .bh-body h3 { margin-top: 16px; font-size: 26px; text-transform: upper
 /* Changes are tags (tone.js): solid for good news, outlined for bad, grey for no change. Blue stays the brand accent only. */
 body.site .sum-nums .verdict.ahead, body.site .sum-score .verdict.ahead { border-color: var(--blue); }
 body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border-color: #8a8a8a; }
-body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: #ffffff; }
+body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: var(--line); }
 body.site .h2h td.beat { color: var(--ink); background: var(--box); }
 html:has(body.site) { background: #ffffff; }
 /* The first section under the tabs (or the run bar) needs no line of its own: the tabs have one. */
