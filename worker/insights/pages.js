@@ -390,7 +390,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${infoPanels(content)}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
-  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a><a href="/admin/brands/${esc(brand.slug)}/runs/">Runs</a><a href="/admin/brands/${esc(brand.slug)}/edit/">Edit</a>`}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
+  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a>${[['runs', 'Runs'], ['edit', 'Edit'], ['reports', 'Reports'], ['schedule', 'Schedule']].map(([k, l]) => `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/${k}/"${active === k ? ' aria-current="page"' : ''}>${l}</a>`).join('')}`}<a class="adm-link" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }
 
