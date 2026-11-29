@@ -1428,6 +1428,32 @@ if (BASE) {
     assert.equal(exported.clients[0].walkthroughs.length, 2);
   });
 
+  await test('client link: the client view with no login, its images, and off means off', async () => {
+    const made = await act('client-link', slug);
+    assert.equal(made.ok, true, made.error);
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const link = settings.match(/\/c\/([A-Za-z0-9_-]{24,48})\//)[1];
+    const anon = (path) => fetch(BASE + path, { redirect: 'manual', headers: { 'cf-connecting-ip': ip() } });
+    const r = await anon(`/c/${link}/`);
+    assert.equal(r.status, 200);
+    assert.match(r.headers.get('x-robots-tag') || '', /noindex/);
+    const page = await r.text();
+    assert.match(page, /client-view/);
+    assert.doesNotMatch(page, /data-qa|feedback\.js|Back to admin|data-action=|\/admin\/brands\//);
+    assert.match(page, new RegExp(`href="/c/${link}/ai/"`));
+    const img = page.match(/src="(\/c\/[^"]+\/img\/screen\/[^"]*)"/);
+    if (img) assert.equal((await anon(img[1].replace(/&amp;/g, '&'))).status, 200);
+    assert.equal((await anon(`/c/${link}/img/settings/`)).status, 404);
+    assert.equal((await anon(`/c/${link}/settings/`)).status, 404);
+    assert.equal((await anon(`/c/${'x'.repeat(32)}/`)).status, 404);
+    const again = await act('client-link', slug);
+    assert.equal(again.ok, true);
+    assert.equal((await anon(`/c/${link}/`)).status, 404, 'a new link stops the old one');
+    await act('client-link-off', slug);
+    const after = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(after, /Make the client link/);
+  });
+
   await test('log out ends the session', async () => {
     const r = await post('/admin/logout', {});
     assert.equal(r.status, 200);

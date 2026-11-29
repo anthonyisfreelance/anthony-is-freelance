@@ -38,6 +38,7 @@ const PAGE_CSS = `
 .sheet > .doc-tabs { margin-top: 32px; overflow-x: auto; scrollbar-width: none; }
 .brand-list .c-name a { color: var(--ink); }
 .btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.link-box { width: 100%; max-width: 676px; padding: 12px; border: 1px solid var(--line); font: 400 15px/1.3 var(--display); }
 .c-name { flex: 0 0 260px; min-width: 0; }
 .c-name b { display: block; font-weight: 500; font-size: 18px; text-transform: uppercase; }
 .c-name span, .c-meta span { display: block; font-size: 12px; color: var(--muted); }
@@ -285,7 +286,15 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>
   <section class="sec full"><h2>Brand</h2>${settings}</section>
   ${promptForm}
-  ${isNew || sample ? '' : `<section class="sec full"><h2>Download</h2>
+  ${isNew || sample ? '' : `<section class="sec full" id="client-link"><h2>Client link</h2>
+    ${b.client_token
+      ? `<p class="sec-note">${esc(b.name)} opens this to see their report: the tabs as View as client shows them, read-only, with no login. Anyone with the link can open it, so send it only to them.</p>
+        <p><input class="link-box" readonly value="${esc(`${base}/c/${b.client_token}/`)}" aria-label="The client link"></p>
+        <p class="btn-row"><a class="ghost" href="/c/${esc(b.client_token)}/" target="_blank" rel="noopener">Open it</a><button type="button" class="ghost" data-action="client-link" data-token="${esc(b.slug)}" data-label="Make a new link" data-confirm="Make a new link? The old one stops working straight away." data-wait="Making it…">Make a new link</button><button type="button" class="ghost" data-action="client-link-off" data-token="${esc(b.slug)}" data-label="Switch it off" data-confirm="Switch the link off? It stops working straight away." data-wait="Switching off…">Switch it off</button></p>`
+      : `<p class="sec-note">A private link that opens ${esc(b.name)}'s report with no login: the tabs as View as client shows them, read-only. Make it when the report is ready to share.</p>
+        <p><button type="button" class="ghost primary" data-action="client-link" data-token="${esc(b.slug)}" data-label="Make the client link" data-wait="Making it…">Make the client link</button></p>`}
+  </section>
+  <section class="sec full"><h2>Download</h2>
     <p class="sec-note">One file with everything insights holds for ${esc(b.name)}: settings, prompts, every run with each answer in full and its score, the GA4 audits, Clarity, competitors and QA notes. Screenshots are left out. Attach it to a chat with Claude to go through it.</p>
     <p><a class="ghost" href="/admin/brands/${esc(b.slug)}/export/" download>Download everything for ${esc(b.name)}</a></p>
   </section>`}

@@ -52,28 +52,46 @@ export function adminRest(tabs, rest) {
   return tab[1] ? [tab[1]] : [];
 }
 
+// Where the client view lives: under the admin for Anthony's preview, or at the private link.
+export const clientRoot = (brand, token = null) => (token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`);
+
 // An admin link, as the client view's link to the same thing, or null when the client has no such
-// page (Settings, Reports, a hidden tab).
-export function toClient(href, slug, tabs) {
+// page (Settings, Reports, a hidden tab). root: clientRoot.
+export function toClient(href, slug, tabs, root = `/admin/brands/${slug}/client/`) {
   const pre = `/admin/brands/${slug}/`;
   if (!href.startsWith(pre)) return href.startsWith('/admin/') ? null : href;
   const rest = href.slice(pre.length);
   const seg = (rest.match(/^([a-z0-9-]+)\//) || [])[1] || '';
   const after = seg ? rest.slice(seg.length + 1) : rest;
-  if (seg === 'answers') return tabs.some(([k]) => k === 'ai') ? `${pre}client/answers/${after}` : null;
+  if (seg === 'answers') return tabs.some(([k]) => k === 'ai') ? `${root}answers/${after}` : null;
   const tab = tabs.find(([, admin]) => admin === seg);
   if (!tab) return null;
-  return `${pre}client/${tab[0] ? `${tab[0]}/` : ''}${after}`;
+  return `${root}${tab[0] ? `${tab[0]}/` : ''}${after}`;
 }
 
-export function clientNav(brand, tabs, current) {
+// The images a client page shows, at the private link: the phone screenshot, competitors' sites,
+// the pages Clarity flags, the cover.
+export const IMAGES = ['screen', 'rival', 'page-shot', 'cover'];
+function toClientImage(src, slug, token) {
+  const pre = `/admin/brands/${slug}/`;
+  if (!token || !src.startsWith(pre)) return src;
+  const rest = src.slice(pre.length);
+  const seg = (rest.match(/^([a-z-]+)\//) || [])[1];
+  return IMAGES.includes(seg) ? `/c/${token}/img/${rest}` : '';
+}
+
+export function clientNav(brand, tabs, current, root = clientRoot(brand)) {
   return `<nav class="doc-tabs" aria-label="${esc(brand.name)}">${tabs
-    .map(([k, , l]) => `<a href="/admin/brands/${esc(brand.slug)}/client/${k ? `${k}/` : ''}"${k === current ? ' aria-current="page"' : ''}>${esc(label(brand, k, l))}</a>`)
+    .map(([k, , l]) => `<a href="${esc(root)}${k ? `${k}/` : ''}"${k === current ? ' aria-current="page"' : ''}>${esc(label(brand, k, l))}</a>`)
     .join('')}</nav>`;
 }
 
-// The line above the page, for Anthony only: which view this is, and the way back.
-const clientBar = (brand, adminHref) => `<div class="bar client-bar"><a href="/admin/">Clients</a><span class="client-flag">Client view: what ${esc(brand.name)} sees</span><a href="${esc(adminHref)}">Back to admin</a></div>`;
+// The line above the page. Anthony's preview: which view this is, and the way back. The private
+// link: the name, and room for the PDF.
+const clientBar = (brand, adminHref, token, extra = '') =>
+  token
+    ? `<div class="bar client-bar"><span class="client-name">${esc(brand.name)}</span><span class="grow"></span>${extra}</div>`
+    : `<div class="bar client-bar"><a href="/admin/">Clients</a><span class="client-flag">Client view: what ${esc(brand.name)} sees</span>${extra}<a href="${esc(adminHref)}">Back to admin</a></div>`;
 
 // Admin-only parts, taken out of the HTML.
 const STRIP = [
@@ -81,18 +99,30 @@ const STRIP = [
   'section.method', 'section.rmethod', '#check', 'dl.facts',
 ];
 
-export function clientPage(response, { brand, tabs, current, adminHref }) {
+// token: the page goes out at the private link, so the QA tool comes off and images and links
+// point at the link. barExtra: more for the top bar (the PDF).
+export function clientPage(response, { brand, tabs, current, adminHref, token = null, barExtra = '' }) {
+  const root = clientRoot(brand, token);
   let index = false;
   let rewriter = new HTMLRewriter();
-  for (const sel of STRIP) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
+  for (const sel of [...STRIP, ...(token ? ['[data-qa]'] : [])]) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
+  if (token) {
+    rewriter = rewriter.on('img[src]', {
+      element: (el) => {
+        const to = toClientImage(el.getAttribute('src'), brand.slug, token);
+        if (to) el.setAttribute('src', to);
+        else el.remove();
+      },
+    });
+  }
   return rewriter
-    .on('body > div.bar', { element: (el) => el.replace(clientBar(brand, adminHref), { html: true }) })
-    .on('nav.doc-tabs', { element: (el) => el.replace(clientNav(brand, tabs, current), { html: true }) })
+    .on('body > div.bar', { element: (el) => el.replace(clientBar(brand, adminHref, token, barExtra), { html: true }) })
+    .on('nav.doc-tabs', { element: (el) => el.replace(clientNav(brand, tabs, current, root), { html: true }) })
     .on('body', { element: (el) => el.setAttribute('class', `${el.getAttribute('class') || ''} client-view`.trim()) })
     .on('nav.ov-index', { element: (el) => { index = true; el.onEndTag(() => { index = false; }); } })
     .on('a[href]', {
       element: (el) => {
-        const to = toClient(el.getAttribute('href'), brand.slug, tabs);
+        const to = toClient(el.getAttribute('href'), brand.slug, tabs, root);
         // A row of the Go deeper index for a tab the client doesn't have goes altogether.
         if (to === null && index) return el.remove();
         if (to === null) {
@@ -107,6 +137,8 @@ export function clientPage(response, { brand, tabs, current, adminHref }) {
 
 export const CLIENT_CSS = `
 .client-bar { display: flex; align-items: center; gap: 24px; }
+.client-bar .grow { flex: 1; }
+.client-bar .client-name { font: 500 13px/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .client-bar .client-flag { flex: 1; text-align: center; font: 500 13px/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: #fce233; }
 .client-view a.dead { color: inherit; text-decoration: none; cursor: text; }
 .client-view a.ghost.dead, .client-view a.btn.dead { display: none; }

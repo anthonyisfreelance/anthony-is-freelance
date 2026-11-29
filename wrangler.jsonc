@@ -55,6 +55,8 @@
       "/invoice/*",
       // Insights reports on insights.anthonyis.uk (worker/insights/; phase 2). "/" and "/admin/*" serve it too.
       "/report/*",
+      // The client's private link to their report on insights.anthonyis.uk (worker/insights/client.js).
+      "/c/*",
       "/admin",
       "/admin/*",
       // Old WordPress images, 301 to their new copies (oldImage in worker/index.js)

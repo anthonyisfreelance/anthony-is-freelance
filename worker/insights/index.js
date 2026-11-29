@@ -51,7 +51,7 @@ import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs }
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
-import { clientTabs, adminRest, clientPage, SWITCHABLE } from './client.js';
+import { clientTabs, adminRest, clientPage, SWITCHABLE, IMAGES } from './client.js';
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -108,6 +108,7 @@ export async function insights(request, env, ctx) {
     if (!parts.length) return Response.redirect(`${base}/admin/`, 302);
     if (parts[0] === 'admin') return await admin(request, env, url, parts.slice(1), ctx);
     if (parts[0] === 'report') return await reportRoute(request, env, url, parts.slice(1), ctx);
+    if (parts[0] === 'c') return await clientLink(request, env, url, parts.slice(1), ctx);
     return null;
   } catch (e) {
     if (!(e instanceof RunError)) console.error('[insights]', e);
@@ -443,7 +444,26 @@ async function brandPages(env, url, brand, rest, view = {}) {
 }
 
 // View as client (client.js): the admin page for the same thing, made read-only on the way out.
-async function clientView(env, url, brand, rest) {
+// The client's private link, /c/<token>/: the client view with no login. A wrong or switched-off
+// token says so and nothing more. Images come through /c/<token>/img/.
+async function clientLink(request, env, url, parts, ctx) {
+  const base = url.origin;
+  const token = parts[0] || '';
+  if (request.method !== 'GET' || !/^[A-Za-z0-9_-]{24,48}$/.test(token)) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
+  if (!(await allowed(env, 'DOCS_RL_READ', request, RL))) return tooMany(request, base);
+  if (!url.pathname.endsWith('/')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
+  await ensureSchema(env);
+  const brand = brandOf(await db(env).prepare(`SELECT * FROM brands WHERE client_token = ? AND client_token != ''`).bind(token).first());
+  if (!brand) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
+  const rest = parts.slice(1);
+  if (rest[0] === 'img') {
+    if (!IMAGES.includes(rest[1])) return message(base, 'Not found', 'There is no image here.');
+    return brandPages(env, url, brand, rest.slice(1));
+  }
+  return clientView(env, url, brand, rest, { token });
+}
+
+async function clientView(env, url, brand, rest, { token = null } = {}) {
   const d = db(env);
   const [run, audit, clarity, walk] = await Promise.all([
     d.prepare(`SELECT 1 AS y FROM runs WHERE brand_id = ? AND status = 'complete' LIMIT 1`).bind(brand.id).first(),
@@ -454,10 +474,10 @@ async function clientView(env, url, brand, rest) {
   if (audit && audit.shop != null) brand = { ...brand, shop: Boolean(audit.shop) };
   const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand), checks: !!walk });
   const admin = adminRest(tabs, rest);
-  if (!admin) return message(url.origin, 'Not found', `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
+  if (!admin) return message(url.origin, 'Not found', token ? 'There is no page here.' : `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
   const res = await brandPages(env, url, brand, admin, { client: true });
   const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
-  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref });
+  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token });
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
@@ -642,6 +662,15 @@ async function act(env, body, ctx, request, base) {
       .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
+  }
+
+  // The client's private link: make (or replace) it, or switch it off.
+  if (body.action === 'client-link' || body.action === 'client-link-off') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const t = body.action === 'client-link' ? newToken(24) : '';
+    await d.prepare(`UPDATE brands SET client_token = ?, updated_at = ? WHERE id = ?`).bind(t, now(), brand.id).run();
+    return json({ ok: true, message: t ? (brand.client_token ? 'New link made. The old one no longer works.' : 'Link made.') : 'Link switched off.', go: `/admin/brands/${brand.slug}/settings/#client-link` });
   }
 
   if (body.action === 'walkthrough-save') {

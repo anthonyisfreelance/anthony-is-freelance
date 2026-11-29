@@ -6,7 +6,7 @@ import { db, now } from './db.js';
 
 export const QA_API = '/admin/qa-api';
 // Loaded at the end of each admin page (insightsShell with qa on). The tool posts to QA_API.
-export const QA_TAG = `<script>window.__aifFeedbackLogin = true; window.__aifFeedbackApi = '${QA_API}';</script><script src="/feedback.js" defer></script>`;
+export const QA_TAG = `<script data-qa>window.__aifFeedbackLogin = true; window.__aifFeedbackApi = '${QA_API}';</script><script data-qa src="/feedback.js" defer></script>`;
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const num = (v) => (Number.isFinite(Number(v)) ? Math.round(Number(v) * 1000) / 1000 : 0);
