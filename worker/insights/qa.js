@@ -1,11 +1,11 @@
-// QA notes: the comment tool (public/feedback.js) on every admin page, in private mode. Press C,
+// QA notes: the comment tool (public/feedback.js) on every page Anthony opens while logged in, in private mode. Press C,
 // click anything, type. The note is kept in the insights database, never on GitHub, because these
 // pages show client data. /admin/qa/ lists them all; a download hands them to Claude.
 import { esc, fmtDateTime, masthead, eyebrow, topBar, backLink } from '../docs/shared.js';
 import { db, now } from './db.js';
 
 export const QA_API = '/admin/qa-api';
-// Loaded at the end of each admin page (insightsShell with qa on). The tool posts to QA_API.
+// Added to the end of every page Anthony opens while logged in (index.js withQa). The tool posts to QA_API.
 export const QA_TAG = `<script data-qa>window.__aifFeedbackLogin = true; window.__aifFeedbackApi = '${QA_API}';</script><script data-qa src="/feedback.js" defer></script>`;
 
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);

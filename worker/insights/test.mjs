@@ -1345,6 +1345,7 @@ if (BASE) {
     const mineText = await mine.text();
     assert.match(mineText, /Named in answers/i);
     assert.match(mineText, /What it brought in/);
+    assert.match(mineText, /data-qa src="\/feedback\.js"/, 'QA notes on the report for Anthony');
     const theirs = await fetch(`${BASE}/report/${reportToken}/`, { headers: { 'cf-connecting-ip': ip() } });
     assert.equal(theirs.status, 404);
   });
@@ -1452,6 +1453,17 @@ if (BASE) {
     assert.match(tab, /window\.__aifFeedbackApi = '\/admin\/qa-api'/);
     const sample = await get('/admin/samples/ai-overview/').then((x) => x.text());
     assert.doesNotMatch(sample, /__aifFeedbackApi/);
+    // On every page Anthony opens: the start screen, settings, the QA list, the client view, a
+    // missing page, with the page's nonce. Once only, and never without a login.
+    for (const path of ['/admin/', `/admin/brands/${slug}/settings/`, '/admin/qa/', `/admin/brands/${slug}/client/`, `/admin/brands/${slug}/google/`, '/admin/nope/', `/admin/brands/${slug}/nope/`]) {
+      const r = await get(path);
+      const t = await r.text();
+      const nonce = (r.headers.get('content-security-policy') || '').match(/'nonce-([^']+)'/)?.[1];
+      assert.equal((t.match(/window\.__aifFeedbackApi = '\/admin\/qa-api'/g) || []).length, 1, path);
+      assert.ok(t.includes(`<script nonce="${nonce}" data-qa src="/feedback.js" defer>`), `${path}: the tool carries the nonce`);
+    }
+    const login = await fetch(`${BASE}/admin/`, { headers: { 'cf-connecting-ip': ip() } }).then((x) => x.text());
+    assert.doesNotMatch(login, /data-qa|feedback\.js/, 'not without a login');
     const send = (method, path, body) => fetch(BASE + path, { method, redirect: 'manual', headers: { cookie: cookieHeader(), 'cf-connecting-ip': ip(), origin: BASE, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     const made = await send('POST', '/admin/qa-api', { comment: 'Arrow too close to the number', path: `/admin/brands/${slug}/overview/`, selector: 'body > main', text: '62%', tag: 'dd', vw: 1440, vh: 900 });
     assert.equal(made.status, 200);
@@ -1578,6 +1590,7 @@ if (BASE) {
     assert.match(page, /client-view/);
     assert.doesNotMatch(page, /data-qa|feedback\.js|Back to admin|data-action=|\/admin\/brands\//);
     assert.match(page, new RegExp(`href="/c/${link}/ai/"`));
+    assert.match(await get(`/c/${link}/`).then((x) => x.text()), /data-qa src="\/feedback\.js"/, 'QA notes on the link when Anthony is logged in');
     const img = page.match(/src="(\/c\/[^"]+\/img\/screen\/[^"]*)"/);
     if (img) assert.equal((await anon(img[1].replace(/&amp;/g, '&'))).status, 200);
     assert.equal((await anon(`/c/${link}/img/settings/`)).status, 404);

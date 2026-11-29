@@ -10,7 +10,7 @@ import { GA4_CSS, FUNNEL_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
 import { TONE_CSS } from './tone.js';
-import { QA_TAG, QA_CSS } from './qa.js';
+import { QA_CSS } from './qa.js';
 import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { WALK_CSS } from './walkthrough.js';
 import { ASK_CSS } from './chat.js';
@@ -218,10 +218,9 @@ export const INSIGHTS_SCRIPT = `
 
 const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DESCRIBED_CSS + NAV_CSS;
 
-// qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
-// have the GitHub one) and for anything a client sees.
-export function insightsShell({ base, title, body, bar = '', bodyClass = '', qa = false }) {
-  return shell({ title, base, body: qa ? `${body}\n${QA_TAG}` : body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT, bar, bodyClass });
+// The QA tool is added on the way out to every page Anthony opens (index.js withQa).
+export function insightsShell({ base, title, body, bar = '', bodyClass = '' }) {
+  return shell({ title, base, body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT, bar, bodyClass });
 }
 
 const tools = (extra = '') => `<div class="tools">
@@ -266,7 +265,7 @@ export function brandsPage({ base, brands, sample = false }) {
   <div class="adm brand-list"><div>${rows || '<p class="empty">No clients yet. Add the first one.</p>'}</div></div>
   <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a client</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
   ${sample ? '' : tools()}`;
-  return insightsShell({ base, title: 'Insights: clients', body, qa: !sample });
+  return insightsShell({ base, title: 'Insights: clients', body });
 }
 
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
@@ -335,7 +334,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   </section>`}
   ${sample ? '' : tools()}`;
   const bar = topBar(backLink(back || (isNew ? '/admin/' : `/admin/brands/${b.slug}/`), isNew ? 'Clients' : b.name));
-  return insightsShell({ base, title: isNew ? 'New brand' : `${b.name}: settings`, body, bar, qa: !sample });
+  return insightsShell({ base, title: isNew ? 'New brand' : `${b.name}: settings`, body, bar });
 }
 
 // theme 'site': the anthonyis.uk look (dark, see SITE_CSS in overview.js), with the page's own
@@ -375,7 +374,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
   const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
-  return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme, qa: !sample });
+  return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }
 
 // The three tabs that fill up in later phases.
