@@ -275,6 +275,9 @@ export const STEPS = [
     )`,
     `CREATE INDEX IF NOT EXISTS questions_brand ON questions (brand_id, asked_at)`,
   ],
+  // 16: what an enquiry is worth to a service business, in whole pounds, set by Anthony from what
+  // the client tells him. 0 means not set: no value is shown anywhere.
+  [`ALTER TABLE brands ADD COLUMN enquiry_value INTEGER NOT NULL DEFAULT 0`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

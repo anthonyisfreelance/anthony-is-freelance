@@ -273,7 +273,7 @@ const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide 
 const lines = (list) => esc((list || []).join('\n'));
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -290,6 +290,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Cover image', `<input name="cover_url" type="url" maxlength="1000" placeholder="https://" value="${esc(b.cover_url || '')}">`, { hint: 'Optional. A lifestyle image from the brand\'s own site for the Overview. Left empty, the image the homepage shares is used.' })}
     ${field('Clarity project id', `<input name="clarity_project" maxlength="40" pattern="[A-Za-z0-9]+" value="${esc(b.clarity_project || '')}">`, { hint: `Optional, for links into Clarity: the code in the project's address (clarity.microsoft.com/projects/view/<this>/). The Clarity token goes in Cloudflare as a secret${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${claritySecret(b.slug)}`}.` })}
     ${field('Shop or service', `<input name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty: the audit works it out from GA4. Purchases mean a shop; otherwise the key event the site records (a form sent) means a service, counted as enquiries. Only fill this in to override it: "purchase" for a shop, or the event to count as an enquiry, such as generate_lead.' })}
+    ${field('What an enquiry is worth (£)', `<input name="enquiry_value" inputmode="numeric" maxlength="7" placeholder="Not set" value="${b.enquiry_value ? esc(String(b.enquiry_value)) : ''}">`, { hint: 'Services only, and only if the client has told you. Whole pounds. When set, the report says what the enquiries from search and AI are worth at this value. Leave empty to show no value.' })}
     ${field('Times each prompt is asked a week', `<input name="asks_per_week" type="number" min="1" max="10" value="${Number(b.asks_per_week) || 3}">`)}
     ${field('Weekly run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}
     <label class="check wide"><input type="checkbox" name="uk_only"${b.uk_only ? ' checked' : ''}> <span>GA4: UK visitors only</span></label>

@@ -628,6 +628,12 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(html, /<h1 class="ov-h1">.*Stronger in AI answers, slipping on Google<\/h1>/s);
   assert.match(html, /Got in touch/);
   assert.match(html, /Enquiries from search and AI/);
+  assert.doesNotMatch(html, /an enquiry\./, 'no value unless one is set');
+  const valued = overviewTab({ brand: { ...brand, enquiry_value: 250 }, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' });
+  assert.match(valued, /Worth about £9,000 at £250 an enquiry\./, '36 enquiries from search and AI at £250');
+  const { reportFacts } = await import('./chat.js');
+  assert.match(reportFacts(overviewOf({ brand: { ...brand, enquiry_value: 250 }, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' })).join(' '), /about £9,000 in all/);
+  assert.doesNotMatch(reportFacts(o).join(' '), /Each is worth/);
   // The design's order: cover, numbers, the spotlight band, journey, week by week, next steps, the index.
   const order = ['ov-hero', 'At a glance', 'ov-spot', 'The journey', 'What to do next', 'Go deeper'].map((k) => html.indexOf(k));
   assert.ok(order.every((v, i) => v > -1 && (i === 0 || v > order[i - 1])), `order ${order}`);
@@ -1085,6 +1091,10 @@ if (BASE) {
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /value="sc-domain:testwidget\.example"/);
     assert.match(settings, /name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value=""/);
+    const priced = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', enquiry_value: '£1,250' });
+    assert.equal(priced.ok, true, priced.error);
+    assert.match(await get(`/admin/brands/${slug}/settings/`).then((x) => x.text()), /name="enquiry_value"[^>]*value="1250"/);
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', enquiry_value: '' });
     const bad = await act('audit-run', slug, { period: 'custom', start: '2026-05-01', end: '2026-04-01' });
     assert.equal(bad.status, 400);
     const r = await act('audit-run', slug, { period: '28', compare: 'previous' });
