@@ -162,13 +162,13 @@ function panel(a, b, screen) {
   const max = Math.max(1, ...top.map((e) => e.score));
   const place = a.score.rank ? (a.score.rank === 1 ? `Highest of ${a.score.of} businesses named` : `#${a.score.rank} of ${a.score.of} businesses named`) : 'Not named in these answers';
   const placeCls = a.score.rank === 1 ? 'ahead' : a.score.rank && a.score.rank <= 3 ? 'close' : 'behind';
-  const num = (value, label, st, before) => `<div><p class="big${b && before != null && value != null && value > before ? ' good' : ''}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
+  const num = (value, label, st, before) => `<div><p class="big">${value == null ? '–' : `${value}%`}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
   const share = a.share >= 30 ? { cls: 'ahead', text: 'Category leader level (30% and up)' } : a.share >= 20 ? { cls: 'ahead', text: 'Strong (20 to 30%)' } : a.share >= 10 ? { cls: 'close', text: 'In the running (10 to 20%)' } : { cls: 'behind', text: 'Low (under 10%)' };
   return `<section class="rp${screen ? ' with-phone' : ''}" aria-label="Summary">
     ${screen ? `<figure class="rp-phone">${phoneFrame(screen)}<figcaption>${esc(domainOf(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}</figcaption></figure>` : ''}
     <div class="rp-score">
       <p class="eyebrow-d">Visibility score</p>
-      <p class="score"><span${b && a.score.score > b.score.score ? ' class="blue"' : ''}>${a.score.score}</span><small>/100</small></p>
+      <p class="score"><span class="blue">${a.score.score}</span><small>/100</small></p>
       ${chg(a.score.score, b?.score.score, '')}
       <p class="verdict ${placeCls}">${esc(place)}</p>
       <ol class="rp-top">${top.map((e) => `<li${e.me ? ' class="me"' : ''}><span class="who">${esc(e.name)}</span><span class="sbar"><span style="width:${Math.round((e.score / max) * 100)}%"></span></span><span class="pts">${e.score}</span></li>`).join('')}</ol>
@@ -283,8 +283,9 @@ export const REPORT_CSS = `
 .rp .verdict.ahead { border-color: var(--blue); }
 .rp .verdict.close { border-color: #8a8a8a; }
 .rp .verdict.behind { border-color: #ffffff; }
-.rp { --tag-ink: var(--on-desk); --tag-muted: #9a9a9a; --tag-line: #555555; }
+.rp { --tag-ink: var(--on-desk); --tag-paper: #111111; --tag-muted: #9a9a9a; --tag-line: #555555; }
 .rp .chg-line { margin-top: 10px; }
+.rp-nums > div:first-child .big { color: var(--blue); }
 .rp-top { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .rp-top li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 28px; align-items: center; gap: 10px; font: 500 13px/1.2 var(--display); color: #cfcfcf; }
 .rp-top .who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -5,7 +5,7 @@
 
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
-import { ARROWS, tag, numTone } from './tone.js';
+import { ARROWS, tag } from './tone.js';
 
 const isShared = (r) => r.status !== 'draft' && !r.withdrawn_at;
 export const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-GB');
@@ -166,7 +166,7 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
   const unsafe = new Set(x.check.unsafe);
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}${numTone(chg)}">${value}</p>
+    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${value}</p>
     ${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
@@ -228,7 +228,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big${numTone(c)}">${num(b.now)}</p>${c ? `<p class="chg-line">${tag(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${num(b.now)}</p>${c ? `<p class="chg-line">${tag(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
@@ -622,7 +622,7 @@ export const GA4_CSS = `
 .ga-card .big { margin-top: 12px; font: 500 56px/1 var(--display); letter-spacing: -0.01em; white-space: nowrap; }
 .ga-card .big.long { font-size: 44px; }
 .ga-card .big.xlong { font-size: 36px; }
-.ga-card .big.good { color: var(--blue); }
+.ga-card.lead .big { color: var(--blue); }
 .ga-card .chg-line { margin-top: 12px; }
 .arr { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em; vertical-align: -0.02em; }
 .new-audit { margin-top: 0; padding: 24px 16px 8px; background: var(--box); border-top: 1px solid var(--line); }
@@ -653,7 +653,7 @@ export const GA4_CSS = `
 .parts .div > span { display: flex; height: 100%; }
 .parts .div .neg { justify-content: flex-end; border-right: 1px solid var(--ink); }
 .parts .div .neg > span { background: transparent; box-shadow: inset 0 0 0 1px var(--ink, #111111); }
-.parts .div .pos > span { background: var(--blue); }
+.parts .div .pos > span { background: var(--ink, #111111); }
 .parts .vl, .movers-src .vl { text-align: right; white-space: nowrap; }
 .movers-src li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 500 16px/1.3 var(--display); }
 .ga-changed .sec-note { margin-top: 12px; }

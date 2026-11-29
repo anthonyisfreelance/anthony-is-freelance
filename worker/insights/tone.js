@@ -1,13 +1,14 @@
-// How a change looks, everywhere in insights: one system, no greens and reds.
+// How a change looks, everywhere in insights. Blue is the brand accent and nothing more, so it
+// never says good or bad. The meaning is in the shape, in black and white:
 //
-// - Better: blue. A filled blue tag, and the number itself in blue.
-// - Worse: ink. An outlined tag in the text colour, the number in ink.
-// - No change, or a move that is neither good nor bad: grey, outlined, with a level arrow.
-// - Nothing to compare with: no tag, the number in ink.
+// - Better: a solid block, white arrow and words on ink (white on the dark bands).
+// - Worse: the same block hollow, a hairline outline in ink.
+// - No change, or a move that is neither good nor bad: a grey outline with a level arrow.
+// - Nothing to compare with: no tag.
 //
-// The arrow points the way the words say it moved ("Up 2 places", "Down 12%"); the fill says
-// whether that is good news. So it still reads in greyscale, printed, or for anyone who can't tell
-// colours apart, and "up" can be bad news (a competitor climbing) without looking like a win.
+// The arrow points the way the words say it moved ("Up 2 places", "Down 12%"); solid or hollow says
+// whether that is good news. So it reads in greyscale, printed, or for anyone who can't tell colours
+// apart, and "up" can be bad news (a competitor climbing) without looking like a win.
 import { esc } from '../docs/shared.js';
 
 const svg = (d) => `<svg class="arr" viewBox="0 0 12 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>`;
@@ -30,27 +31,23 @@ export function tag(c, { text = c?.text, sm = false, arrow = true } = {}) {
 // The arrow alone, as a square block beside a caption (the Overview).
 export const icon = (c) => (c ? `<i class="ov-ic ${tone(c)}">${arrowOf(c)}</i>` : '');
 
-// For a big number with a change beside it: blue only when the change is good news.
-export const numTone = (c) => (tone(c) === 'good' ? ' good' : '');
-
 export const TONE_CSS = `
-.tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px 4px 6px; border: 1px solid currentColor; font: 500 13px/1.25 var(--display); letter-spacing: 0.01em; text-transform: none; vertical-align: middle; color: var(--tag-ink, var(--ink, #111111)); }
+.tag { --t-ink: var(--tag-ink, var(--ink, #111111)); display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 4px 8px 4px 6px; border: 1px solid var(--t-ink); font: 500 13px/1.25 var(--display); letter-spacing: 0.01em; text-transform: none; vertical-align: middle; color: var(--t-ink); }
 .tag .arr { flex: none; width: 12px; height: 12px; }
-.tag.good { background: var(--blue); border-color: var(--blue); color: #ffffff; }
-.tag.bad { background: transparent; color: var(--tag-ink, var(--ink, #111111)); }
+.tag.good { background: var(--t-ink); color: var(--tag-paper, #ffffff); }
+.tag.bad { background: transparent; }
 .tag.plain { background: transparent; border-color: var(--tag-line, var(--line, #d8d8d8)); color: var(--tag-muted, var(--muted, #5c5c5c)); }
 .tag.sm { gap: 4px; padding: 2px 6px 2px 4px; font-size: 12px; }
 .tag.sm .arr { width: 10px; height: 10px; }
 td .tag { margin-left: 8px; }
 .chg-line { margin-top: 12px; }
-.ov-ic { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid currentColor; color: var(--tag-ink, var(--ink, #111111)); }
+.ov-ic { --t-ink: var(--tag-ink, var(--ink, #111111)); flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--t-ink); color: var(--t-ink); }
 .ov-ic .arr { width: 12px; height: 12px; }
-.ov-ic.good { background: var(--blue); border-color: var(--blue); color: #ffffff; }
+.ov-ic.good { background: var(--t-ink); color: var(--tag-paper, #ffffff); }
 .ov-ic.plain { border-color: var(--tag-line, var(--line, #d8d8d8)); color: var(--tag-muted, var(--muted, #5c5c5c)); }
-.chg.good { color: var(--blue); }
-.chg.bad { color: var(--tag-ink, var(--ink, #111111)); }
+.chg.good, .chg.bad { color: var(--tag-ink, var(--ink, #111111)); }
 .chg.plain { color: var(--tag-muted, var(--muted, #5c5c5c)); }
-.vl.good { color: var(--blue); }
-.big.good, .ov-num.good, .ov-giant.good, .ov-table td b.good { color: var(--blue); }
-.vl.bad { color: var(--tag-ink, var(--ink, #111111)); }
+.vl.good, .vl.bad { color: var(--ink, #111111); }
+/* The dark bands: solid white for good news, a white outline for bad. */
+.ov-dark, body.site .summary { --tag-paper: #111111; }
 `;

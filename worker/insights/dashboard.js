@@ -12,7 +12,7 @@ import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
 import { engineName } from './engine.js';
-import { tag, numTone } from './tone.js';
+import { tag } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const pctText = (n, d) => (d ? `${pct(n, d)}%` : '–');
@@ -284,7 +284,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, chg = null) => `<div><p class="big${numTone(chg)}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}</div>`;
+  const tile = (value, label, st, chg = null, cls = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${tag(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
@@ -356,8 +356,8 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     ${scoreBlock(all)}
     <div class="sum-nums">
       ${engine === 'google_aio'
-        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all))
-        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all))}
+        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all), null, ' blue')
+        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all), null, ' blue')}
       ${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA))}
       ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB))}`}
       ${tile(share, 'of all the business mentions in those answers are you', { cls: share >= 20 ? 'ahead' : share >= 10 ? 'close' : 'behind', text: shareNote })}
@@ -746,7 +746,7 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .phone figcaption button:hover { border-color: #cfcfcf; }
 .sum-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #393939; }
 .sum-nums .big { font: 500 88px/0.95 var(--display); letter-spacing: -0.01em; }
-.sum-nums .big.good { color: var(--blue); }
+.sum-nums .big.blue { color: var(--blue); }
 .sum-nums .lbl { margin-top: 12px; font: 500 15px/1.3 var(--display); color: #cfcfcf; }
 .sum-nums .verdict { margin-top: 12px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 13px/1.35 var(--display); color: var(--on-desk); }
 .sum-nums .verdict.ahead { border-color: var(--blue); }
@@ -771,7 +771,7 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .score-main { grid-area: main; }
 .eyebrow-d { font: 500 14px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
 .score { margin-top: 12px; font: 500 120px/0.9 var(--display); letter-spacing: -0.02em; }
-.score .blue { color: inherit; }
+.score .blue { color: var(--blue); }
 .score small { margin-left: 6px; font-size: 32px; color: #9a9a9a; letter-spacing: 0; }
 .sum-score .verdict { margin-top: 16px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 14px/1.35 var(--display); }
 .sum-score .verdict.ahead { border-color: var(--blue); }
