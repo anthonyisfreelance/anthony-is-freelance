@@ -721,9 +721,8 @@ a.ov-badge:hover { border-color: var(--ink); }
 
 /* ---- The detail tabs in the site style: the same margins, headings, numbers and hairlines as the
    Overview. The dark summary at the top of a tab becomes a full-width dark band. ---- */
-body.site .sheet > :not(.mast):not(.doc-tabs):not(.tabs-row):not(.ov-hero):not(.ov-band):not(.ov-floor):not(.ov-sec):not(.ov-edit):not(.summary):not(.tools):not(.run-strip) { margin-left: 24px; margin-right: 24px; }
+body.site .sheet > :not(.mast):not(.doc-tabs):not(.tabs-row):not(.sub-tabs):not(.menu-sheet):not(.ov-hero):not(.ov-band):not(.ov-floor):not(.ov-sec):not(.ov-edit):not(.summary):not(.tools):not(.run-strip) { margin-left: 24px; margin-right: 24px; }
 body.site .sheet > .run-strip { margin: 32px 24px 0; }
-body.site .sheet > .engine-switch { margin-top: 40px; }
 body.site .sheet > .run-bar { margin-top: 40px; }
 body.site .run-bar { padding: 0; background: transparent; border: 0; }
 body.site .run-bar .grow { font-size: 16px; }
@@ -830,7 +829,7 @@ body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { bord
 body.site .h2h td.beat { color: var(--ink); background: var(--box); }
 html:has(body.site) { background: #ffffff; }
 /* The first section under the tabs (or the run bar) needs no line of its own: the tabs have one. */
-body.site .sheet > :is(.doc-tabs, .tabs-row, .run-bar, .run-strip, .engine-switch) + .sec { border-top: 0; padding-top: 40px; }
+body.site .sheet > :is(.sub-tabs, .run-bar, .run-strip) + .sec { border-top: 0; padding-top: 40px; }
 body.site .table-wrap { overflow-x: auto; }
 body.site { min-height: 100vh; display: flex; flex-direction: column; }
 /* Short pages: the buttons and the footer sit at the bottom of the screen, not halfway up. */
@@ -838,7 +837,7 @@ body.site .sheet { flex: 1 0 auto; display: flex; flex-direction: column; width:
 body.site .sheet > .tools { margin-top: auto; padding-top: 80px; }
 body.site .sheet > .ov-foot { margin-top: auto; }
 body.site .sheet > .tools + .ov-foot { margin-top: 0; }
-body.site .sheet > .doc-tabs + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .tabs-row + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .run-strip + :not(.ov-hero):not(.summary) { margin-top: 40px; }
+body.site .sheet > .sub-tabs + :not(.ov-hero):not(.run-strip):not(.summary), body.site .sheet > .run-strip + :not(.ov-hero):not(.summary) { margin-top: 40px; }
 @media (max-width: 1023px) {
   body.site .sec { grid-template-columns: 1fr; gap: 24px; padding: 64px 0; }
   body.site .sec h2, body.site .detail-h, body.site details.ga-more > summary { font-size: 28px; }

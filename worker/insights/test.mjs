@@ -1041,7 +1041,7 @@ if (BASE) {
 
   await test('Google AI Mode: its own run alongside, behind a ChatGPT | Google AI Mode switch', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    if (!page.includes('class="engine-switch"')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    if (!page.includes('?engine=google_ai_mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
     for (let i = 0; i < 10; i++) await fetch(cronUrl);
     const g = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
@@ -1189,10 +1189,14 @@ if (BASE) {
     const tab = await get(r.go).then((x) => x.text());
     assert.match(tab, /Data check: clean/);
     assert.match(tab, /Where your orders came from/);
-    assert.match(tab, /Google search, UK/);
-    assert.match(tab, /Google positions, UK/);
-    assert.match(tab, /Biggest climbs/);
-    assert.match(tab, /Top searches/);
+    assert.match(tab, /Visits from AI assistants/);
+    assert.doesNotMatch(tab, /Google positions, UK|Top searches/, 'Google search is on its own page');
+    // Found on Google: from the same audit.
+    const google = await get(`/admin/brands/${slug}/google/`).then((x) => x.text());
+    assert.match(google, /Times shown in UK results/);
+    assert.match(google, /Google positions, UK/);
+    assert.match(google, /Biggest climbs/);
+    assert.match(google, /Top searches/);
     // Worked out as a shop from GA4, with the funnel and its row in the data check.
     assert.match(tab, /GA4 records purchases, so this is read as a shop/);
     assert.match(tab, /id="funnel"/);
@@ -1214,7 +1218,7 @@ if (BASE) {
 
   await test('AI Overviews: a run of the top Search Console searches, with how many showed an Overview', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    if (!page.includes('class="engine-switch"')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    if (!page.includes('?engine=google_ai_mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
     // Let any run still going finish first.
     for (let i = 0; i < 20; i++) await fetch(cronUrl);
@@ -1480,9 +1484,15 @@ if (BASE) {
     assert.match(page, /class="[^"]*client-view/);
     assert.match(page, /id="ask" data-post="preview:/, 'the question box, in preview');
     assert.doesNotMatch(page.replace(/<aside class="ask"[\s\S]*?<\/aside>/, ''), /data-action=|<form|class="run-strip|class="tools"/);
-    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/ai/"[^>]*>AI visibility</a>`));
+    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/ai/"[^>]*>Found in AI</a>`));
+    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/assistant/"[^>]*>ChatGPT</a>`), 'the assistant page in the menu');
     assert.doesNotMatch(page, /href="\/admin\/brands\/[^"]+\/(settings|reports|schedule)\//);
-    const ai = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
+    assert.doesNotMatch(page, />Admin</, 'no Admin section for the client');
+    const all = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
+    assert.match(all, /Each assistant/);
+    assert.match(all, new RegExp(`href="/admin/brands/${slug}/client/assistant/"[^>]*>Open</a>`), 'Open goes to the assistant page in the client view');
+    const ai = await get(`/admin/brands/${slug}/client/assistant/`).then((x) => x.text());
+    assert.match(ai, /<nav class="sub-tabs"[^>]*>[\s\S]*?aria-current="page">ChatGPT<\/a>/, 'the assistant is marked in the second row');
     assert.doesNotMatch(ai, /<h2>Method<\/h2>|Usage this run|data-action=/);
     const answer = ai.match(new RegExp(`href="(/admin/brands/${slug}/client/answers/\\d+/)"`));
     if (answer) {
@@ -1501,6 +1511,35 @@ if (BASE) {
     assert.doesNotMatch(without, /client\/competitors\//);
     assert.doesNotMatch(without.match(/<nav class="ov-index"[\s\S]*?<\/nav>/)?.[0] || '', /Competitors/);
     await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: true, show_visits: true, show_behaviour: true });
+  });
+
+  await test('menu: sections, a second row, a phone Menu panel, Found in AI and Found on Google', async () => {
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    const top = page.match(/<nav class="doc-tabs"[\s\S]*?<\/nav>/)?.[0] || '';
+    for (const s of ['Overview', 'Found in AI', 'Found on Google', 'Competitors', 'On your site', 'Admin']) assert.match(top, new RegExp(`>${s}</a>`), s);
+    assert.match(top, /aria-current="page">Found in AI<\/a>/, 'an assistant page sits in Found in AI');
+    assert.match(top, /popovertarget="site-menu">Menu<\/button>/);
+    assert.match(page, /<div class="menu-sheet" id="site-menu" popover/);
+    const sub = page.match(/<nav class="sub-tabs"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
+    assert.match(sub, new RegExp(`href="/admin/brands/${slug}/ai-all/">All assistants</a>`));
+    assert.match(sub, /aria-current="page">ChatGPT<\/a>/);
+    assert.doesNotMatch(page, /class="engine-switch"/);
+    const all = await get(`/admin/brands/${slug}/ai-all/`);
+    assert.equal(all.status, 200);
+    const a = await all.text();
+    assert.match(a, /Named most by|Not named most by/);
+    assert.match(a, /ChatGPT<span|>ChatGPT</);
+    assert.match(a, new RegExp(`href="/admin/brands/${slug}/"[^>]*>Open</a>`));
+    assert.match(a.match(/<nav class="sub-tabs"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '', /aria-current="page">All assistants<\/a>/);
+    assert.doesNotMatch(a.match(/<section class="ov-sec">[\s\S]*?<\/section>/)?.[0] || '', /\/100|score/i, 'no composite score');
+    const g = await get(`/admin/brands/${slug}/google/`);
+    assert.equal(g.status, 200);
+    const gt = await g.text();
+    assert.match(gt, /aria-current="page">Found on Google<\/a>/);
+    assert.match(gt, /Search Console|Run an audit|on page one|clicks from Google/);
+    // The one-page sections have no second row.
+    const comp = await get(`/admin/brands/${slug}/competitors/`).then((x) => x.text());
+    assert.match(comp, /<nav class="sub-tabs"[^>]*hidden>/);
   });
 
   await test('site walkthrough: a dated checklist, what was fixed since, in the client view and the Overview', async () => {
@@ -1582,10 +1621,17 @@ if (BASE) {
     const ga = await get('/admin/samples/ai-ga4/').then((x) => x.text());
     for (const k of ['revenue', 'orders', 'rate-shop', 'visits']) assert.match(ga, new RegExp(`id="info-${k}" popover`));
     assert.match(ga, /@media print \{ \.info, \.info-panel \{ display: none !important; \} \}/);
+    assert.doesNotMatch(ga, /<h2>Being found<\/h2>|class="bands"/, 'Google search has its own page now');
+    const all = await get('/admin/samples/ai-ai-all/').then((x) => x.text());
+    assert.match(all, /id="info-assistant" popover/);
+    assert.match(all, />Gemini</);
+    const google = await get('/admin/samples/ai-google/').then((x) => x.text());
+    assert.match(google, /class="bands"/);
+    assert.match(google, /Times shown in UK results/);
   });
 
   await test('no green, amber or red on the insights pages', async () => {
-    for (const t of ['ga4', '', 'competitors']) {
+    for (const t of ['ga4', '', 'competitors', 'ai-all', 'google']) {
       const page = await get(`/admin/samples/ai-${t || 'visibility'}/`).then((x) => x.text());
       assert.doesNotMatch(page, /#2fbf71|#0d7a3f|#f2b632|#f5b300|#8a5a00|#ff5a5a|class="t-red"/i, `status colours on the sample ${t || 'visibility'} page`);
     }
@@ -1637,7 +1683,7 @@ if (BASE) {
     const after = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.match(after, /<li class="wrong">/);
     assert.match(after, /What's true:<\/b> Prices start at &lt;£900&gt;/);
-    const client = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
+    const client = await get(`/admin/brands/${slug}/client/assistant/`).then((x) => x.text());
     assert.match(client, /id="described"/);
     assert.match(client, /What's true:/);
     assert.doesNotMatch(client, /data-save="desc-check"/);

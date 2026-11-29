@@ -6,6 +6,7 @@
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
 import { tabHero, splitLead } from './hero.js';
 import { info } from './info.js';
+import { stat, heading as headingOf } from './parts.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
 import { ARROWS, tag, bigArrow, words as chgWords, badge } from './tone.js';
 import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
@@ -409,7 +410,7 @@ function sourcesBlock(x) {
     <p class="sec-note">Rate is the share of that source's visits that ${w.did === 'placed an order' ? 'ended in an order' : 'ended in an enquiry'}, shown once a source has ${MIN_RATE_VISITS} visits. The site as a whole is ${site.toFixed(1)}%; anything twice that is shown in blue.</p></section>`;
 }
 
-function foundBlock(x) {
+function foundBlock(x, { google: withGoogle = true } = {}) {
   const s = x.search && !x.search.error ? x.search : null;
   const ai = x.ai;
   const w = words(x.goal.shop);
@@ -427,6 +428,7 @@ function foundBlock(x) {
   const aiCard = `<div class="found-card"><p class="lbl">AI assistants</p><p class="big">${num(ai.now.sessions)} <small>visits</small></p>
     <p>${names ? `${names}.` : 'No visits from AI assistants yet.'}</p>
     <p>${num(ai.now.conv)} ${ai.now.conv === 1 ? w.one : w.noun}${convChg ? ` ${tag(convChg, { sm: true, text: convChg.text.charAt(0).toLowerCase() + convChg.text.slice(1) })}` : ''}.</p></div>`;
+  if (!withGoogle) return `<section class="sec full"><h2>Visits from AI assistants</h2><div class="found">${aiCard}</div></section>`;
   return `<section class="sec full"><h2>Being found</h2><div class="found">${google}${aiCard}</div></section>`;
 }
 
@@ -601,13 +603,15 @@ export const FUNNEL_CSS = `
 @media (max-width: 900px) { .fn-parts .div { display: none; } }
 `;
 
-export function auditDetail(x, { report = false } = {}) {
-  return [checkSection(x, report), funnelDetail(x, report), aiSection(x, report), searchSection(x, report), devicesSection(x, report), landingSection(x, report)].join('\n');
+export function auditDetail(x, { report = false, google = true } = {}) {
+  return [checkSection(x, report), funnelDetail(x, report), aiSection(x, report), google ? searchSection(x, report) : '', devicesSection(x, report), landingSection(x, report)].join('\n');
 }
 
 // Everything above the detail: the summary, then where the leads came from and being found.
+// google: false leaves out Google search (it has its own page, Found on Google); reports keep it.
 export function auditTop(x, opts = {}) {
-  return [summary(x, opts), changedBlock(x), trendBlock(x), funnelBlock(x, { report: opts.report }), sourcesBlock(x), foundBlock(x), positionsBlock(x, opts.report)].join('\n');
+  const google = opts.google !== false;
+  return [summary(x, opts), changedBlock(x), trendBlock(x), funnelBlock(x, { report: opts.report }), sourcesBlock(x), foundBlock(x, { google }), google ? positionsBlock(x, opts.report) : ''].join('\n');
 }
 
 /* ---------- The GA4 tab ---------- */
@@ -659,12 +663,45 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     })
     .join('');
   const shown = audit
-    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data)}</details>`
+    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value, google: false })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data, { google: false })}</details>`
     : '<p class="empty">Choose a period and run the first audit.</p>';
   return `${bar}
   ${shown}
   ${audits.length ? `<section class="sec full" data-admin><h2>All audits</h2><div class="adm brand-list"><div>${list}</div></div></section>` : ''}
   ${audit ? methodSection(audit.data) : ''}`;
+}
+
+/* ---------- Found on Google ---------- */
+
+// Google search on its own page, from the latest audit's Search Console numbers: how often the
+// site is shown and clicked in the UK, how many searches put it on page one, then the positions,
+// the top searches and pages.
+export function googleTab({ brand, audit = null, gaHref = '' }) {
+  if (!brand.gsc_site) return `<div class="placeholder"><p>Add the Search Console property in Settings, then run an audit on the Visits tab. Google search shows here from that audit.</p></div>`;
+  if (!audit) return `<div class="placeholder"><p>Run an audit on the Visits tab. Google search shows here from that audit.</p></div>`;
+  const x = audit.data;
+  const s = x.search;
+  if (!s || s.error) return `<div class="placeholder"><p>${esc(s?.error || 'This audit has no Search Console numbers.')}</p></div>`;
+  const uk = s.uk || s;
+  const band = (k, when = 'now') => s.positions?.bands?.find((b) => b.key === k)?.[when] ?? null;
+  const pageOne = s.positions ? (band('top3') || 0) + (band('page1') || 0) : null;
+  const pageOneWas = s.positions && x.compare && band('top3', 'before') != null ? (band('top3', 'before') || 0) + (band('page1', 'before') || 0) : null;
+  const top3 = band('top3');
+  const page2 = band('page2');
+  const shown = changeWords(uk.now.impressions, uk.before?.impressions, x);
+  const title = pageOne == null ? `${num(uk.now.clicks)} clicks from Google` : `${num(pageOne)} ${pageOne === 1 ? 'search' : 'searches'} on page one`;
+  const copy = `Your site showed ${num(uk.now.impressions)} times in UK Google results${shown ? ` (${shown.text.charAt(0).toLowerCase()}${shown.text.slice(1)})` : ''} and got ${num(uk.now.clicks)} clicks.${top3 != null ? ` ${num(top3)} ${top3 === 1 ? 'search puts' : 'searches put'} you in the top three.` : ''}`;
+  const stats = [
+    stat({ value: num(uk.now.impressions), label: 'Times shown in UK results', chg: shown, caption: 'How often your site appeared in Google results, on any page.' }),
+    stat({ value: num(uk.now.clicks), label: 'Clicks from Google', chg: changeWords(uk.now.clicks, uk.before?.clicks, x), caption: 'Visits that started with a click in Google search.' }),
+    ...(pageOne != null ? [stat({ value: num(pageOne), label: 'Searches on page one', about: 'pageone', chg: pageOneWas != null ? changeWords(pageOne, pageOneWas, x) : null, caption: `UK searches where you show in the top 10.${top3 != null ? ` ${num(top3)} in the top 3.` : ''}` })] : []),
+    ...(page2 != null ? [stat({ value: num(page2), label: 'Close to page one', chg: x.compare ? changeWords(page2, band('page2', 'before'), x, { neutral: true }) : null, caption: 'Searches on page two, the easiest to move up.' })] : []),
+  ];
+  return `${tabHero({ eyebrow: 'Found on Google', title, copy: esc(copy) })}
+  <section class="ov-sec">${headingOf('The numbers', 'At a glance', 2, `From Search Console, ${rangeCaps(x.period.start, x.period.end).toLowerCase()}${x.compare ? `, against ${x.compare.kind === 'year' ? 'the same weeks last year' : 'the period before'}` : ''}.`)}<dl class="ov-stats">${stats.join('')}</dl></section>
+  ${positionsBlock(x, false)}
+  ${searchSection(x, false)}
+  ${gaHref ? `<p class="sec-note" data-admin>From the audit of ${esc(fmtDate(x.period.start, 'long'))} to ${esc(fmtDate(x.period.end, 'long'))}. Run a new one on <a href="${esc(gaHref)}">the Visits tab</a>.</p>` : ''}`;
 }
 
 /* ---------- The GA4 report sheet ---------- */

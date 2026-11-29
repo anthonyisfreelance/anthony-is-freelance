@@ -7,23 +7,24 @@
 // client view, and the tabs become the client's tabs. When clients get their own private link, it
 // serves this same view.
 import { esc } from '../docs/shared.js';
-import { goalOf } from './audit.js';
+import { sections, navParts } from './nav.js';
 
-// The client's tabs, in order: [client path, admin path, label]. A service's GA4 tab is "Visits and
-// enquiries"; a shop's is "Visits and orders".
+// The client's pages, in order: [client path, admin path, label]. 'ai' is Found in AI, the overview
+// of every assistant; 'assistant' is one assistant's page (?engine=), switched with 'ai'. A
+// service's GA4 page is "Visits and enquiries"; a shop's is "Visits and orders".
 export const CLIENT_TABS = [
   ['', 'overview', 'Overview'],
-  ['ai', '', 'AI visibility'],
+  ['ai', 'ai-all', 'Found in AI'],
+  ['assistant', '', 'AI assistants'],
+  ['google', 'google', 'Found on Google'],
   ['competitors', 'competitors', 'Competitors'],
   ['visits', 'ga4', 'Visits'],
   ['behaviour', 'behaviour', 'Behaviour'],
   ['checks', 'walkthrough', 'Site checks'],
 ];
-// The switches in Settings, by client path ('' is the Overview, always on).
-export const SWITCHABLE = CLIENT_TABS.filter(([k]) => k).map(([k, , label]) => [k, label]);
-
-// Shop or service: from the latest audit (brand.shop, set by index.js), else Settings.
-const label = (brand, k, l) => (k === 'visits' ? `Visits and ${(brand.shop ?? goalOf(brand).shop) ? 'orders' : 'enquiries'}` : l);
+// The switches in Settings, by client path ('' is the Overview, always on; the assistant pages go
+// with Found in AI).
+export const SWITCHABLE = CLIENT_TABS.filter(([k]) => k && k !== 'assistant').map(([k, , label]) => [k, label]);
 
 export const hiddenOf = (brand) => {
   try {
@@ -35,17 +36,17 @@ export const hiddenOf = (brand) => {
 };
 
 // The tabs this client sees: switched on in Settings, and with something behind them.
-// has: { run, audit, clarity } (booleans).
+// has: { run, audit, search, clarity, checks } (booleans).
 export function clientTabs(brand, has) {
   const hidden = hiddenOf(brand);
-  const data = { '': true, ai: has.run, competitors: has.run, visits: has.audit, behaviour: has.clarity, checks: has.checks };
-  return CLIENT_TABS.filter(([k]) => data[k] && !hidden.includes(k));
+  const data = { '': true, ai: has.run, assistant: has.run, google: has.search, competitors: has.run, visits: has.audit, behaviour: has.clarity, checks: has.checks };
+  return CLIENT_TABS.filter(([k]) => data[k] && !hidden.includes(k === 'assistant' ? 'ai' : k));
 }
 
 // Which admin page a client path opens: { admin: [...rest for brandPages] } or null.
 export function adminRest(tabs, rest) {
   const [seg = '', ...more] = rest;
-  if (seg === 'answers' && more.length === 1 && tabs.some(([k]) => k === 'ai')) return ['answers', more[0]];
+  if (seg === 'answers' && more.length === 1 && tabs.some(([k]) => k === 'assistant')) return ['answers', more[0]];
   if (more.length) return null;
   const tab = tabs.find(([k]) => k === seg);
   if (!tab) return null;
@@ -63,7 +64,7 @@ export function toClient(href, slug, tabs, root = `/admin/brands/${slug}/client/
   const rest = href.slice(pre.length);
   const seg = (rest.match(/^([a-z0-9-]+)\//) || [])[1] || '';
   const after = seg ? rest.slice(seg.length + 1) : rest;
-  if (seg === 'answers') return tabs.some(([k]) => k === 'ai') ? `${root}answers/${after}` : null;
+  if (seg === 'answers') return tabs.some(([k]) => k === 'assistant') ? `${root}answers/${after}` : null;
   const tab = tabs.find(([, admin]) => admin === seg);
   if (!tab) return null;
   return `${root}${tab[0] ? `${tab[0]}/` : ''}${after}`;
@@ -80,10 +81,18 @@ function toClientImage(src, slug, token) {
   return IMAGES.includes(seg) ? `/c/${token}/img/${rest}` : '';
 }
 
-export function clientNav(brand, tabs, current, root = clientRoot(brand)) {
-  return `<nav class="doc-tabs" aria-label="${esc(brand.name)}">${tabs
-    .map(([k, , l]) => `<a href="${esc(root)}${k ? `${k}/` : ''}"${k === current ? ' aria-current="page"' : ''}>${esc(label(brand, k, l))}</a>`)
-    .join('')}</nav>`;
+// The client's menu (nav.js), with only the pages this client has and links into the client view.
+// current: the admin page key (nav.js pageKey); engines: the assistants with a finished run.
+export function clientNav(brand, tabs, current, root = clientRoot(brand), engines = ['chatgpt']) {
+  const tabOf = (p) => tabs.find(([, admin]) => admin === (p.engine ? '' : p.key));
+  return navParts(sections(brand, { engines, admin: false }), current, {
+    label: brand.name,
+    has: (p) => !!tabOf(p),
+    href: (p) => {
+      const k = tabOf(p)[0];
+      return `${root}${k ? `${k}/` : ''}${p.engine && p.engine !== 'chatgpt' ? `?engine=${p.engine}` : ''}`;
+    },
+  });
 }
 
 // The line above the page. Anthony's preview: which view this is, and the way back. The private
@@ -101,8 +110,9 @@ const STRIP = [
 
 // token: the page goes out at the private link, so the QA tool comes off and images and links
 // point at the link. barExtra: more for the top bar (the PDF).
-export function clientPage(response, { brand, tabs, current, adminHref, token = null, barExtra = '', ask = '' }) {
+export function clientPage(response, { brand, tabs, current, engines = ['chatgpt'], adminHref, token = null, barExtra = '', ask = '' }) {
   const root = clientRoot(brand, token);
+  const nav = clientNav(brand, tabs, current, root, engines);
   let index = false;
   let rewriter = new HTMLRewriter();
   for (const sel of [...STRIP, ...(token ? ['[data-qa]'] : [])]) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
@@ -117,7 +127,9 @@ export function clientPage(response, { brand, tabs, current, adminHref, token = 
   }
   return rewriter
     .on('body > div.bar', { element: (el) => el.replace(clientBar(brand, adminHref, token, barExtra), { html: true }) })
-    .on('nav.doc-tabs', { element: (el) => el.replace(clientNav(brand, tabs, current, root), { html: true }) })
+    .on('nav.doc-tabs', { element: (el) => el.replace(nav.top, { html: true }) })
+    .on('#site-menu', { element: (el) => el.replace(nav.sheet, { html: true }) })
+    .on('nav.sub-tabs', { element: (el) => el.replace(nav.sub, { html: true }) })
     .on('body', {
       element: (el) => {
         el.setAttribute('class', `${el.getAttribute('class') || ''} client-view`.trim());
@@ -170,7 +182,7 @@ export async function printPage(response, { brand, origin, token = null, image }
   const html = await new HTMLRewriter()
     .on('script, aside.ask', { element: (el) => el.remove() })
     .on('body > div.bar', { element: (el) => el.remove() })
-    .on('nav.doc-tabs, .tabs-row .aside', { element: (el) => el.remove() })
+    .on('nav.doc-tabs, nav.sub-tabs, #site-menu, .tabs-row .aside', { element: (el) => el.remove() })
     .on('head', { element: (el) => el.append(`<style>${PRINT_CSS}</style>`, { html: true }) })
     .on('img[src]', {
       async element(el) {

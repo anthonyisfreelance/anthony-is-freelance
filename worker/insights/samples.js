@@ -15,7 +15,8 @@ import { visibilityContent, answerBody } from './dashboard.js';
 import { describedOf, descKey } from './described.js';
 import { brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } from './pages.js';
 import { runAudit, periodFrom, trafficOf } from './audit.js';
-import { ga4Tab } from './ga4view.js';
+import { ga4Tab, googleTab } from './ga4view.js';
+import { aiAllTab } from './found.js';
 import { overviewTab, overviewOf, overviewAside, overviewFooter } from './overview.js';
 import { behaviourTab, readDay, fakeExport } from './clarity.js';
 import { FAKE_SVG } from './cover.js';
@@ -154,7 +155,9 @@ function sampleData() {
 const PAGES = [
   ['ai-brands', 'Brands list', 'The first page after logging in.'],
   ['ai-overview', 'Overview tab', 'How people find the brand: ChatGPT, Google positions, visits and leads in one page, with what to do next.'],
-  ['ai-visibility', 'AI visibility tab', 'A finished run: headline numbers, the A against B gap, trend, groups, who is named instead, cited pages, flags and every answer.'],
+  ['ai-ai-all', 'Found in AI', 'Every AI assistant side by side: how often each names the brand, its place in the field and who it names most.'],
+  ['ai-google', 'Found on Google', 'Google search from the latest audit: times shown, clicks, searches on page one, positions, the top searches and pages.'],
+  ['ai-visibility', 'One AI assistant', 'A finished run: headline numbers, the A against B gap, trend, groups, who is named instead, cited pages, flags and every answer.'],
   ['ai-running', 'A run in progress', 'The progress bar while a run is being asked.'],
   ['ai-answer', 'One answer in full', 'The scoring, the full text with the brand marked, and its cited links.'],
   ['ai-settings', 'Brand settings and prompts', 'The brand form and the grouped prompt list.'],
@@ -172,6 +175,7 @@ const PAGES = [
   ['email-report', 'Email: report to a client', 'Switched off. Only used once you choose to email reports.'],
 ];
 
+const SAMPLE_ENGINES = ['chatgpt', 'gemini'];
 const tabHref = (k) => `${P}${k === '' ? 'ai-visibility' : `ai-${k}`}/`;
 
 // Two sample reports from the canned runs: before and after (first and last run), and a snapshot
@@ -221,7 +225,8 @@ export async function samples(request, env, url, parts, ctx) {
     return `${P}${page}/${s ? `?${s}` : ''}${change.group !== undefined || change.prompt !== undefined ? '#answers' : ''}`;
   };
   const answerHref = (id) => `${P}ai-answer/?id=${id}`;
-  const shellOf = (active, content) => withFeedback(brandShell({ base, brand, active, content, sample: true, href: tabHref, settingsHref: `${P}ai-settings/` }));
+  const shellOf = (active, content) => withFeedback(brandShell({ base, brand, active, content, sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, engines: SAMPLE_ENGINES, engine: active === '' ? sampleEngine : 'chatgpt' }));
+  const sampleEngine = SAMPLE_ENGINES.includes(url.searchParams.get('engine')) ? url.searchParams.get('engine') : 'chatgpt';
 
   if (slug === 'ai-brands') {
     return html(withFeedback(brandsPage({ base, sample: true, brands: [{ ...brand, prompt_count: promptCount, last_run: latest.run.started_at, href: `${P}ai-overview/`, settingsHref: `${P}ai-settings/` }] })));
@@ -233,6 +238,19 @@ export async function samples(request, env, url, parts, ctx) {
     const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
     const screen = { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, tall: `data:image/svg+xml;base64,${btoa(placeholderTallSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z', action: '<button type="button" data-action="screen-take" data-token="SAMPLE" data-label="Take a new screenshot">Take a new screenshot</button>' };
     return html(shellOf('', visibilityContent({ brand, trend, run: chosen.run, rows: chosen.rows, group, prompt, link: sampleLink('ai-visibility'), answerHref, promptCount, sample: true, screen, descChecks: sampleDescChecks(chosen.rows) })));
+  }
+  if (slug === 'ai-ai-all') {
+    // Two assistants from the canned runs, so the page shows a comparison.
+    const at = (i) => runs[runs.length - 1 - i];
+    const items = [
+      { engine: 'chatgpt', run: at(0).run, rows: at(0).rows, prevRows: at(1)?.rows || null },
+      { engine: 'gemini', run: at(1).run, rows: at(1).rows, prevRows: at(2)?.rows || null },
+    ];
+    return html(shellOf('ai-all', aiAllTab({ brand, items, href: (e) => `${P}ai-visibility/${e === 'chatgpt' ? '' : `?engine=${e}`}` })));
+  }
+  if (slug === 'ai-google') {
+    const a = await sampleAudit();
+    return html(shellOf('google', googleTab({ brand: a.brand, audit: a })));
   }
   if (slug === 'ai-running') {
     const run = { ...latest.run, id: 99, status: 'running', started_at: new Date(Date.now() - 4 * 60 * 1000).toISOString(), completed_at: null };
@@ -275,7 +293,7 @@ export async function samples(request, env, url, parts, ctx) {
     const audit = await sampleAudit();
     const o = overviewOf({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03' });
     const footer = overviewFooter(o, hrefs, { next: '2026-11-10', days });
-    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand: { ...brand, goal_text: 'Be named in two thirds of ChatGPT answers by spring', goal_metric: 'named', goal_target: 67, goal_by: '2027-03-31', goal_start: 48, goal_start_on: '2026-08-05' }, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03', hrefs, media, days, work: [{ done_on: '2026-10-28', text: 'Rewrote the delivery page so it answers costs and times for the UK and Europe' }, { done_on: '2026-10-15', text: 'New site went live' }, { done_on: '2026-10-09', text: 'Asked two review sites to add the shop to their sailing clothing lists' }] }) })));
+    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, engines: SAMPLE_ENGINES, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand: { ...brand, goal_text: 'Be named in two thirds of ChatGPT answers by spring', goal_metric: 'named', goal_target: 67, goal_by: '2027-03-31', goal_start: 48, goal_start_on: '2026-08-05' }, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03', hrefs, media, days, work: [{ done_on: '2026-10-28', text: 'Rewrote the delivery page so it answers costs and times for the UK and Europe' }, { done_on: '2026-10-15', text: 'New site went live' }, { done_on: '2026-10-09', text: 'Asked two review sites to add the shop to their sailing clothing lists' }] }) })));
   }
   if (slug === 'ai-ga4') {
     const a = await sampleAudit();
