@@ -167,7 +167,7 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
   const unsafe = new Set(x.check.unsafe);
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${value}${bigArrow(chg)}</p>
+    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${bigArrow(chg)}${value}</p>
     ${chg ? `<p class="chg-line">${chgWords(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
@@ -229,7 +229,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${num(b.now)}${bigArrow(c)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${bigArrow(c)}${num(b.now)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
@@ -544,13 +544,13 @@ export function funnelBlock(x, { report = false, eyebrowText = null } = {}) {
       const before = f.all.before;
       if (s.key === 'visits') {
         const chg = before ? changeWords(now.visits, before.visits, x) : null;
-        return `<li class="fn-step"><p class="fn-big">${num(now.visits)}${bigArrow(chg)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:100%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}Every visit in the period.</p></li>`;
+        return `<li class="fn-step"><p class="fn-big">${bigArrow(chg)}${num(now.visits)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:100%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}Every visit in the period.</p></li>`;
       }
       if (!tracked) return `<li class="fn-step off"><p class="fn-big">–</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"></span><p class="fn-cap">Not tracked in GA4.</p></li>`;
       const r = rateOf(now, s);
       const rb = before ? rateOf(before, s) : null;
       const chg = r != null && rb != null ? changeWords(r, rb, x, { kind: 'rate' }) : null;
-      return `<li class="fn-step"><p class="fn-big">${pct1(r)}${bigArrow(chg)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:${Math.max(0.5, Math.min(100, r || 0)).toFixed(1)}%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}${num(now[s.key])} visits.</p></li>`;
+      return `<li class="fn-step"><p class="fn-big">${bigArrow(chg)}${pct1(r)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:${Math.max(0.5, Math.min(100, r || 0)).toFixed(1)}%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}${num(now[s.key])} visits.</p></li>`;
     })
     .join('');
   return `<section class="ov-sec fn" id="funnel">
