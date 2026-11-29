@@ -54,7 +54,8 @@ lead event (empty for a shop), a UK-only switch, how many times each
   roughly 10 to 15 minutes watched, or about two hours on the cron alone. Failed answers are
   retried twice, then marked failed; OpenAI rate limits don't use up a try. A run is complete when
   nothing in it is pending, and its failures are shown, not hidden. **Stop run** cancels what is
-  still waiting. With nothing queued, the cron stops after one query.
+  still waiting, and any answer stuck mid-ask for over two minutes (a request cut off before it
+  answered; left alone, it is retried after 10 minutes), so the run completes with what it has. With nothing queued, the cron stops after one query.
 - **The dashboard** shows, for a run: mention rate, average position when named, own site cited,
   the group A against group B gap, the trend across runs (with the launch date marked), a table per
   group, who is named instead (and how often above the brand), the most cited pages and sites, how
