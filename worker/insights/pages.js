@@ -15,6 +15,7 @@ import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { WALK_CSS } from './walkthrough.js';
 import { ASK_CSS } from './chat.js';
 import { INFO_CSS, infoPanels } from './info.js';
+import { workSettings } from './work.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -273,7 +274,7 @@ export function brandsPage({ base, brands, sample = false }) {
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
 const lines = (list) => esc((list || []).join('\n'));
 
-export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null }) {
+export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '' }) {
   const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
@@ -317,6 +318,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>
   <section class="sec full"><h2>Brand</h2>${settings}</section>
   ${promptForm}
+  ${isNew || sample ? '' : workSettings(b, work, today)}
   ${isNew || sample ? '' : `<section class="sec full" id="client-link"><h2>Client link</h2>
     ${b.client_token
       ? `<p class="sec-note">${esc(b.name)} opens this to see their report: the tabs as View as client shows them, read-only, with no login. Anyone with the link can open it, so send it only to them.</p>

@@ -58,6 +58,7 @@ export function overviewOf({ brand, run = null, rows = [], prevRows = null, audi
   const google = x ? (x.sources || []).find((e) => e.name === GOOGLE) || null : null;
   return {
     brand,
+    today,
     run,
     ai,
     x,
@@ -241,9 +242,11 @@ function heroBlock(o, h, media) {
   const r = o.x?.check?.rating;
   // Only a shaky data check is worth flagging on the cover; the date sits beside the tabs.
   const check = r && r !== 'clean' ? `<p class="ov-badges"><a class="ov-badge check ${esc(r)}" href="${esc(h.check)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a></p>` : '';
+  const first = overviewActions(o, h)[0];
+  const todo = first ? `<p class="ov-first"><span>First thing to do</span>${first.title}</p>` : '';
   return `<section class="ov-hero"${media.headline?.key ? ` data-issue="${esc(media.headline.key)}"` : ''}>
     <div class="ov-copy">${heading('Search and discovery overview', title, 1)}</div>
-    <div class="ov-copy">${lede ? `<p class="ov-stand">${esc(lede)}</p>` : ''}${check}</div>
+    <div class="ov-copy">${lede ? `<p class="ov-stand">${esc(lede)}</p>` : ''}${todo}${check}</div>
   </section>`;
 }
 
@@ -431,6 +434,57 @@ function floorBlock(o, h, media, days) {
   </section>`;
 }
 
+// The goal agreed with the client (work.js): where they started, where they are and the target,
+// in words, with one bar from the start to the target. "Now" is read from the same saved data as
+// the number it is measured by, never typed in.
+const GOAL_NOW = {
+  named: { label: () => 'Named by ChatGPT', pc: true, now: (o) => (o.ai?.n ? o.ai.me.rate : null) },
+  pageone: { label: () => 'Searches on Google page one', now: (o) => o.pageOne?.now ?? null },
+  found: { label: (o) => `${Sales(o)} from search and AI`, now: (o) => (o.x ? found(o) : null) },
+};
+export function goalOfOverview(o) {
+  const b = o.brand;
+  const m = GOAL_NOW[b.goal_metric];
+  if (!m || !(b.goal_target > 0)) return null;
+  const fmt = (v) => (m.pc ? `${v}%` : num(v));
+  const now = m.now(o);
+  const start = b.goal_start == null ? null : Number(b.goal_start);
+  const target = Number(b.goal_target);
+  const base = start == null ? 0 : start;
+  const reached = now != null && now >= target;
+  const fill = now == null ? 0 : target > base ? Math.max(0, Math.min(1, (now - base) / (target - base))) : reached ? 1 : 0;
+  const togo = now == null ? null : Math.max(0, target - now);
+  const lines = [];
+  if (start != null) lines.push(`Started at ${fmt(start)}${b.goal_start_on ? ` on ${fmtDate(b.goal_start_on, 'long')}` : ''}.`);
+  lines.push(now == null ? 'No number yet.' : `Now ${fmt(now)}.`);
+  lines.push(`The target is ${fmt(target)}${b.goal_by ? ` by ${fmtDate(b.goal_by, 'long')}` : ''}.`);
+  if (now != null) lines.push(reached ? 'Reached.' : `${m.pc ? `${togo} ${togo === 1 ? 'point' : 'points'}` : num(togo)} to go.`);
+  return { label: m.label(o), title: b.goal_text || `${m.label(o)}: ${fmt(target)}`, line: lines.join(' '), fill, reached, start: start == null ? null : fmt(start), now: now == null ? null : fmt(now), target: fmt(target) };
+}
+function goalBlock(o) {
+  const g = goalOfOverview(o);
+  if (!g) return '';
+  return `<section class="ov-sec ov-goal">${heading('The goal', g.title, 2, g.line)}
+    <div class="ov-goal-bar" role="img" aria-label="${esc(g.line)}"><span style="width:${Math.round(g.fill * 100)}%"></span></div>
+    <p class="ov-goal-ends"><span>${g.start == null ? 'Start' : `Start: ${esc(g.start)}`}</span><span>Measured by: ${esc(g.label)}</span><span>Target: ${esc(g.target)}</span></p>
+  </section>`;
+}
+
+// Since last issue: what was done, from the work log and from site checks marked fixed. Dated, in
+// Anthony's words; nothing here is generated.
+export function sinceItems(o, days = 35) {
+  const from = new Date(Date.parse(`${o.today}T00:00:00Z`) - days * 86400000).toISOString().slice(0, 10);
+  const items = (o.work || []).filter((w) => w.done_on >= from && w.done_on <= o.today).map((w) => ({ on: w.done_on, text: w.text }));
+  if (o.checks?.done_on >= from) for (const i of o.checks.fixed || []) items.push({ on: o.checks.done_on, text: `Fixed: ${i.label}` });
+  return items.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).slice(0, 8);
+}
+function sinceBlock(o) {
+  const items = sinceItems(o);
+  if (!items.length) return '';
+  return `<section class="ov-sec">${heading('Work done', 'Since last issue', 2, 'What has been done on the site and around it in the last five weeks.')}
+    <ul class="ov-work">${items.map((i) => `<li><span class="on">${esc(fmtDate(i.on))}</span><span class="tx">${esc(i.text)}</span></li>`).join('')}</ul></section>`;
+}
+
 function nextBlock(o, h) {
   const acts = overviewActions(o, h);
   const rows = acts
@@ -510,7 +564,7 @@ export const overviewHrefs = (brand) => ({
   behaviour: `/admin/brands/${brand.slug}/behaviour/`,
 });
 
-export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null }) {
+export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null, work = [] }) {
   const h = hrefs || {
     ai: `/admin/brands/${brand.slug}/`,
     competitors: `/admin/brands/${brand.slug}/competitors/`,
@@ -523,7 +577,8 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
   const o = overviewOf({ brand, run, rows, prevRows, audit, today });
   // The latest site walkthrough (walkthrough.js): { working, fix, fixed, broke, done_on }.
   o.checks = checks;
-  return [heroBlock(o, h, media), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
+  o.work = work;
+  return [heroBlock(o, h, media), numbersBlock(o, h), goalBlock(o), spotlightBlock(o), journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), sinceBlock(o), nextBlock(o, h), detailBlock(o, h)].join('\n');
 }
 
 // The site's light theme, from the Figma design (.insights page): white ground, #111 type and bars,
@@ -582,6 +637,16 @@ a.ov-badge:hover { border-color: var(--ink); }
 .ov-spot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: end; }
 .ov-giant { margin: 0; font: 500 clamp(120px, 19vw, 280px)/0.85 var(--display); letter-spacing: -0.03em; color: var(--blue); }
 .ov-spot .ov-body { color: var(--muted); }
+.ov-first { margin: 0; padding-top: 24px; border-top: 1px solid var(--line); font: 500 18px/1.35 var(--display); color: var(--ink); }
+.ov-first span { display: block; margin-bottom: 8px; font: 500 14px/1.3 var(--display); color: var(--muted); }
+.ov-goal-bar { height: 12px; margin-top: 48px; background: var(--box); border: 1px solid var(--line); }
+.ov-goal-bar > span { display: block; height: 100%; background: var(--ink); }
+.ov-goal-ends { display: flex; justify-content: space-between; gap: 16px; margin: 12px 0 0; font: 500 14px/1.3 var(--display); color: var(--muted); }
+.ov-work { list-style: none; margin: 48px 0 0; padding: 0; }
+.ov-work li { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px 40px; padding: 20px 0; border-top: 1px solid var(--line); }
+.ov-work .on { font: 500 14px/1.5 var(--display); color: var(--muted); }
+.ov-work .tx { font: 400 18px/1.45 var(--serif); }
+@media (max-width: 700px) { .ov-work li { grid-template-columns: 1fr; gap: 4px; } .ov-goal-ends span:nth-child(2) { display: none; } }
 .ov-next { list-style: none; margin: 64px 0 0; padding: 0; }
 .ov-next li { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr) auto; gap: 16px 40px; align-items: start; padding: 32px 0; border-top: 1px solid var(--line); }
 .ov-next li:first-child { border-top: 0; padding-top: 0; }

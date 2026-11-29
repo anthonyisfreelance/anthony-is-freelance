@@ -54,6 +54,7 @@ import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
 import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from './client.js';
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
+import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -360,7 +361,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
   const tab = rest[0] || '';
   if (tab === 'settings' && rest.length === 1) {
     const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
-    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list } }));
+    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
   }
   if (tab === 'answers' && rest[1] && rest.length === 2) {
     const a = await db(env)
@@ -423,7 +424,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const walks = await walkthroughs(env, brand.id);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks, work: await workLog(env, brand.id) }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -519,7 +520,11 @@ async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
 async function reportOf(env, brand) {
   const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
   const walks = await walkthroughs(env, brand.id);
-  return { o: overviewOf({ brand, run, rows, prevRows, audit, today }), checks: walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null };
+  const o = overviewOf({ brand, run, rows, prevRows, audit, today });
+  o.work = await workLog(env, brand.id);
+  const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
+  o.checks = checks;
+  return { o, checks };
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
@@ -722,6 +727,26 @@ async function act(env, body, ctx, request, base) {
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: f.question, source: 'preview' });
     return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer }, r.error ? 400 : 200);
+  }
+
+  if (body.action === 'goal-save') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const r = await saveGoal(env, brand, f);
+    return json(r.ok ? { ok: true, message: 'Goal saved.' } : r, r.ok ? 200 : 400);
+  }
+  if (body.action === 'work-add') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const r = await addWork(env, brand, f, ukClock().day);
+    return json(r.ok ? { ok: true, message: 'Added.', go: `/admin/brands/${brand.slug}/settings/#work` } : r, r.ok ? 200 : 400);
+  }
+  if (body.action === 'work-delete') {
+    const [slug, id] = String(token).split(':');
+    const brand = await getBrand(env, slug);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    await deleteWork(env, brand, id);
+    return json({ ok: true, message: 'Removed.', go: `/admin/brands/${brand.slug}/settings/#work` });
   }
 
   if (body.action === 'walkthrough-save') {
