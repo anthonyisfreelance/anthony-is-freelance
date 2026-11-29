@@ -64,6 +64,8 @@ export function freezeRun(run, rows, brand) {
     questionsAll: m.prompts.length,
     openAnswers: all.n,
     score: { score: all.me?.score || 0, rank: all.scoreRank, of: all.ranked.length, top: top.map((e) => ({ name: e.isBrand ? brand.name : e.name, score: e.score, me: e.isBrand })) },
+    // Who is named most, by answers, with the others level with the brand: what the report leads with.
+    named: { n: all.n, top: [...all.list.slice(0, 5), ...(all.me && !all.list.slice(0, 5).includes(all.me) ? [all.me] : [])].map((e) => ({ name: e.isBrand ? brand.name : e.name, answers: e.answers, me: e.isBrand })), tied: (all.tied || []).map((e) => e.name) },
     rates: { all: rate(all), A: rate(gA), B: rate(gB) },
     ranks: { all: all.rank, A: gA.rank, B: gB.rank, ofAll: all.list.length, ofA: gA.list.length, ofB: gB.list.length },
     leaders: Object.fromEntries([['all', all], ['A', gA], ['B', gB]].map(([k, g]) => [k, g.leader ? { name: g.leader.name, pct: pct(g.leader.answers, g.n) } : null])),
@@ -162,26 +164,27 @@ function panel(a, b, screen) {
     const c = move(now, before, unit);
     return c ? `<p class="chg-line">${words(c)}</p>` : '';
   };
-  const top = a.score.top;
-  const max = Math.max(1, ...top.map((e) => e.score));
-  const place = a.score.rank ? (a.score.rank === 1 ? `Highest of ${a.score.of} businesses named` : `#${a.score.rank} of ${a.score.of} businesses named`) : 'Not named in these answers';
-  const placeCls = a.score.rank === 1 ? 'ahead' : a.score.rank && a.score.rank <= 3 ? 'close' : 'behind';
+  // Leads with how many answers name the business, and its place by that. Reports saved before
+  // this have no counts frozen, so they show the percentage and the place without the list.
+  const of = a.ranks.ofAll;
+  const tied = a.named?.tied || [];
+  const place = a.ranks.all ? (a.ranks.all === 1 ? (tied.length ? `Joint most named of ${of} businesses, level with ${tied.slice(0, 2).join(' and ')}${tied.length > 2 ? ` and ${tied.length - 2} more` : ''}` : `Most named of ${of} businesses`) : `#${a.ranks.all} of ${of} businesses named${a.leaders.all ? `. ${a.leaders.all.name} leads with ${a.leaders.all.pct}%` : ''}`) : 'Not named in these answers';
+  const placeCls = a.ranks.all === 1 ? 'ahead' : a.ranks.all && a.ranks.all <= 3 ? 'close' : 'behind';
   const num = (value, label, st, before) => `<div><p class="big">${value == null ? '–' : `${value}%`}${bigArrow(move(value, before))}</p><p class="lbl">${esc(label)}</p>${st ? `<p class="verdict ${st.cls}">${esc(st.text)}</p>` : ''}${chg(value, before)}</div>`;
-  const share = a.share >= 30 ? { cls: 'ahead', text: 'Category leader level (30% and up)' } : a.share >= 20 ? { cls: 'ahead', text: 'Strong (20 to 30%)' } : a.share >= 10 ? { cls: 'close', text: 'In the running (10 to 20%)' } : { cls: 'behind', text: 'Low (under 10%)' };
+  const list = a.named?.n ? `<ol class="rp-top">${a.named.top.map((e) => `<li${e.me ? ' class="me"' : ''}><span class="who">${esc(e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, a.named.n)}%"></span></span><span class="pts">${e.answers} of ${a.named.n}</span></li>`).join('')}</ol>` : '';
   return `<section class="rp${screen ? ' with-phone' : ''}" aria-label="Summary">
     ${screen ? `<figure class="rp-phone">${phoneFrame(screen)}<figcaption>${esc(domainOf(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}</figcaption></figure>` : ''}
     <div class="rp-score">
-      <p class="eyebrow-d">Visibility score</p>
-      <p class="score"><span class="blue">${a.score.score}</span><small>/100</small>${bigArrow(move(a.score.score, b?.score.score, ''))}</p>
-      ${chg(a.score.score, b?.score.score, '')}
+      <p class="eyebrow-d">Named in answers${a.named?.n ? `, ${a.named.top.find((e) => e.me)?.answers ?? 0} of ${a.named.n}` : ''}</p>
+      <p class="score"><span class="blue">${a.rates.all == null ? '–' : a.rates.all}</span><small>%</small>${bigArrow(move(a.rates.all, b?.rates.all))}</p>
+      ${chg(a.rates.all, b?.rates.all)}
       <p class="verdict ${placeCls}">${esc(place)}</p>
-      <ol class="rp-top">${top.map((e) => `<li${e.me ? ' class="me"' : ''}><span class="who">${esc(e.name)}</span><span class="sbar"><span style="width:${Math.round((e.score / max) * 100)}%"></span></span><span class="pts">${e.score}</span></li>`).join('')}</ol>
+      ${list}
     </div>
     <div class="rp-nums">
-      ${num(a.rates.all, `of answers name you, on ${plural(a.questions, 'question')} that don't name you first`, standing(a.rates.all, a.ranks.all, a.ranks.ofAll, a.leaders.all), b?.rates.all)}
       ${num(a.rates.A, 'when buyers just ask for the best', standing(a.rates.A, a.ranks.A, a.ranks.ofA, a.leaders.A), b?.rates.A)}
       ${num(a.rates.B, 'when they ask for freelance or independent', standing(a.rates.B, a.ranks.B, a.ranks.ofB, a.leaders.B), b?.rates.B)}
-      ${num(a.share, 'of all the business mentions in those answers are you', share, b?.share)}
+      ${num(a.share, 'of all the business mentions in those answers are you', null, b?.share)}
     </div>
   </section>`;
 }
@@ -234,7 +237,7 @@ function method(a, b) {
     : `One run on ${fmtDate(a.run.started_at, 'long')}: ${plural(a.done, 'answer')}${a.failed ? `, ${a.failed} failed` : ''}.`;
   return `<section class="fine rmethod"><h2>Method</h2>
     <p>${runs} Engine: ChatGPT, through the OpenAI API with web search on and the location set to the United Kingdom${a.run.model ? ` (model ${esc(a.run.model)})` : ''}. Each question asked ${plural(a.run.attempts || 3, 'time')}. The headline numbers count only the questions that don't name the business, since those always name it back.</p>
-    <p>Visibility score: each answer gives a business points for where it is recommended (first 100, second 85, third 70, fourth 55, lower 40, mentioned outside the list 30, left out 0), averaged across the answers. Every business is scored the same way, so the score shows how they compare.</p>
+    <p>Businesses are ranked by how many answers name them, each counted once per answer. Two on the same count are level. Where a business sits inside an answer changes a lot from one answer to the next, so it isn't used to rank.</p>
     <p>${LIMITS.map(esc).join(' ')}</p>
   </section>`;
 }
@@ -291,14 +294,14 @@ export const REPORT_CSS = `
 .rp .chg-line { margin-top: 10px; font-size: 12px; }
 .rp-nums > div:first-child .big { color: var(--blue); }
 .rp-top { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.rp-top li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 28px; align-items: center; gap: 10px; font: 500 13px/1.2 var(--display); color: #cfcfcf; }
+.rp-top li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 56px; align-items: center; gap: 10px; font: 500 13px/1.2 var(--display); color: #cfcfcf; }
 .rp-top .who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rp-top .sbar { display: block; height: 7px; background: #2a2a2a; }
 .rp-top .sbar > span { display: block; height: 100%; background: #8a8a8a; }
 .rp-top .pts { text-align: right; }
 .rp-top li.me { color: var(--on-desk); }
 .rp-top li.me .sbar > span { background: var(--blue); }
-.rp-nums { grid-area: nums; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 28px; padding-top: 24px; border-top: 1px solid #393939; }
+.rp-nums { grid-area: nums; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 28px; padding-top: 24px; border-top: 1px solid #393939; }
 .rp-nums .big { font: 500 46px/0.95 var(--display); }
 .rp-nums .lbl { margin-top: 8px; font: 500 12px/1.3 var(--display); color: #cfcfcf; }
 .rp-nums .verdict { font-size: 12px; }
@@ -341,7 +344,7 @@ tr.me .rbar > span { background: var(--blue); }
 }
 @media print {
   .rp.with-phone { display: grid; }
-  .rp-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rp-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 `;
 

@@ -212,12 +212,13 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
 
 /* ---------- Google positions (UK) ---------- */
 
-// A position change: lower is better, so moving from 9.4 to 6.1 is "Up 3.3".
+// A position change: lower is better, so moving from 9.4 to 6.1 is "Climbed 3.3 places". The verb
+// says which way, because "up" beside a position number can be read either way.
 export function posChange(now, before) {
   if (before == null || now == null) return null;
   const d = Math.round((before - now) * 10) / 10;
   if (Math.abs(d) < 0.1) return { text: 'Same', dir: 0, cls: '' };
-  return { text: `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d).toFixed(1)}`, dir: Math.sign(d), cls: d > 0 ? 'good' : 'bad' };
+  return { text: `${d > 0 ? 'Climbed' : 'Slipped'} ${Math.abs(d).toFixed(1)} ${Math.abs(d) === 1 ? 'place' : 'places'}`, dir: Math.sign(d), cls: d > 0 ? 'good' : 'bad' };
 }
 
 const BAND_MEANS = { top3: 'Where most clicks go.', page1: 'The rest of page one.', page2: 'Page two: close to page one.', near: 'Pages three to five.', far: 'Rarely seen.' };
@@ -697,9 +698,11 @@ export const GA4_CSS = `
 .ga-vs { margin-top: 10px; font: 500 15px/1.3 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
 .ga-badge { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 10px 14px; border: 1px solid #6b6b6b; font: 500 13px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-desk); text-decoration: none; white-space: nowrap; }
 .ga-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b6b6b; }
-.ga-badge.clean { border-color: #2fbf71; } .ga-badge.clean .dot { background: #2fbf71; }
-.ga-badge.care { border-color: #f2b632; } .ga-badge.care .dot { background: #f2b632; }
-.ga-badge.unreliable { border-color: #ff5a5a; } .ga-badge.unreliable .dot { background: #ff5a5a; }
+/* No green, amber or red. Clean: a ring and a hairline. Use with care: a filled dot and a full
+   outline. Not reliable: the whole badge filled. The words say which. */
+.ga-badge.clean .dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.ga-badge.care { border-color: currentColor; } .ga-badge.care .dot { background: currentColor; }
+.ga-badge.unreliable { border-color: var(--on-desk); background: var(--on-desk); color: var(--desk); } .ga-badge.unreliable .dot { background: currentColor; }
 .ga-headline { margin: 32px 0 36px; max-width: 920px; font: 500 26px/1.35 var(--display); color: var(--on-desk); }
 .ga-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .ga-card { padding: 20px; background: #1c1c1c; border-top: 3px solid #393939; display: flex; flex-direction: column; }
@@ -713,7 +716,7 @@ export const GA4_CSS = `
 .arr { display: inline-block; width: 0.8em; height: 0.8em; margin-right: 0.35em; vertical-align: -0.02em; }
 .new-audit { margin-top: 0; padding: 24px 16px 8px; background: var(--box); border-top: 1px solid var(--line); }
 .new-audit .note { margin-top: 12px; }
-.ga-card .care-tag { margin-top: 8px; padding-left: 8px; border-left: 3px solid #f2b632; font: 500 12px/1.3 var(--display); color: var(--on-desk); }
+.ga-card .care-tag { margin-top: 8px; padding-left: 8px; border-left: 3px solid currentColor; font: 500 12px/1.3 var(--display); color: var(--on-desk); }
 .ga-card .means { margin-top: auto; padding-top: 16px; font: 400 15px/1.45 var(--serif); color: #cfcfcf; }
 .ga-card .chg-line + .means, .ga-card .care-tag + .means { margin-top: 16px; border-top: 1px solid #2a2a2a; }
 .src-list { list-style: none; margin: 0; padding: 0; }
@@ -812,13 +815,15 @@ details.ga-more[open] .when-open { display: inline; }
 }
 td.r, th.r { text-align: right; white-space: nowrap; }
 .sec .sec-note { margin-bottom: 12px; }
-.lvl { display: inline-block; padding: 4px 8px; border: 1px solid #2fbf71; font: 500 11px/1 var(--display); letter-spacing: 0.02em; color: #0d7a3f; }
-.lvl.care { border-color: #f2b632; color: #8a5a00; }
-.lvl.bad { border-color: var(--red); color: var(--red); }
+/* No green, amber or red: the words say it, and the weight of the badge says how much it matters.
+   Clean is a hairline, use with care a full outline, not reliable a solid block. */
+.lvl { display: inline-block; padding: 4px 8px; border: 1px solid var(--line); font: 500 11px/1 var(--display); letter-spacing: 0.02em; color: inherit; }
+.lvl.care { border-color: currentColor; }
+.lvl.bad { border-color: var(--ink); background: var(--ink); color: var(--paper, #ffffff); }
 .lines { margin: 6px 0 0; padding-left: 18px; font: 400 13px/1.45 var(--serif); color: var(--muted); }
 .rule { display: block; margin-top: 4px; font: 400 12px/1.4 var(--serif); color: var(--muted); }
 tr.tot td { font-weight: 500; border-top: 1px solid var(--ink); }
-.note.warn { margin: 0 0 12px; padding-left: 10px; border-left: 3px solid #f2b632; color: var(--ink); }
+.note.warn { margin: 0 0 12px; padding-left: 10px; border-left: 3px solid var(--ink); color: var(--ink); }
 .form.audit { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
 .form.audit .btn { min-width: 200px; }
 .adm-row.here { background: var(--box); }

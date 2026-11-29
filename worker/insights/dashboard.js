@@ -194,8 +194,11 @@ export function phoneFrame(screen) {
 export const POINTS = [100, 85, 70, 55];
 const pointsFor = (pos) => (pos == null ? 30 : POINTS[pos - 1] ?? 40);
 
-// Who is named across a set of answers, the brand included, counted once per answer, with each
-// one's visibility score (its average points across all the answers). Highest score first.
+// Who is named across a set of answers, the brand included, counted once per answer. The order is
+// by how many answers name each business, which is the number that holds up from run to run. The
+// points only break a tie in the list (the one placed higher in the lists goes first); the place
+// itself counts a tie as a tie: `rank` is one more than the businesses named in more answers, and
+// `tied` is the others level with the brand.
 export function leaderboard(rows, brand) {
   const tally = new Map();
   let mentions = 0;
@@ -216,48 +219,65 @@ export function leaderboard(rows, brand) {
   }
   for (const e of tally.values()) e.score = rows.length ? Math.round(e.points / rows.length) : 0;
   const byScore = (a, b) => b.score - a.score || b.answers - a.answers || (b.isBrand ? 1 : 0) - (a.isBrand ? 1 : 0) || a.name.localeCompare(b.name);
-  const list = [...tally.values()].sort((a, b) => b.answers - a.answers || (b.isBrand ? 1 : 0) - (a.isBrand ? 1 : 0) || a.name.localeCompare(b.name));
+  const list = [...tally.values()].sort((a, b) => b.answers - a.answers || b.score - a.score || a.name.localeCompare(b.name));
   const ranked = [...tally.values()].sort(byScore);
   const me = list.find((e) => e.isBrand);
   return {
     n: rows.length, list, ranked, mentions, me,
-    rank: me ? list.indexOf(me) + 1 : null,
+    rank: me ? 1 + list.filter((e) => e.answers > me.answers).length : null,
+    tied: me ? list.filter((e) => !e.isBrand && e.answers === me.answers) : [],
     scoreRank: me ? ranked.indexOf(me) + 1 : null,
     leader: list.find((e) => !e.isBrand),
   };
 }
 
-// The score at the top: the brand's visibility score, its place, and the top five beside it.
-function scoreBlock(board) {
+// Names in a sentence: "A", "A and B", "A, B and 2 more".
+export const namesText = (list) => {
+  const n = list.map((e) => e.name);
+  return n.length <= 2 ? n.join(' and ') : `${n[0]}, ${n[1]} and ${n.length - 2} more`;
+};
+export const nameList = (list) => esc(namesText(list));
+const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+export const ordWord = (n) => ORD[n - 1] || `number ${n}`;
+
+// The finding, in one sentence a client can repeat: how many answers name them, and how that
+// compares with the business named most. Counts first, because the bases are small.
+export function leadSentence(board, who = 'ChatGPT', unit = 'answers') {
+  const { me, n, leader, rank, tied, list } = board;
+  if (!n) return '';
+  const of = (e) => `${e.answers} of ${n}`;
+  if (!me) return `${who} didn't name you in any of the ${n} ${unit}.${leader ? ` ${esc(leader.name)} was named most, in ${of(leader)}.` : ''}`;
+  const mine = `${who} named you in ${of(me)} ${unit} (${pct(me.answers, n)}%)`;
+  if (rank === 1 && tied.length) return `${mine}, level with ${nameList(tied)} as the most named.`;
+  if (rank === 1) return `${mine}, more than any other business.${leader ? ` ${esc(leader.name)} is next, in ${of(leader)}.` : ''}`;
+  return `${mine}. ${esc(leader.name)} was named most, in ${of(leader)}. That puts you ${tied.length ? 'joint ' : ''}${ordWord(rank)} of ${list.length} businesses.`;
+}
+
+// The top of the tab: the sentence, then the businesses named most, by answers. Bars run to all
+// the answers, so a full bar means named every time.
+function leadBlock(board, who, unit, prevLine = '') {
   if (!board.n) return '';
-  const me = board.me;
-  const score = me ? me.score : 0;
-  const top = board.ranked.slice(0, 5);
-  if (me && !top.includes(me)) top.push(me);
-  const max = Math.max(1, ...top.map((e) => e.score));
+  const top = board.list.slice(0, 5);
+  if (board.me && !top.includes(board.me)) top.push(board.me);
   const rows = top
-    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${Math.round((e.score / max) * 100)}%"></span></span><span class="pts">${e.score}</span></li>`)
+    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
     .join('');
-  const others = board.ranked.length;
-  const place = me ? (board.scoreRank === 1 ? `Highest of ${others} businesses named` : `#${board.scoreRank} of ${others} businesses named`) : 'Not named in these answers';
   return `<div class="sum-score">
-    <div class="score-main"><p class="eyebrow-d">Visibility score</p><p class="score"><span class="blue">${score}</span><small>/100</small></p><p class="verdict ${board.scoreRank === 1 ? 'ahead' : board.scoreRank && board.scoreRank <= 3 ? 'close' : 'behind'}">${place}</p></div>
-    <ol class="score-list">${rows}</ol>
-    <p class="score-how">How it works: each answer gives a business points for where it is recommended (first 100, second 85, third 70, fourth 55, lower 40, mentioned outside the list 30, left out 0), averaged over the ${plural(board.n, 'answer')} below. Every business is scored the same way, so it shows how you compare, not a grade.</p>
+    <div class="score-main"><p class="eyebrow-d">The short answer</p><p class="sum-lead">${leadSentence(board, who, unit)}</p>${prevLine ? `<p class="sum-prev">${prevLine}</p>` : ''}</div>
+    <div class="score-side"><p class="eyebrow-d">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}</p><ol class="score-list">${rows}</ol></div>
+    <p class="score-how">Counted from questions that don't already name you, so every business starts level. Each business counts once per answer. Answers vary from run to run, so read the direction over several runs, not one.</p>
   </div>`;
 }
 
 // How the brand stands in one set of answers, against the businesses named in the same answers.
 function standing(board) {
   if (!board.n) return { cls: '', text: 'No answers yet' };
-  const { me, rank, leader, list } = board;
+  const { me, rank, leader, list, tied } = board;
   const others = list.filter((e) => !e.isBrand).length;
   if (!me) return { cls: 'behind', text: leader ? `Not named. ${esc(leader.name)} leads with ${pctText(leader.answers, board.n)}` : 'Not named' };
-  if (rank === 1) {
-    const gap = leader ? pct(me.answers, board.n) - pct(leader.answers, board.n) : null;
-    return { cls: 'ahead', text: `Most named of ${others + 1}${gap ? `, ${gap} pts ahead of ${esc(leader.name)}` : ''}` };
-  }
-  return { cls: rank <= 3 ? 'close' : 'behind', text: `#${rank} of ${others + 1}. ${esc(leader.name)} leads with ${pctText(leader.answers, board.n)}` };
+  if (rank === 1 && tied.length) return { cls: 'close', text: `Joint most named of ${others + 1}, level with ${nameList(tied)}` };
+  if (rank === 1) return { cls: 'ahead', text: `Most named of ${others + 1}${leader ? `. ${esc(leader.name)} is next, in ${leader.answers} of ${board.n}` : ''}` };
+  return { cls: rank <= 3 ? 'close' : 'behind', text: `${tied.length ? 'Joint ' : ''}#${rank} of ${others + 1}. ${esc(leader.name)} leads, in ${leader.answers} of ${board.n}` };
 }
 
 export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt') {
@@ -276,15 +296,16 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const share = all.mentions ? Math.round(((all.me?.answers || 0) / all.mentions) * 100) : 0;
 
   // A tile's change on the run before: { text, dir, cls } for tone.js, or null.
-  const change = (now, before) => {
+  const change = (now, before, was) => {
     if (before == null || now == null) return null;
     const d = now - before;
-    return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} pts on the last run` : 'Same as the last run', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
+    return { text: d ? `${d > 0 ? 'Up' : 'Down'} from ${was} on the last run` : 'Same as the last run', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
   };
+  const count = (b) => (b.n ? `${b.me?.answers || 0} of ${plural(b.n, 'answer')}` : '');
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, chg = null, cls = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}</p><p class="verdict ${st.cls}">${st.text}</p>${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
+  const tile = (value, label, st, chg = null, cls = '', cnt = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}</p>${cnt ? `<p class="cnt">${cnt}</p>` : ''}${st ? `<p class="verdict ${st.cls}">${st.text}</p>` : ''}${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
@@ -306,7 +327,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     pages.forEach(([u]) => used.add(u));
     actions.push({
       title: `Win the general questions`,
-      why: `Group A (${esc(brand.groups?.A || 'no modifier')}) names you in ${rateOf(gA)}% of answers. ${gA.leader ? `${esc(gA.leader.name)} leads with ${pctText(gA.leader.answers, gA.n)}.` : ''}`,
+      why: `When buyers just ask for the best, ${who} names you in ${gA.me?.answers || 0} of ${plural(gA.n, 'answer')}. ${gA.leader ? `${esc(gA.leader.name)} leads, in ${gA.leader.answers} of ${gA.n}.` : ''}`,
       todo: `${pages.length ? `Those answers lean most on ${links(pages)}. Get onto those pages first: ask the author to add you, or buy a placement where they sell one. ` : ''}Then make sure your homepage answers the plain question, not only the freelance one.`,
       watch: `“When buyers just ask for the best” goes up from ${rateOf(gA)}%.`,
     });
@@ -350,36 +371,35 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     ? `<figure class="phone">${phoneFrame(screen)}
         <figcaption>${screen.src ? `${esc(shortUrl(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}` : 'No screenshot yet'}${screen.action || ''}</figcaption></figure>`
     : '';
-  const shareNote = share >= 30 ? 'Category leader level (30% and up)' : share >= 20 ? 'Strong (20 to 30%)' : share >= 10 ? 'In the running (10 to 20%)' : 'Low (under 10%)';
+  const unit = engine === 'google_aio' ? 'AI Overviews' : 'answers';
   return `<section class="summary${phone ? ' with-phone' : ''}" aria-label="Summary">
     ${phone}
-    ${scoreBlock(all)}
-    <div class="sum-nums">
+    ${leadBlock(all, who, unit)}
+    <div class="sum-nums${engine === 'google_aio' ? ' one' : ''}">
       ${engine === 'google_aio'
-        ? tile(rateOf(all), `of AI Overviews name you, on ${plural(open.length, 'search', 'searches')} that showed one`, standing(all), null, ' blue')
-        : `${tile(rateOf(all), `of answers name you, on ${plural(open.length, 'question')} that don't name you first`, standing(all), null, ' blue')}
-      ${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA))}
-      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB))}`}
-      ${tile(share, 'of all the business mentions in those answers are you', { cls: share >= 20 ? 'ahead' : share >= 10 ? 'close' : 'behind', text: shareNote })}
+        ? ''
+        : `${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), ' blue', count(gA))}
+      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), '', count(gB))}`}
+      ${tile(share, 'of all the business mentions in those answers are you', null, null, '', `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')}`)}
     </div>
     <div class="sum-next">
       <h2>What to do next</h2>
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
     </div>
     ${wins.length ? `<div class="sum-wins"><h2>Where you win</h2><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
-    <p class="sum-note">How to read it: there is no settled industry standard yet. The fairest yardstick is the other businesses ${who} names in the same answers, which is what Most named and #2 of 40 mean. Published 2026 guides put category leaders at about 20 to 40% mention rate and 25 to 35% share of mentions; treat that as a rough guide only. ${esc(LIMITS[1])}</p>
+    <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers, which is what Most named and #2 of 9 mean. ${esc(LIMITS[1])}</p>
   </section>`;
 }
 
 const bar = (n, d, cls = '') => `<span class="meter${cls ? ` ${cls}` : ''}" aria-hidden="true"><span style="width:${pct(n, d)}%"></span></span>`;
 
 export function headline(m) {
-  const p = m.position == null ? null : Math.round(m.position);
+  const p = m.median || (m.position == null ? null : Math.round(m.position));
   return `<dl class="totals tiles">
     <div class="t-blue"><dt>Named in answers</dt><dd>${pctText(m.named, m.scored)}</dd><p>${m.named} of ${plural(m.scored, 'answer')} name you</p></div>
-    <div><dt>Your usual place in the list</dt><dd>${pos(m.position)}</dd><p>${p ? (p === 1 ? 'When you’re named, you’re usually the first business they recommend' : `When you’re named, you’re usually around ${['first', 'second', 'third', 'fourth', 'fifth'][p - 1] || `number ${p}`} in the list`) : 'Shows once you’re named'}</p></div>
+    <div><dt>Your usual place in the list</dt><dd>${p ? `#${p}` : '–'}</dd><p>${p ? `When you’re named, you’re usually ${ordWord(p)} in the list. The order changes a lot from answer to answer, so being named matters more than where` : 'Shows once you’re named'}</p></div>
     <div><dt>Answers linking to your site</dt><dd>${pctText(m.ownCited, m.scored)}</dd><p>Where an answer used one of your own pages as a source</p></div>
-    <div${m.failed ? ' class="t-red"' : ''}><dt>Answers</dt><dd>${m.done} of ${m.total}</dd><p>${[
+    <div><dt>Answers</dt><dd>${m.done} of ${m.total}</dd><p>${[
       m.failed ? `${m.failed} failed` : '',
       m.cancelled ? `${m.cancelled} stopped` : '',
       m.waiting ? `${m.waiting} still to ask` : '',
@@ -736,7 +756,7 @@ export const DASH_STYLES = `
 .summary h2 { margin-bottom: 16px; font-size: 16px; line-height: 1; text-transform: uppercase; }
 .summary.with-phone { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "phone score" "phone nums" "phone next" "phone wins" "phone note"; column-gap: 48px; align-items: start; }
 .summary.with-phone .phone { grid-area: phone; }
-.summary.with-phone .sum-nums { grid-area: nums; grid-template-columns: 1fr 1fr; }
+.summary.with-phone .sum-nums { grid-area: nums; }
 .summary.with-phone .sum-next { grid-area: next; }
 .summary.with-phone .sum-wins { grid-area: wins; }
 .summary.with-phone .sum-note { grid-area: note; }
@@ -744,7 +764,7 @@ export const DASH_STYLES = `
 ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--display); letter-spacing: 0.02em; color: #9a9a9a; text-align: center; overflow-wrap: anywhere; }
 .phone figcaption button { display: block; margin: 8px auto 0; padding: 6px 10px; border: 1px solid #393939; background: none; color: #cfcfcf; font: 500 11px/1 var(--display); cursor: pointer; }
 .phone figcaption button:hover { border-color: #cfcfcf; }
-.sum-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #393939; }
+.sum-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #393939; }
 .sum-nums .big { font: 500 88px/0.95 var(--display); letter-spacing: -0.01em; }
 .sum-nums .big.blue { color: var(--blue); }
 .sum-nums .lbl { margin-top: 12px; font: 500 15px/1.3 var(--display); color: #cfcfcf; }
@@ -769,6 +789,12 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .sum-score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "main list" "how how"; gap: 16px 40px; padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid #393939; }
 .summary.with-phone .sum-score { grid-area: score; }
 .score-main { grid-area: main; }
+.score-side { grid-area: list; align-self: end; }
+.score-side .score-list { margin-top: 16px; }
+.sum-lead { margin-top: 16px; font: 500 30px/1.3 var(--display); letter-spacing: -0.01em; color: var(--on-desk); }
+.sum-prev { margin-top: 16px; font: 500 14px/1.4 var(--display); color: #cfcfcf; }
+.sum-nums .cnt { margin-top: 6px; font: 500 13px/1.3 var(--display); color: #9a9a9a; }
+.sum-nums.one { grid-template-columns: minmax(0, 1fr); }
 .eyebrow-d { font: 500 14px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
 .score { margin-top: 12px; font: 500 120px/0.9 var(--display); letter-spacing: -0.02em; }
 .score .blue { color: var(--blue); }
@@ -777,8 +803,8 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 .sum-score .verdict.ahead { border-color: var(--blue); }
 .sum-score .verdict.close { border-color: #8a8a8a; }
 .sum-score .verdict.behind { border-color: #ffffff; }
-.score-list { grid-area: list; align-self: end; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.score-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 32px; align-items: center; gap: 12px; font: 500 14px/1.2 var(--display); color: #cfcfcf; }
+.score-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.score-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 64px; align-items: center; gap: 12px; font: 500 14px/1.2 var(--display); color: #cfcfcf; }
 .score-list .who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .score-list .sbar { display: block; height: 8px; background: #2a2a2a; }
 .score-list .sbar > span { display: block; height: 100%; background: #8a8a8a; }
@@ -800,8 +826,13 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
 }
 @media (max-width: 900px) {
   .summary { margin-inline: -16px; padding: 24px 16px; }
-  .summary.with-phone { display: block; }
+  /* On a phone the finding comes first, then the picture of the site. */
+  .summary.with-phone { display: flex; flex-direction: column; }
+  .summary.with-phone > * { order: 3; }
+  .summary.with-phone > .sum-score { order: 1; }
+  .summary.with-phone > .phone { order: 2; }
   .phone { position: static; width: 180px; margin: 0 auto 24px; }
+  .sum-lead { font-size: 22px; }
   .sum-nums { grid-template-columns: 1fr 1fr; gap: 24px 16px; padding-bottom: 24px; }
   .sum-nums .big { font-size: 52px; }
   .sum-nums .lbl { font-size: 13px; }
