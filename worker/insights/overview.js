@@ -14,7 +14,7 @@ import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame, namesText } from './dashboard.js';
-import { info } from './info.js';
+import { ARROW, link, heading, stat, phoneTile } from './parts.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
 
 const STALE_DAYS = 45;
@@ -207,9 +207,6 @@ export function overviewActions(o, h) {
 
 /* ---------- The page, in the anthonyis.uk style ---------- */
 
-const ARROW = `<svg class="ov-ar" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 13L13 5M6 5h7v7"/></svg>`;
-const link = (href, text) => `<a class="ov-link" href="${esc(href)}">${esc(text)}${ARROW}</a>`;
-const heading = (eyebrowText, text, level = 2, body = '') => `<h${level} class="ov-h${level}"><span class="ov-eyebrow">${esc(eyebrowText)}<span class="sr">. </span></span>${esc(text)}</h${level}>${body ? `<p class="ov-body">${esc(body)}</p>` : ''}`;
 const dir = (now, before) => (now == null || before == null ? 0 : Math.sign(now - before));
 const found = (o, k = 'now') => {
   if (!o.x) return null;
@@ -256,13 +253,6 @@ export function overviewAside(audit) {
   return x ? `<span class="ov-badge soft">${esc(rangeCaps(x.period.start, x.period.end))}</span>` : '';
 }
 
-function stat({ value, label, chg, caption, href, linkText, about = '' }) {
-  return `<div class="ov-stat">
-    <dd class="ov-num${value === '–' ? ' none' : ''}">${value}${bigArrow(chg)}</dd>
-    <dt>${esc(label)}${info(about)}</dt>
-    <dd class="ov-cap"><span>${chg ? `${words(chg, `${chg.text}.`)} ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
-  </div>`;
-}
 
 const sales = (o) => (o.x?.goal?.shop ? 'orders' : 'enquiries');
 const Sales = (o) => (o.x?.goal?.shop ? 'Orders' : 'Enquiries');
@@ -393,16 +383,6 @@ function capLine(chg, small) {
 
 const tint = (t) => (/^#[0-9a-f]{6}$/i.test(String(t || '')) ? t : '#d8d8d8');
 
-// The homepage as on the site's innovation tiles: a bare screen standing at the bottom of a
-// square, in a blurred copy of itself. With the whole page saved, the screen scrolls slowly down
-// and back up, like the case study recordings; it holds still for reduced motion.
-function phoneTile(o, phone) {
-  const alt = `${o.brand.name}'s homepage on a phone${phone.taken_at ? `, ${fmtDate(phone.taken_at)}` : ''}`;
-  return `<figure class="ov-phone">
-    <div class="ov-phone-blur" aria-hidden="true"><img src="${esc(phone.src)}" alt=""></div>
-    <div class="ov-screen${phone.tall ? ' tall' : ''}"><img src="${esc(phone.tall || phone.src)}" alt="${esc(alt)}"></div>
-  </figure>`;
-}
 
 function floorBlock(o, h, media, days) {
   const b = days?.length ? behaviourOf(days) : null;
@@ -425,7 +405,7 @@ function floorBlock(o, h, media, days) {
       </dl>`
     : '';
   return `<section class="ov-floor">
-    ${media.phone ? phoneTile(o, media.phone) : ''}
+    ${media.phone ? phoneTile(o.brand.name, media.phone) : ''}
     <div class="ov-copy">
       ${heading('Behaviour', 'On the shop floor', 2, has ? behaviourHeadline(b) : 'Connect Microsoft Clarity to see where people get stuck: rage clicks, dead clicks and quick backs, page by page.')}
       ${two}
@@ -717,6 +697,8 @@ a.ov-badge:hover { border-color: var(--ink); }
   .ov-band { padding: 64px 24px; }
   .ov-sec { padding: 64px 0; }
   .ov-floor > .ov-copy { padding: 0 24px 64px; }
+  .ai-field .score-list li { grid-template-columns: minmax(0, 1fr) 72px; font-size: 16px; }
+  .ai-field .score-list .sbar { display: none; }
   .ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ov-next li { grid-template-columns: 64px minmax(0, 1fr); }
   .ov-next li > p, .ov-next li > .ov-link { grid-column: 2; justify-self: start; }
@@ -745,7 +727,19 @@ body.site .run-bar { padding: 0; background: transparent; border: 0; }
 body.site .run-bar .grow { font-size: 16px; }
 body.site .run-bar .grow > span { margin-top: 4px; font: 400 14px/1.4 var(--serif); }
 /* The detail tabs are white, like the Overview: the old dark band's greys become the site's. */
-body.site .summary { margin: 0; padding: 0 24px 80px; --d-soft: #333333; --d-mute: #5c5c5c; --d-line: #d8d8d8; --d-track: #ececec; --d-mid: #8a8a8a; --d-bar: #9a9a9a; background: transparent; color: var(--ink); }
+body.site { --d-soft: #333333; --d-mute: #5c5c5c; --d-line: #d8d8d8; --d-track: #ececec; --d-mid: #8a8a8a; --d-bar: #9a9a9a; }
+body.site .summary { margin: 0; padding: 0 24px 80px; background: transparent; color: var(--ink); }
+/* AI visibility: who is named most, beside the homepage, as a 50/50 like the shop floor. */
+.ai-field .score-list { display: block; margin: 40px 0 0; border-bottom: 1px solid var(--line); }
+.ai-field .score-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 72px; gap: 24px; align-items: center; padding: 16px 0; border-top: 1px solid var(--line); font: 500 18px/1.3 var(--display); color: var(--ink); }
+.ai-field .score-list li:not(.me) { color: var(--muted); }
+.ai-field .score-list .sbar { height: 8px; background: var(--d-track); }
+.ai-field .score-list .sbar > span { background: var(--d-bar); }
+.ai-field .score-list li.me .sbar > span { background: var(--blue); }
+.ai-field .field-shot { margin: 24px 0 0; font: 500 14px/1.4 var(--display); color: var(--muted); }
+.ai-field .field-shot button { margin-left: 8px; }
+.ai-field + .ov-sec { border-top: 1px solid var(--line); }
+.ai-detail { margin-top: 40px !important; }
 .ov-hero.tab { padding-bottom: 64px; }
 body.site .summary + * { margin-top: 0; }
 body.site .summary h2 { font: 500 14px/1.3 var(--display); text-transform: none; }

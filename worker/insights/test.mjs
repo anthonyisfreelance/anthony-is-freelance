@@ -1009,7 +1009,7 @@ if (BASE) {
   let answerId;
   await test('dashboard: the numbers from Part 1 and every answer', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    for (const s of ['Named in answers', 'Your usual place in the list', 'Found when they just ask?', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Method', 'Read the trend, not a single answer']) {
+    for (const s of ['Named in answers', 'Your usual place in the list', 'When buyers just ask for the best', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Method', 'Read the trend, not a single answer']) {
       assert.ok(page.includes(s), `missing "${s}"`);
     }
     assert.ok(!page.includes('<img src=x'));
@@ -1021,7 +1021,7 @@ if (BASE) {
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.ok(!page.includes('${'), 'a template left unfilled');
-    for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'What to do next', '<dt>Measure</dt>', 'The detail', 'class="iphone"']) assert.ok(page.includes(t), `missing "${t}"`);
+    for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'class="ov-floor ai-field"', 'class="ov-phone"', 'At a glance', 'What to do next', '<dt>Measure</dt>', 'The detail']) assert.ok(page.includes(t), `missing "${t}"`);
     assert.doesNotMatch(page, /Visibility score|Category leader level|In the running \(|20 to 40%/, 'no score out of 100 and no benchmark bands');
     assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
@@ -1030,9 +1030,10 @@ if (BASE) {
     assert.equal(img.status, 200);
     assert.match(img.headers.get('content-type'), /^image\//);
     const page2 = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    assert.match(page2, /class="ios-page"><img src="\/admin\/brands\//);
-    assert.match(page2, /class="ios-status on-(light|dark)" style="background:#[0-9a-f]{3,6}"/);
-    assert.match(page2, /<b>testwidget\.example<\/b>/);
+    // The homepage as on the Overview: a bare screen in a blurred copy, scrolling the whole page.
+    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/screen\/\?tall=1/);
+    assert.match(page2, /testwidget\.example on a phone/);
+    assert.doesNotMatch(page2, /class="iphone"/, 'no phone frame on the AI tab');
   });
 
   await test('Google AI Mode: its own run alongside, behind a ChatGPT | Google AI Mode switch', async () => {

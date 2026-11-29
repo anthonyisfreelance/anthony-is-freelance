@@ -9,6 +9,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { tabHero } from './hero.js';
+import { stat, heading, phoneTile } from './parts.js';
 import { info } from './info.js';
 import { describedBlock } from './described.js';
 import { parse } from './db.js';
@@ -267,30 +268,6 @@ export function leadTitle(board) {
   return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
 }
 
-function leadBlock(board, who, unit) {
-  if (!board.n) return '';
-  const top = board.list.slice(0, 5);
-  if (board.me && !top.includes(board.me)) top.push(board.me);
-  const rows = top
-    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
-    .join('');
-  return `<div class="sum-score">
-    <div class="score-side"><p class="eyebrow-d">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}${info('place')}</p><ol class="score-list">${rows}</ol></div>
-    <p class="score-how">Counted from questions that don't already name you, so every business starts level. Each business counts once per answer. Answers vary from run to run, so read the direction over several runs, not one.</p>
-  </div>`;
-}
-
-// How the brand stands in one set of answers, against the businesses named in the same answers.
-function standing(board) {
-  if (!board.n) return { cls: '', text: 'No answers yet' };
-  const { me, rank, leader, list, tied } = board;
-  const others = list.filter((e) => !e.isBrand).length;
-  if (!me) return { cls: 'behind', text: leader ? `Not named. ${esc(leader.name)} leads with ${pctText(leader.answers, board.n)}` : 'Not named' };
-  if (rank === 1 && tied.length) return { cls: 'close', text: `Joint most named of ${others + 1}, level with ${nameList(tied)}` };
-  if (rank === 1) return { cls: 'ahead', text: `Most named of ${others + 1}${leader ? `. ${esc(leader.name)} is next, in ${leader.answers} of ${board.n}` : ''}` };
-  return { cls: rank <= 3 ? 'close' : 'behind', text: `${tied.length ? 'Joint ' : ''}#${rank} of ${others + 1}. ${esc(leader.name)} leads, in ${leader.answers} of ${board.n}` };
-}
-
 export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt') {
   const who = engineName(engine);
   if (!m.scored) return '';
@@ -312,11 +289,9 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     const d = now - before;
     return { text: d ? `${d > 0 ? 'Up' : 'Down'} from ${was} on the last run` : 'Same as the last run', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
   };
-  const count = (b) => (b.n ? `${b.me?.answers || 0} of ${plural(b.n, 'answer')}` : '');
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, chg = null, cls = '', cnt = '', about = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}${info(about)}</p>${cnt ? `<p class="cnt">${cnt}</p>` : ''}${st ? `<p class="verdict ${st.cls}">${st.text}</p>` : ''}${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
@@ -378,71 +353,86 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   else if (m.median) wins.push(`Usually #${m.median} in the list when named.`);
   if (m.ownCited) wins.push(`Your own site is cited in ${pctText(m.ownCited, m.scored)} of answers.`);
 
-  const phone = screen
-    ? `<figure class="phone">${phoneFrame(screen)}
-        <figcaption>${screen.src ? `${esc(shortUrl(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}` : 'No screenshot yet'}${screen.action || ''}</figcaption></figure>`
-    : '';
   const unit = engine === 'google_aio' ? 'AI Overviews' : 'answers';
+  // At a glance: the Overview's number style. Every caption gives the count behind the percentage.
+  const capOf = (b) => {
+    if (!b.n) return 'No answers yet.';
+    const mine = b.me?.answers || 0;
+    const lead = b.leader;
+    const s = `${mine} of ${plural(b.n, 'answer')}.`;
+    if (mine && b.rank === 1) return `${s} ${b.tied.length ? `Level with ${namesText(b.tied)} as the most named.` : 'Named more than anyone.'}`;
+    return lead ? `${s} ${lead.name} is named most, in ${lead.answers}.` : s;
+  };
+  // Group names are Anthony's own labels from the prompt list, so the client sees plain words.
+  const bLabel = 'When they add the words that describe you';
+  const pc = (v) => (v == null ? '–' : `${v}%`);
+  const glance = [
+    ...(engine === 'google_aio' ? [] : [
+      stat({ value: pc(rateOf(gA)), label: 'When buyers just ask for the best', about: 'groupA', chg: change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), caption: capOf(gA) }),
+      stat({ value: pc(rateOf(gB)), label: bLabel, about: 'groupB', chg: change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), caption: capOf(gB) }),
+    ]),
+    stat({ value: `${share}%`, label: 'Share of all business mentions', about: 'share', caption: `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')} in these ${unit}.` }),
+    stat({ value: pctText(m.ownCited, m.scored), label: `${unit === 'answers' ? 'Answers' : 'AI Overviews'} that cite your site`, about: 'cited', caption: `${m.ownCited} of ${plural(m.scored, unit === 'answers' ? 'answer' : 'AI Overview')} used one of your pages as a source.` }),
+  ];
   return `${tabHero({ eyebrow: 'AI visibility', title: leadTitle(all), copy: leadSentence(all, who, unit) })}
-  <section class="summary${phone ? ' with-phone' : ''}" aria-label="Summary">
-    ${phone}
-    ${leadBlock(all, who, unit)}
-    <div class="sum-nums${engine === 'google_aio' ? ' one' : ''}">
-      ${engine === 'google_aio'
-        ? ''
-        : `${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), ' blue', count(gA), 'groupA')}
-      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), '', count(gB), 'groupB')}`}
-      ${tile(share, 'of all the business mentions in those answers are you', null, null, '', `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')}`, 'share')}
-    </div>
+  ${fieldBlock(all, who, unit, screen, brand)}
+  <section class="ov-sec ai-glance">${heading('The numbers', 'At a glance', 2, engine === 'google_aio' ? '' : gapWords(m))}<dl class="ov-stats">${glance.join('')}</dl></section>
+  <section class="summary" aria-label="What to do next">
     <div class="sum-next">
       <h2>What to do next</h2>
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
     </div>
     ${wins.length ? `<div class="sum-wins"><h2>Where you win</h2><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
-    <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers, which is what Most named and #2 of 9 mean. ${esc(LIMITS[1])}</p>
+    <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers. ${esc(LIMITS[1])}</p>
   </section>`;
 }
 
-const bar = (n, d, cls = '') => `<span class="meter${cls ? ` ${cls}` : ''}" aria-hidden="true"><span style="width:${pct(n, d)}%"></span></span>`;
-
-export function headline(m) {
-  const p = m.median || (m.position == null ? null : Math.round(m.position));
-  return `<dl class="totals tiles">
-    <div class="t-blue"><dt>Named in answers</dt><dd>${pctText(m.named, m.scored)}</dd><p>${m.named} of ${plural(m.scored, 'answer')} name you</p></div>
-    <div><dt>Your usual place in the list</dt><dd>${p ? `#${p}` : '–'}</dd><p>${p ? `When you’re named, you’re usually ${ordWord(p)} in the list. The order changes a lot from answer to answer, so being named matters more than where` : 'Shows once you’re named'}</p></div>
-    <div><dt>Answers linking to your site</dt><dd>${pctText(m.ownCited, m.scored)}</dd><p>Where an answer used one of your own pages as a source</p></div>
-    <div><dt>Answers</dt><dd>${m.done} of ${m.total}</dd><p>${[
-      m.failed ? `${m.failed} failed` : '',
-      m.cancelled ? `${m.cancelled} stopped` : '',
-      m.waiting ? `${m.waiting} still to ask` : '',
-      m.partial ? `${m.partial} scored by rule only` : '',
-    ].filter(Boolean).join(', ') || 'All asked and scored'}</p></div>
-  </dl>`;
-}
-
-// The gap between the plain question (group A) and the same question with the brand's own modifier
-// (group B, such as "freelance"), in plain words: is the brand found when people just ask, or only
-// when they already know what to ask for?
-export function gapBlock(m) {
-  if (!m.A || !m.B) return '';
-  const a = pct(m.A.named, m.A.answers);
-  const b = pct(m.B.named, m.B.answers);
-  const words = m.gap == null ? 'Not enough answers yet.'
-    : Math.abs(b - a) < 5 ? 'About the same either way: you’re found whether or not they add the extra words.'
-    : b > a ? `You’re found mostly when people already ask for “${esc(m.B.label.toLowerCase())}”. The aim is to close the gap, so you’re named when they just ask for the best.`
-    : `You do better on the plain question than when they add “${esc(m.B.label.toLowerCase())}”.`;
-  return `<section class="sec full gap">
-    <h2>${eyebrow2('The number to move')}Found when they just ask?</h2>
-    <p class="sec-note">${words}</p>
-    <div class="gap-row">
-      <div><p class="k">When they just ask (${esc(m.A.label)})</p><p class="v">${pctText(m.A.named, m.A.answers)}</p>${bar(m.A.named, m.A.answers)}</div>
-      <div><p class="k">When they add: ${esc(m.B.label)}</p><p class="v">${pctText(m.B.named, m.B.answers)}</p>${bar(m.B.named, m.B.answers)}</div>
-      <div><p class="k">The gap</p><p class="v blue">${m.gap == null ? '–' : `${Math.abs(b - a)} points`}</p><p class="small">${m.gap == null ? '' : b - a === 0 ? 'None.' : `Named ${Math.abs(b - a)} points more often ${b > a ? 'when they add the extra words' : 'when they just ask'}.`}</p></div>
+// Who is named most, as a 50/50 like the Overview's shop floor: the client's homepage on a phone
+// (scrolling, when the whole page was saved) on one side, the businesses named most on the other.
+function fieldBlock(board, who, unit, screen, brand) {
+  if (!board.n) return '';
+  const top = board.list.slice(0, 6);
+  if (board.me && !top.includes(board.me)) top.push(board.me);
+  const rows = top
+    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
+    .join('');
+  const shot = screen?.src ? phoneTile(brand.name || 'The business', screen) : '';
+  const note = screen ? `<p class="field-shot">${screen.src ? `${esc(shortUrl(screen.url))} on a phone${screen.taken_at ? `, ${esc(fmtDate(screen.taken_at))}` : ''}.` : 'No screenshot of the homepage yet.'} ${screen.action || ''}</p>` : '';
+  return `<section class="ov-floor ai-field">
+    ${shot}
+    <div class="ov-copy">
+      <h2 class="ov-h2"><span class="ov-eyebrow">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}<span class="sr">. </span></span>Who ${esc(who)} names${info('place')}</h2>
+      <ol class="score-list">${rows}</ol>
+      <p class="ov-body">Counted from questions that don't already name you, so every business starts level. Each business counts once per answer. Answers vary from run to run, so read the direction over several runs, not one.</p>
+      ${note}
     </div>
   </section>`;
 }
 
+// The gap between the plain question (group A) and the same question with the brand's own words
+// (group B), in one plain sentence: found when people just ask, or only when they know what to ask?
+export function gapWords(m) {
+  if (!m.A || !m.B || m.gap == null) return '';
+  const a = pct(m.A.named, m.A.answers);
+  const b = pct(m.B.named, m.B.answers);
+  if (Math.abs(b - a) < 5) return 'You’re found about as often whether or not they add the extra words.';
+  return b > a ? 'You’re found mostly when people add the words that describe you. The aim is to close the gap, so you’re named when they just ask for the best.' : 'You do better when they just ask for the best than when they add the words that describe you.';
+}
+
+const bar = (n, d, cls = '') => `<span class="meter${cls ? ` ${cls}` : ''}" aria-hidden="true"><span style="width:${pct(n, d)}%"></span></span>`;
+
 const eyebrow2 = (t) => `<span class="eyebrow">${esc(t)}<span class="sr">. </span></span>`;
+
+export function headline(m) {
+  const p = m.median || (m.position == null ? null : Math.round(m.position));
+  const left = [m.failed ? `${m.failed} failed` : '', m.cancelled ? `${m.cancelled} stopped` : '', m.waiting ? `${m.waiting} still to ask` : '', m.partial ? `${m.partial} scored by rule only` : ''].filter(Boolean).join(', ');
+  return `<dl class="ov-stats ai-detail">
+    ${stat({ value: pctText(m.named, m.scored), label: 'Named in answers, all questions', caption: `${m.named} of ${plural(m.scored, 'answer')}, including questions that already name you, which always name you back.` })}
+    ${stat({ value: p ? `#${p}` : '–', label: 'Your usual place in the list', caption: p ? `When you’re named, you’re usually ${ordWord(p)}. The order changes a lot from answer to answer, so being named matters more than where.` : 'Shows once you’re named.' })}
+    ${stat({ value: `${m.done} of ${m.total}`, label: 'Answers', caption: left ? `${left}.` : 'All asked and scored.' })}
+  </dl>`;
+}
+
 
 export function groupTable(m, link) {
   const rows = m.groups
@@ -631,7 +621,6 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
-    gapBlock(m),
     `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`,
     groupTable(m, link),
     insteadTable(m, link),

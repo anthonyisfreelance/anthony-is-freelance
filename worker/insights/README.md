@@ -253,6 +253,17 @@ lead on Competitors, the headline on GA4 and Behaviour, the total on Site checks
 benchmark bands, and no green, amber or red: the data check badge is a ring, a filled dot or a
 filled block, and the words say which.
 
+## AI visibility: the layout
+
+After the opening, the tab has a 50/50 like the Overview's shop floor (`fieldBlock` in
+`dashboard.js`): the client's homepage on the left, standing in a blurred copy of itself and
+scrolling the whole page when it was saved (`phoneTile` in `parts.js`, shared with the Overview),
+and who is named most on the right, by answers. No phone frame. Then At a glance in the Overview's
+number style (`stat` in `parts.js`): the plain question, the question with the words that describe
+the client, share of all business mentions, and answers that cite the client's site, each with its
+count underneath. Then What to do next. The detail starts with three more numbers in the same style.
+Prompt-list group names stay in the detail tables; the client-facing numbers use plain words.
+
 ## The opening of each tab, and "About this number"
 
 Every tab opens the same way as the Overview, on white (`hero.js`, `tabHero`): the eyebrow and a
