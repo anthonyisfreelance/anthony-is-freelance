@@ -83,7 +83,7 @@ await test('run progress: time left from the pace so far, and a line per engine'
   assert.equal(progressOf({ ...base, done: 30, waiting: 0, scoring: 4 }, at).left, 'Scoring the answers');
   assert.equal(progressOf({ ...base, status: 'complete', done: 30, waiting: 0 }, at).left, 'Finished');
   const html = runStrip({ slug: 'x' }, [g, progressOf({ ...base, id: 8, engine: 'chatgpt', done: 5, waiting: 85, total: 90 }, at)]);
-  assert.match(html, /id="runs" data-brand="x"/);
+  assert.match(html, /class="run-strip" data-brand="x"/);
   assert.match(html, /Google AI Overviews[\s\S]*ChatGPT/);
   assert.equal(runStrip({ slug: 'x' }, []), '');
 });
@@ -953,12 +953,18 @@ if (BASE) {
     const r = await act('run-now', slug);
     assert.equal(r.ok, true, r.error);
     assert.match(r.message, /21 questions\. 4 answered so far/);
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    runId = Number(page.match(/id="progress" data-run="(\d+)"/)?.[1]);
-    assert.ok(runId, 'progress bar on the page');
-    assert.match(page, new RegExp(`id="runs" data-brand="${slug}"[\\s\\S]*data-run="${runId}"`), 'run strip at the top');
-    const other = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
-    assert.match(other, /Run in progress/, 'strip on the other tabs too');
+    // Runs go on the Runs pages now, never on the client's pages.
+    const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    runId = Number(page.match(/class="run-line" data-run="(\d+)"/)?.[1]);
+    assert.ok(runId, 'a progress line on the Runs page');
+    assert.match(page, new RegExp(`class="run-strip" data-brand="${slug}"[\\s\\S]*data-run="${runId}"`), 'run strip on the Runs page');
+    assert.match(page, /data-action="run-stop" data-token="\d+"/, 'Stop on the Runs page');
+    const all = await get('/admin/runs/').then((x) => x.text());
+    assert.match(all, new RegExp(`id="${slug}"[\\s\\S]*class="run-strip" data-brand="${slug}"`), 'and on the all-clients Runs page');
+    for (const t of ['overview/', '', 'competitors/']) {
+      const other = await get(`/admin/brands/${slug}/${t}`).then((x) => x.text());
+      assert.doesNotMatch(other, /Run in progress|data-action="run-now"|class="run-bar"/, `no runs on ${t || 'the assistant page'}`);
+    }
   });
 
   await test('run strip: one step works on the run and reports time left', async () => {
@@ -1001,23 +1007,27 @@ if (BASE) {
     // Step every engine's run until the AI Mode one has finished (more engines, more steps).
     let page = '';
     for (let i = 0; i < 40; i++) {
-      page = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
+      page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
       if (!page.includes('data-action="run-stop"')) break;
       await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
     }
-    assert.match(page, /data-value="google_ai_mode"[^>]*>Run Google AI Mode only/);
+    if (!page.includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    assert.match(page, /data-action="run-now" data-token="[^"]+" data-value="google_ai_mode"[^>]*>Run</);
   });
 
   let answerId;
   await test('dashboard: the numbers from Part 1 and every answer', async () => {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    for (const s of ['Named in answers', 'Your usual place in the list', 'When buyers just ask for the best', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Method', 'Read the trend, not a single answer']) {
+    for (const s of ['Named in answers', 'Your usual place in the list', 'When buyers just ask for the best', 'Who is named instead', 'Most cited pages', 'Framing flags', 'Price steering', 'Every answer', 'Read the trend, not a single answer']) {
       assert.ok(page.includes(s), `missing "${s}"`);
     }
     assert.ok(!page.includes('<img src=x'));
     assert.ok(!page.includes('utm_source'));
     answerId = Number(page.match(/\/answers\/(\d+)\//)?.[1]);
     assert.ok(answerId);
+    assert.doesNotMatch(page, /class="fine method"|data-action=/, 'the method and the buttons are on the Runs page');
+    const runs = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(runs, /How the ChatGPT run of [^<]+ was made[\s\S]*class="fine method"/);
   });
 
   await test('summary: big numbers with standings, what to do next, and the phone screenshot', async () => {
@@ -1040,14 +1050,15 @@ if (BASE) {
   });
 
   await test('Google AI Mode: its own run alongside, behind a ChatGPT | Google AI Mode switch', async () => {
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    if (!page.includes('?engine=google_ai_mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    if (!(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text())).includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
     for (let i = 0; i < 10; i++) await fetch(cronUrl);
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     const g = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
     assert.match(g, /<a href="\/admin\/brands\/[^"]+\/\?engine=google_ai_mode" aria-current="page">Google AI Mode<\/a>/);
-    assert.match(g, /Google AI Mode through DataForSEO/);
-    assert.match(g, /Cost this run: about \$/);
+    const runs = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(runs, /Google AI Mode through DataForSEO/);
+    assert.match(runs, /Cost this run: about \$/);
     assert.match(g, /class="ov-stand">Google AI Mode (named you in|didn't name you)/);
     // The ChatGPT view and the competitors stay on ChatGPT.
     assert.match(page, /aria-current="page">ChatGPT<\/a>/);
@@ -1066,8 +1077,7 @@ if (BASE) {
     assert.equal(r.searches, 2);
     assert.deepEqual(r.usage, { input: 10, output: 25 });
     assert.throws(() => readGemini({ candidates: [{ content: { parts: [] }, finishReason: 'SAFETY' }] }, 'm'), /stopped early \(SAFETY\)/);
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    if (!page.includes('?engine=gemini')) return console.log('     (skipped: set INSIGHTS_FAKE_GEMINI=1 in .dev.vars to test it)');
+    if (!(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text())).includes('data-value="gemini"')) return console.log('     (skipped: set INSIGHTS_FAKE_GEMINI=1 in .dev.vars to test it)');
     for (let i = 0; i < 12; i++) await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6,7,8', turn: i });
     const started = await post('/admin/action', { action: 'run-now', token: slug, value: 'gemini' }).then((x) => x.json());
     // Plain Run now already started Gemini alongside, so it may still be going: either is fine.
@@ -1076,9 +1086,10 @@ if (BASE) {
     for (let i = 0; i < 10; i++) await fetch(cronUrl);
     const g = await get(`/admin/brands/${slug}/?engine=gemini`).then((x) => x.text());
     assert.match(g, /aria-current="page">Gemini<\/a>/);
-    assert.match(g, /Gemini through Google's Gemini API with Google Search on/);
-    assert.match(g, /can differ a good deal from what one person sees in the Gemini app/);
-    assert.match(g, /Searches are free for the first 5,000 answers a month/);
+    const runs = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(runs, /Gemini through Google's Gemini API with Google Search on/);
+    assert.match(runs, /can differ a good deal from what one person sees in the Gemini app/);
+    assert.match(runs, /Searches are free for the first 5,000 answers a month/);
     assert.match(g, /class="ov-stand">Gemini (named you in|didn't name you)/);
     assert.doesNotMatch(g, /vertexaisearch/);
   });
@@ -1137,8 +1148,8 @@ if (BASE) {
   await test('stop: a run can be stopped, keeping what was asked', async () => {
     const r = await act('run-now', slug);
     assert.equal(r.ok, true, r.error);
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    const id = Number(page.match(/id="progress" data-run="(\d+)"/)?.[1]);
+    const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    const id = Number(page.match(/class="run-line" data-run="(\d+)"/)?.[1]);
     const s = await act('run-stop', String(id));
     assert.equal(s.ok, true);
     const g = (await act('run-step', String(id))).progress;
@@ -1156,11 +1167,10 @@ if (BASE) {
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
     const c1 = await fetch(cronUrl);
     assert.equal(c1.status, 200);
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    assert.match(page, />Weekly</);
+    const weekly = async () => ((await get(`/admin/brands/${slug}/export/`).then((x) => x.json())).clients[0].runs || []).filter((r) => r.kind === 'weekly').length;
+    assert.equal(await weekly(), 1);
     await fetch(cronUrl);
-    const again = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    assert.equal((again.match(/>Weekly</g) || []).length, 1);
+    assert.equal(await weekly(), 1, 'once a week');
     const sched = await get(`/admin/brands/${slug}/schedule/`).then((x) => x.text());
     assert.match(sched, new RegExp(`Every ${today}`));
   });
@@ -1171,7 +1181,7 @@ if (BASE) {
 
   await test('GA4: settings take the property, Search Console and lead event; an audit runs with the fake Google', async () => {
     const before = await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text());
-    assert.match(before, /property number/);
+    assert.match(before, /No audit yet for this date/);
     const day = String(new Date().getDay());
     const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', ga4_goal: 'not a valid event!' });
     assert.equal(save.ok, true, save.error);
@@ -1187,6 +1197,10 @@ if (BASE) {
     const r = await act('audit-run', slug, { period: '28', compare: 'previous' });
     assert.equal(r.ok, true, r.error);
     const tab = await get(r.go).then((x) => x.text());
+    const runs = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(runs, /GA4 data check:/);
+    assert.match(runs, /Data clean/);
+    assert.doesNotMatch(tab, /id="check"|data-save="audit-run"/, 'the data check and the form are on the Runs page');
     assert.match(tab, /Data check: clean/);
     assert.match(tab, /Where your orders came from/);
     assert.match(tab, /Visits from AI assistants/);
@@ -1198,13 +1212,13 @@ if (BASE) {
     assert.match(google, /Biggest climbs/);
     assert.match(google, /Top searches/);
     // Worked out as a shop from GA4, with the funnel and its row in the data check.
-    assert.match(tab, /GA4 records purchases, so this is read as a shop/);
+    assert.match(runs, /GA4 records purchases, so this is read as a shop/);
     assert.match(tab, /id="funnel"/);
-    assert.match(tab, /Shop steps/);
+    assert.match(runs, /Shop steps/);
     const ov = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.match(ov, /Where people drop out/);
     const rep = await act('report-ga4', slug, { }).catch(() => null);
-    const auditId = tab.match(/data-action="report-ga4" data-token="[^"]+" data-value="(\d+)"/)?.[1];
+    const auditId = runs.match(/data-action="report-ga4" data-token="[^"]+" data-value="(\d+)"/)?.[1];
     assert.ok(auditId);
     const made = await post('/admin/action', { action: 'report-ga4', token: slug, value: auditId }).then((x) => x.json());
     assert.equal(made.ok, true, made.error);
@@ -1217,8 +1231,8 @@ if (BASE) {
   });
 
   await test('AI Overviews: a run of the top Search Console searches, with how many showed an Overview', async () => {
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
-    if (!page.includes('?engine=google_ai_mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
+    const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    if (!page.includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
     // Let any run still going finish first.
     for (let i = 0; i < 20; i++) await fetch(cronUrl);
@@ -1246,7 +1260,7 @@ if (BASE) {
     assert.match(again.message, /already saved/);
     const t = await get(`/admin/brands/${slug}/behaviour/`).then((x) => x.text());
     assert.match(t, /How people use the site/);
-    assert.match(t, /One day saved/);
+    assert.match(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text()), /1 day saved/);
     assert.match(t, /Pages to look at first/);
     const s = await act('clarity-shots', slug);
     assert.equal(s.ok, true, s.error);
@@ -1298,6 +1312,9 @@ if (BASE) {
     const key = t.match(/data-issue="(\d+:\d+)"/)?.[1];
     assert.ok(key, 'the issue key on the cover');
     assert.ok(!t.includes('Edit the headline'), 'no edit panel on the page');
+    const edit = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    assert.match(edit, /<details class="ov-edit" open>[\s\S]*data-save="headline-save"/, 'the headline is edited on the Edit page');
+    assert.ok(edit.includes(`value="${key}"`), 'for this issue');
     const bad = await act('headline-save', slug, { key: 'x', title: 'a', standfirst: 'b' });
     assert.equal(bad.status, 400);
     const r = await act('headline-save', slug, { key, title: 'Top of the list <b>', standfirst: 'Your own standfirst.' });
@@ -1455,7 +1472,7 @@ if (BASE) {
     assert.doesNotMatch(sample, /__aifFeedbackApi/);
     // On every page Anthony opens: the start screen, settings, the QA list, the client view, a
     // missing page, with the page's nonce. Once only, and never without a login.
-    for (const path of ['/admin/', `/admin/brands/${slug}/settings/`, '/admin/qa/', `/admin/brands/${slug}/client/`, `/admin/brands/${slug}/google/`, '/admin/nope/', `/admin/brands/${slug}/nope/`]) {
+    for (const path of ['/admin/', `/admin/brands/${slug}/settings/`, '/admin/qa/', '/admin/runs/', `/admin/brands/${slug}/edit/`, `/admin/brands/${slug}/google/`, '/admin/nope/', `/admin/brands/${slug}/nope/`]) {
       const r = await get(path);
       const t = await r.text();
       const nonce = (r.headers.get('content-security-policy') || '').match(/'nonce-([^']+)'/)?.[1];
@@ -1486,43 +1503,66 @@ if (BASE) {
     assert.match(file.headers.get('content-disposition') || '', /insights-qa-notes-/);
   });
 
-  await test('view as client: read-only tabs, admin parts out of the HTML, links kept in the client view', async () => {
+  await test('your pages are the client\'s: no View as client, runs and editing in Admin, the client link follows Settings', async () => {
     const home = await get('/admin/').then((x) => x.text());
-    assert.match(home, new RegExp(`href="/admin/brands/${slug}/client/">View as client`));
-    const ov = await get(`/admin/brands/${slug}/client/`);
-    assert.equal(ov.status, 200);
-    const page = await ov.text();
-    assert.match(page, /Client view: what /);
-    assert.match(page, /class="[^"]*client-view/);
-    assert.match(page, /id="ask" data-post="preview:/, 'the question box, in preview');
-    assert.doesNotMatch(page.replace(/<aside class="ask"[\s\S]*?<\/aside>/, ''), /data-action=|<form|class="run-strip|class="tools"/);
-    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/ai/"[^>]*>Found in AI</a>`));
-    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/assistant/"[^>]*>ChatGPT</a>`), 'the assistant page in the menu');
-    assert.doesNotMatch(page, /href="\/admin\/brands\/[^"]+\/(settings|reports|schedule)\//);
-    assert.doesNotMatch(page, />Admin</, 'no Admin section for the client');
-    const all = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
-    assert.match(all, /Each assistant/);
-    assert.match(all, new RegExp(`href="/admin/brands/${slug}/client/assistant/"[^>]*>Open</a>`), 'Open goes to the assistant page in the client view');
-    const ai = await get(`/admin/brands/${slug}/client/assistant/`).then((x) => x.text());
-    assert.match(ai, /<nav class="sub-tabs"[^>]*>[\s\S]*?aria-current="page">ChatGPT<\/a>/, 'the assistant is marked in the second row');
-    assert.doesNotMatch(ai, /<h2>Method<\/h2>|Usage this run|data-action=/);
-    const answer = ai.match(new RegExp(`href="(/admin/brands/${slug}/client/answers/\\d+/)"`));
-    if (answer) {
-      const one = await get(answer[1]).then((x) => x.text());
-      assert.doesNotMatch(one, /Tokens|class="facts"/);
+    assert.doesNotMatch(home, /View as client/);
+    assert.match(home, new RegExp(`href="/admin/brands/${slug}/runs/">Runs</a>`));
+    assert.match(home, new RegExp(`href="/admin/brands/${slug}/edit/">Edit</a>`));
+    const old = await get(`/admin/brands/${slug}/client/competitors/`);
+    assert.equal(old.status, 302, 'the old client view goes to the same page');
+    assert.match(old.headers.get('location') || '', new RegExp(`/admin/brands/${slug}/competitors/$`));
+    for (const t of ['overview/', '', 'ai-all/', 'google/', 'competitors/', 'ga4/', 'behaviour/', 'walkthrough/']) {
+      const page = await get(`/admin/brands/${slug}/${t}`).then((x) => x.text());
+      assert.doesNotMatch(page, /data-action=|<form|class="run-strip|class="run-bar|class="tools"|class="fine method"|id="check"/, `nothing admin on ${t || 'the assistant page'}`);
+      assert.match(page, new RegExp(`href="/admin/brands/${slug}/client/report.pdf">Download PDF`), 'Download PDF in the top bar');
+      assert.match(page, /<div class="aside"><(span|details) class="[^"]*dates/, 'the dates top right');
     }
-    assert.equal((await get(`/admin/brands/${slug}/client/settings/`)).status, 404);
-    assert.equal((await get(`/admin/brands/${slug}/client/reports/`)).status, 404);
-    // Switching a tab off in Settings takes it out of the client view.
+    const ai = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    assert.match(ai, />Admin</, 'Admin is Anthony\'s');
+    const answer = ai.match(new RegExp(`href="(/admin/brands/${slug}/answers/\\d+/)"`));
+    if (answer) assert.doesNotMatch(await get(answer[1]).then((x) => x.text()), /Tokens|class="facts"/);
+    const edit = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    for (const id of ['headline', 'pictures', 'described', 'sites', 'site-checks']) assert.match(edit, new RegExp(`id="${id}"`), id);
+    assert.match(edit, /data-action="screen-take"/);
+    // Switching a page off in Settings takes it out of the client's link, not Anthony's pages.
+    const made = await act('client-link', slug);
+    assert.equal(made.ok, true, made.error);
+    const link = (await get(`/admin/brands/${slug}/settings/`).then((x) => x.text())).match(/\/c\/([A-Za-z0-9_-]{24,48})\//)[1];
+    const anon = (path) => fetch(BASE + path, { redirect: 'manual', headers: { 'cf-connecting-ip': ip() } });
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /name="show_competitors" checked/);
-    const r = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: false, show_visits: true, show_behaviour: true });
+    const r = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: false, show_visits: true, show_behaviour: true, show_checks: true, show_google: true });
     assert.equal(r.ok, true, r.error);
-    assert.equal((await get(`/admin/brands/${slug}/client/competitors/`)).status, 404);
-    const without = await get(`/admin/brands/${slug}/client/`).then((x) => x.text());
-    assert.doesNotMatch(without, /client\/competitors\//);
+    assert.equal((await anon(`/c/${link}/competitors/`)).status, 404);
+    const without = await anon(`/c/${link}/`).then((x) => x.text());
+    assert.doesNotMatch(without, /\/competitors\//);
     assert.doesNotMatch(without.match(/<nav class="ov-index"[\s\S]*?<\/nav>/)?.[0] || '', /Competitors/);
-    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: true, show_visits: true, show_behaviour: true });
+    assert.equal((await get(`/admin/brands/${slug}/competitors/`)).status, 200, 'still on Anthony\'s pages');
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: true, show_visits: true, show_behaviour: true, show_checks: true, show_google: true });
+    await act('client-link-off', slug);
+  });
+
+  await test('dates: every page shows its dates top right, and an earlier date shows every page as it was', async () => {
+    const { datePicker } = await import('./dates.js');
+    const days = [{ day: '2026-11-28', label: '28 November 2026' }, { day: '2026-11-21', label: '21 November 2026' }, { day: '2026-11-14', label: '14 November 2026' }];
+    const href = (d) => `/p/${d ? `?as=${d}` : ''}`;
+    assert.match(datePicker({ label: 'One date', days: days.slice(0, 1), href }), /^<span class="ov-badge soft dates">One date<\/span>$/, 'one date: no list');
+    const list = datePicker({ label: '31 Aug to 28 Nov 2026', days, as: '2026-11-21', href });
+    assert.match(list, /<details class="dates"><summary class="ov-badge soft">31 Aug to 28 Nov 2026/);
+    assert.match(list, /<a href="\/p\/">Latest, 28 November 2026<\/a>/);
+    assert.match(list, /<a href="\/p\/\?as=2026-11-21" aria-current="true">21 November 2026<\/a>/);
+    assert.match(datePicker({ label: 'x', days, href }), /<a href="\/p\/" aria-current="true">Latest/);
+    // On the pages: the date carried through the menu and links, never onto Admin links.
+    const day = '2099-12-31';
+    const then = await get(`/admin/brands/${slug}/overview/?as=${day}`).then((x) => x.text());
+    assert.match(then, new RegExp(`href="/admin/brands/${slug}/competitors/\\?as=${day}"`));
+    assert.match(then, new RegExp(`href="/admin/brands/${slug}/\\?as=${day}"`));
+    assert.doesNotMatch(then, new RegExp(`href="/admin/brands/${slug}/(settings|runs|edit)/\\?as=`), 'not on Admin links');
+    assert.match(then, /class="ov-hero/, 'everything up to that date');
+    const early = await get(`/admin/brands/${slug}/?as=2000-01-01`).then((x) => x.text());
+    assert.match(early, /No finished run yet for this date/, 'nothing before the first run');
+    assert.doesNotMatch(early, /data-admin|Start one on the Runs page/);
+    assert.match(await get(`/admin/brands/${slug}/ga4/?as=2000-01-01`).then((x) => x.text()), /No audit yet for this date/);
   });
 
   await test('menu: sections, a second row, a phone Menu panel, Found in AI and Found on Google', async () => {
@@ -1548,7 +1588,7 @@ if (BASE) {
     assert.equal(g.status, 200);
     const gt = await g.text();
     assert.match(gt, /aria-current="page">Found on Google<\/a>/);
-    assert.match(gt, /Search Console|Run an audit|on page one|clicks from Google/);
+    assert.match(gt, /No Google search numbers for this date|on page one|clicks from Google/);
     // The one-page sections have no second row.
     const comp = await get(`/admin/brands/${slug}/competitors/`).then((x) => x.text());
     assert.match(comp, /<nav class="sub-tabs"[^>]*hidden>/);
@@ -1556,21 +1596,26 @@ if (BASE) {
 
   await test('site walkthrough: a dated checklist, what was fixed since, in the client view and the Overview', async () => {
     const tab = await get(`/admin/brands/${slug}/walkthrough/`).then((x) => x.text());
-    assert.match(tab, /No walkthrough yet/);
-    assert.match(tab, /name="s_add-to-basket"/, 'a shop gets the shop list');
+    assert.match(tab, /No site checks yet/);
+    assert.doesNotMatch(tab, /<form|Save walkthrough/, 'filled in on the Edit page');
+    const edit = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    assert.match(edit, /id="site-checks"[\s\S]*name="s_add-to-basket"/, 'a shop gets the shop list');
     const first = await act('walkthrough-save', slug, { done_on: '2026-10-01', 's_add-to-basket': 'fix', 'n_add-to-basket': 'Below the fold on an iPhone', s_returns: 'fix', s_reviews: 'working', extra: 'Gift wrap option hidden' });
     assert.equal(first.ok, true, first.error);
     const second = await act('walkthrough-save', slug, { done_on: '2026-11-20', 's_add-to-basket': 'working', s_returns: 'fix', s_reviews: 'fix', 's_x-gift-wrap-option-hidden': 'fix' });
     assert.equal(second.ok, true, second.error);
-    const page = await get(second.go).then((x) => x.text());
+    assert.match(second.go, /\/edit\/\?w=\d+#site-checks$/, 'back to the Edit page');
+    assert.match(await get(second.go).then((x) => x.text()), /Edit the walkthrough of 20 November 2026/);
+    const page = await get(`/admin/brands/${slug}/walkthrough/`).then((x) => x.text());
     assert.match(page, /Site checks/);
     assert.match(page, /fixed since 1 Oct 2026/);
     assert.match(page, /Fixed since last time[\s\S]*Add to basket is in view/);
     assert.match(page, /To fix, new/);
     assert.match(page, /Gift wrap option hidden/);
-    const client = await get(`/admin/brands/${slug}/client/checks/`).then((x) => x.text());
-    assert.match(client, /Site checks/);
-    assert.doesNotMatch(client.replace(/<aside class="ask"[\s\S]*?<\/aside>/, ''), /<form|Save walkthrough/);
+    // As it was on an earlier date: the first walkthrough only.
+    const then = await get(`/admin/brands/${slug}/walkthrough/?as=2026-10-15`).then((x) => x.text());
+    assert.match(then, /Walked through on a phone on 1 October 2026/);
+    assert.doesNotMatch(then, /fixed since/);
     const ov = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.match(ov, /from the site checks/);
     const exported = await get(`/admin/brands/${slug}/export/`).then((x) => x.json());
@@ -1669,9 +1714,7 @@ if (BASE) {
     assert.match(ov, /Since last issue/);
     assert.match(ov, /class="tx">Rewrote the &lt;i&gt;delivery&lt;\/i&gt; page/);
     assert.match(ov, /class="ov-first"><span>First thing to do<\/span>/);
-    const client = await get(`/admin/brands/${slug}/client/`).then((x) => x.text());
-    assert.match(client, /Since last issue/);
-    assert.doesNotMatch(client, /data-action="work-delete"/);
+    assert.doesNotMatch(ov, /data-action="work-delete"/);
     const id = settings.match(new RegExp(`data-token="${slug}:(\\d+)"`))[1];
     assert.equal((await act('work-delete', `${slug}:${id}`)).ok, true);
     assert.doesNotMatch(await get(`/admin/brands/${slug}/overview/`).then((x) => x.text()), /Rewrote the &lt;i&gt;delivery/, 'a removed line is gone');
@@ -1686,9 +1729,9 @@ if (BASE) {
     assert.deepEqual(items.map((i) => [i.text, i.answers]), [['Freelance designer in Cornwall', 2], ['Charges from £500', 1]]);
     assert.equal(describedLine(items, new Map()), 'Not checked yet.');
     assert.equal(describedLine(items, new Map([[descKey('Charges from £500'), { status: 'wrong' }], [descKey('Freelance designer in Cornwall'), { status: 'right' }]])), '1 of 2 is wrong, 1 right.');
-    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    const page = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
     const text = page.match(/data-save="desc-check"[^>]*>\s*<input type="hidden" name="text" value="([^"]+)"/)?.[1];
-    assert.ok(text, 'the AI tab lists a description with a check form');
+    assert.ok(text, 'the Edit page lists a description with a check form');
     const plain = text.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
     assert.equal((await act('desc-check', slug, { text: plain, status: 'wrong', note: '' })).ok, false, 'wrong needs what is true');
     const saved = await act('desc-check', slug, { text: plain, status: 'wrong', note: 'Prices start at <£900>' });
@@ -1696,10 +1739,8 @@ if (BASE) {
     const after = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     assert.match(after, /<li class="wrong">/);
     assert.match(after, /What's true:<\/b> Prices start at &lt;£900&gt;/);
-    const client = await get(`/admin/brands/${slug}/client/assistant/`).then((x) => x.text());
-    assert.match(client, /id="described"/);
-    assert.match(client, /What's true:/);
-    assert.doesNotMatch(client, /data-save="desc-check"/);
+    assert.doesNotMatch(after, /data-save="desc-check"/, 'checked on the Edit page, not here');
+    assert.equal(saved.go, `/admin/brands/${slug}/edit/#described`);
     assert.equal((await act('desc-check', slug, { text: plain, status: '' })).ok, true);
     assert.doesNotMatch(await get(`/admin/brands/${slug}/`).then((x) => x.text()), /<li class="wrong">/);
   });

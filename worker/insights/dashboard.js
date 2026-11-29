@@ -607,7 +607,7 @@ export function methodNote(run, m, model) {
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
 export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map() }) {
-  if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
+  if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No finished run yet for this date.</p><p class="empty" data-admin>${promptCount ? 'Start one on the Runs page.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand);
   const model = rows.find((r) => r.model)?.model;
   const at = trend.findIndex((r) => r.id === run.id);
@@ -616,7 +616,7 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
     if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine, sites), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine, sites), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
@@ -624,7 +624,7 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
-    `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}<h3 class="sub-h">Runs</h3>${runList(trend, run.id, link)}</section>`,
+    `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}</section>`,
     groupTable(m, link),
     insteadTable(m, link),
     citedTables(m),

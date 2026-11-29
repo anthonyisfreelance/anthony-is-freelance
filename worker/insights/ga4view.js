@@ -437,7 +437,7 @@ function foundBlock(x, { google: withGoogle = true } = {}) {
 const tbl = (report, head, rows, empty, cols) =>
   `<div class="table-wrap"><table${report ? ' class="rtable"' : ''}><thead><tr>${head}</tr></thead><tbody>${rows || `<tr><td colspan="${cols}">${esc(empty)}</td></tr>`}</tbody></table></div>`;
 
-function checkSection(x, report) {
+export function checkSection(x, report) {
   const rows = x.check.checks
     .map((c) => {
       const [label, cls] = LEVEL[c.level];
@@ -619,7 +619,7 @@ export function auditTop(x, opts = {}) {
 const PERIODS = [['28', 'Last 28 days'], ['90', 'Last 90 days'], ['365', 'Last 12 months'], ['launch', 'Since launch'], ['custom', 'Dates below']];
 const COMPARES = [['previous', 'The period before'], ['year', 'The same period last year'], ['none', 'No comparison']];
 
-function auditForm(brand, token) {
+export function auditForm(brand, token) {
   const periods = PERIODS.filter(([k]) => k !== 'launch' || brand.launch_date);
   return `<form class="form audit" data-save="audit-run" data-token="${token}">
     <label><span>Period</span><select name="period">${periods.map(([k, l]) => `<option value="${k}"${k === '90' ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
@@ -638,10 +638,10 @@ function auditForm(brand, token) {
 export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sample = false, href = (id) => `/admin/brands/${brand.slug}/ga4/?audit=${id}` }) {
   const token = sample ? 'SAMPLE' : esc(brand.slug);
   if (!brand.ga4_property) {
-    return `<div class="placeholder"><p>Add the brand's GA4 property number in Settings to run an audit. Its Search Console property and lead event go there too.</p></div>`;
+    return `<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Add the brand's GA4 property number in Settings to run an audit. Its Search Console property and lead event go there too.</p>`;
   }
   if (!ready) {
-    return `<div class="placeholder"><p>The Google login isn't set up yet. Add the service account's JSON key to the worker in Cloudflare as the secret <b>GOOGLE_SA_KEY</b>, then reload this page.</p></div>`;
+    return `<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>The Google login isn't set up yet. Add the service account's JSON key to the worker in Cloudflare as the secret <b>GOOGLE_SA_KEY</b>.</p>`;
   }
   const reads = `GA4 property ${esc(brand.ga4_property)}${brand.uk_only ? ' (UK visitors only)' : ''}${brand.gsc_site ? ` and Search Console ${esc(brand.gsc_site)}` : ''}`;
   const open = !audit;
@@ -664,7 +664,7 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     .join('');
   const shown = audit
     ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value, google: false })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data, { google: false })}</details>`
-    : '<p class="empty">Choose a period and run the first audit.</p>';
+    : '<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Run one on the Runs page.</p>';
   return `${bar}
   ${shown}
   ${audits.length ? `<section class="sec full" data-admin><h2>All audits</h2><div class="adm brand-list"><div>${list}</div></div></section>` : ''}
@@ -677,8 +677,9 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
 // site is shown and clicked in the UK, how many searches put it on page one, then the positions,
 // the top searches and pages.
 export function googleTab({ brand, audit = null, gaHref = '' }) {
-  if (!brand.gsc_site) return `<div class="placeholder"><p>Add the Search Console property in Settings, then run an audit on the Visits tab. Google search shows here from that audit.</p></div>`;
-  if (!audit) return `<div class="placeholder"><p>Run an audit on the Visits tab. Google search shows here from that audit.</p></div>`;
+  const none = (admin) => `<p class="empty">No Google search numbers for this date.</p><p class="empty" data-admin>${admin}</p>`;
+  if (!brand.gsc_site) return none('Add the Search Console property in Settings, then run a GA4 audit on the Runs page. Google search shows here from that audit.');
+  if (!audit) return none('Run a GA4 audit on the Runs page. Google search shows here from that audit.');
   const x = audit.data;
   const s = x.search;
   if (!s || s.error) return `<div class="placeholder"><p>${esc(s?.error || 'This audit has no Search Console numbers.')}</p></div>`;

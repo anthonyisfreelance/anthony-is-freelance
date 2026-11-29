@@ -22,7 +22,7 @@
 // ADMIN_EMAIL with a notice after every login; cookies are separate from docs and marked for
 // insights, so a docs login never opens insights or the other way round.
 
-import { esc, fmtDateTime, masthead, eyebrow, COMPANY } from '../docs/shared.js';
+import { esc, fmtDate, fmtDateTime, masthead, eyebrow, COMPANY } from '../docs/shared.js';
 import { seal, unseal, hmac, newCode, newToken, getCookie, cookie, same } from '../docs/auth.js';
 import { page as html, headers, allowed, codeAllowed } from '../docs/security.js';
 import { resend } from '../docs/mail.js';
@@ -30,9 +30,10 @@ import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf } from
 import { parsePromptList, savePromptList } from './prompts.js';
 import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError } from './runner.js';
-import { visibilityContent, progressOf, answerBody } from './dashboard.js';
+import { visibilityContent, progressOf, answerBody, methodNote, summarise } from './dashboard.js';
 import { headlineFor, saveHeadline } from './headline.js';
-import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } from './pages.js';
+import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runStrip, runsPage } from './pages.js';
+import { datePicker } from './dates.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { flagKey } from './score.js';
 import { list } from './text.js';
@@ -44,21 +45,23 @@ import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
 import { aiAllTab } from './found.js';
+import { runsSection } from './runs.js';
+import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
 import { periodFrom, runAudit, saveAudit, listAudits, getAudit, latestAudit, trafficOf } from './audit.js';
 import { googleReady, serviceEmail, GoogleError } from './google.js';
-import { ga4Tab, googleTab } from './ga4view.js';
-import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
-import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
+import { ga4Tab, googleTab, rangeCaps } from './ga4view.js';
+import { competitorsTab, competitorsOf, sitesSection, checkRival, rivalSites, rivalImage } from './competitors.js';
+import { overviewTab, overviewOf, overviewFooter, overviewHrefs, editBlock } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport, QA_TAG } from './qa.js';
-import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from './client.js';
-import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
+import { clientTabs, adminRest, clientPage, cleanPage, addAs, printPage, SWITCHABLE, IMAGES } from './client.js';
+import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots } from './topshot.js';
-import { descChecks, saveDescCheck, describedOf, describedLine, descKey } from './described.js';
+import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -168,6 +171,11 @@ async function admin(request, env, url, parts, ctx) {
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env) }));
     if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
+    if (action === 'runs' && parts.length === 1) {
+      const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
+      const blocks = await Promise.all(brands.map((b) => runsOf(env, b)));
+      return html(runsPage({ base, notes: runsNotes(env), blocks }));
+    }
     if (action === 'qa' && parts[1] === 'export' && parts.length === 2) return qaExport(await qaNotes(env), ukClock().day);
     // Download everything: every client, or one (below, under its brand).
     if (action === 'export' && parts.length === 1) {
@@ -179,7 +187,10 @@ async function admin(request, env, url, parts, ctx) {
       const brand = await getBrand(env, parts[1]);
       if (!brand) return message(base, 'Brand not found', 'There is no brand at this address.');
       if (parts[2] === 'export' && parts.length === 3) return download(env, ctx, [brand]);
-      if (parts[2] === 'client') return clientView(env, url, brand, parts.slice(3), { ctx, request });
+      // The PDF of the Overview (Download PDF in the top bar). The old "View as client" pages go to
+      // the same page here: Anthony's pages are the client's now.
+      if (parts[2] === 'client' && parts[3] === 'report.pdf' && parts.length === 4) return clientView(env, url, brand, parts.slice(3), { ctx, request });
+      if (parts[2] === 'client') return Response.redirect(`${base}/admin/brands/${brand.slug}/${{ '': 'overview/', ai: 'ai-all/', assistant: '', google: 'google/', competitors: 'competitors/', visits: 'ga4/', behaviour: 'behaviour/', checks: 'walkthrough/' }[parts[3] || ''] ?? ''}${url.search}`, 302);
       return brandPages(env, url, brand, parts.slice(2));
     }
     return message(base, 'Not found', 'There is no page here.');
@@ -375,28 +386,44 @@ async function reportAction(env, body, base) {
 
 /* ---------- Brand pages ---------- */
 
-// view.client: the page is going out as the client view (client.js), so leave out what only makes
-// sense to Anthony (engines with no runs yet).
+// Anthony's pages are the client's pages: made here, then cleaned on the way out (client.js
+// cleanPage), with the dates top right. Runs and everything he edits live on the Runs and Edit
+// pages under Admin. ?as=YYYY-MM-DD shows every page as it was on that date.
+// view.client: the page is going out at the client's private link (client.js).
 async function brandPages(env, url, brand, rest, view = {}) {
   const base = url.origin;
   const tab = rest[0] || '';
-  // The menu lists one page per AI assistant, so the shell needs to know which there are.
+  const as = asOf(url);
+  // The menu lists one page per AI assistant with a finished run.
   let found;
-  const engines = () => (found ||= aiEngines(env, brand, view));
+  const engines = () => (found ||= aiEngines(env, brand, { client: true }));
+  let daysOf;
+  const days = () => (daysOf ||= issueDays(env, brand));
+  const dateHref = (day) => {
+    const q = new URLSearchParams(url.search);
+    for (const k of ['as', 'run', 'audit', 'w', 'prompt', 'group', 'named']) q.delete(k);
+    if (day) q.set('as', day);
+    const s = q.toString();
+    return `${url.pathname}${s ? `?${s}` : ''}`;
+  };
   const shell = async (o) => brandShell({ engines: await engines(), ...o });
+  // A page the client sees: the dates it covers top right, admin parts out.
+  const page = async (o, label) => cleanPage(html(await shell({ ...o, aside: datePicker({ label, days: await days(), as, href: dateHref }) })), { slug: brand.slug, as });
+  const runDay = (run) => (run ? fmtDate(run.started_at, 'long') : null);
+  const period = (audit) => (audit?.data?.period ? rangeCaps(audit.data.period.start, audit.data.period.end) : null);
   if (tab === 'settings' && rest.length === 1) {
     const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
     return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
   }
   if (tab === 'answers' && rest[1] && rest.length === 2) {
     const a = await db(env)
-      .prepare(`SELECT a.*, s.status AS s_status, s.version AS s_version, s.error AS s_error, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
-        FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.id = ? AND a.brand_id = ?`)
+      .prepare(`SELECT a.*, s.status AS s_status, s.version AS s_version, s.error AS s_error, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags, r.started_at AS run_started
+        FROM answers a LEFT JOIN scores s ON s.answer_id = a.id LEFT JOIN runs r ON r.id = a.run_id WHERE a.id = ? AND a.brand_id = ?`)
       .bind(Number(rest[1]) || 0, brand.id)
       .first();
     if (!a) return message(base, 'Answer not found', 'There is no answer at this address.');
     const back = `/admin/brands/${brand.slug}/?run=${a.run_id}&prompt=${a.prompt_id}#answers`;
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: '', content: answerBody(a, brand, { back }) }));
+    return page({ base, brand, active: '', content: answerBody(a, brand, { back }) }, a.run_started ? fmtDate(a.run_started, 'long') : null);
   }
   if (tab === 'screen' && rest.length === 1) {
     const img = await screenImage(env, brand.id, { tall: url.searchParams.get('tall') === '1' });
@@ -404,24 +431,29 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
   if (tab === 'reports' && rest.length === 1) {
-    const [{ results: runs }, reports] = await Promise.all([db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all(), listReports(env, brand.id)]);
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: reportsTab({ brand, reports, runs }) }));
+    const [runs, reports] = await Promise.all([trendOf(env, brand.id, 'chatgpt'), listReports(env, brand.id)]);
+    return html(await shell({ base, brand, active: tab, content: reportsTab({ brand, reports, runs }) }));
   }
   if (tab === 'reports' && rest.length === 2) {
     const report = await getReport(env, 'id', Number(rest[1]) || 0);
     if (!report || report.brand_id !== brand.id) return message(base, 'Not found', 'There is no report here.');
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
+    return html(await shell({ base, brand, active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
+  }
+  if (tab === 'runs' && rest.length === 1) {
+    return html(await shell({ base, brand, active: tab, content: runsNotes(env) + (await runsOf(env, brand, { detail: true })) }));
+  }
+  if (tab === 'edit' && rest.length === 1) {
+    return html(await shell({ base, brand, active: tab, content: await editOf(env, url, brand) }));
   }
   if (tab === 'ga4' && rest.length === 1) {
-    const audits = await listAudits(env, brand.id);
-    const pick = Number(url.searchParams.get('audit')) || audits[0]?.id || 0;
-    const audit = pick ? await getAudit(env, brand.id, pick) : null;
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
+    const audit = await latestAudit(env, brand.id, until(as));
+    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) }, period(audit));
   }
   if (tab === 'behaviour' && rest.length === 1) {
-    const today = ukClock().day;
-    const [days, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
+    const today = as || ukClock().day;
+    const [list, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
+    const label = list.length ? `${fmtDate(list[0].day)} to ${fmtDate(list[list.length - 1].day, 'long')}` : null;
+    return page({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days: list, shots, today, secret: claritySecret(brand.slug) }) }, label);
   }
   if (tab === 'page-shot' && rest.length === 1) {
     const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
@@ -429,28 +461,25 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
   if (tab === 'competitors' && rest.length === 1) {
-    const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
+    const trend = await trendOf(env, brand.id, 'chatgpt', as);
     const done = trend.filter((r) => r.status === 'complete' && r.n);
-    const pick = Number(url.searchParams.get('run')) || null;
-    const run = (pick && done.find((r) => r.id === pick)) || done[0] || null;
-    const prev = run ? done[done.indexOf(run) + 1] || null : null;
+    const [run = null, prev = null] = done;
     const [rows, prevRows, sites, shot] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id), screenInfo(env, brand.id)]) : [[], null, new Map(), null];
     const screen = shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, taken_at: shot.taken_at } : null;
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
+    return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/` : null }) }, runDay(run));
   }
   if (tab === 'overview' && rest.length === 1) {
-    const { run, rows, prevRows, audit, cover, shot, days, today } = await overviewData(env, brand);
+    const { run, rows, prevRows, audit, cover, shot, days: clarity, today } = await overviewData(env, brand, as);
     const media = {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
-      coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
     const o = overviewOf({ brand, run, rows, prevRows, audit, today });
     media.headline = await headlineFor(env, o);
-    const walks = await walkthroughs(env, brand.id);
+    const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
-    const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks, work: await workLog(env, brand.id) }) }));
+    const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
+    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) }, period(audit) || runDay(run));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -464,29 +493,105 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'walkthrough' && rest.length === 1) {
     const [list, audit] = await Promise.all([walkthroughs(env, brand.id), latestAudit(env, brand.id)]);
-    const pick = Number(url.searchParams.get('w')) || null;
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: walkthroughTab({ brand, list, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }) }));
+    const shown = list.filter((w) => !as || w.done_on <= as);
+    return page({ base, brand, active: tab, content: walkthroughTab({ brand, list: shown, shop: goalFor(brand, audit).shop, today: ukClock().day }) }, shown[0] ? fmtDate(shown[0].done_on, 'long') : null);
   }
-  if (tab === 'schedule') return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
+  if (tab === 'schedule') return html(await shell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab === 'ai-all' && rest.length === 1) {
     // Found in AI: the last two finished runs of each assistant, side by side.
     const items = (await Promise.all((await engines()).map(async (engine) => {
-      const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, engine).all();
+      const trend = await trendOf(env, brand.id, engine, as);
       const [run = null, prev = null] = trend.filter((r) => r.status === 'complete' && r.n);
       if (!run) return null;
       const [rows, prevRows] = await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null]);
       return { engine, run, rows, prevRows };
     }))).filter(Boolean);
     const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: aiAllTab({ brand, items, href }) }));
+    const newest = items.map((i) => i.run).sort((a, b) => (a.started_at < b.started_at ? 1 : -1))[0];
+    return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href }) }, runDay(newest));
   }
   if (tab === 'google' && rest.length === 1) {
-    const audit = await latestAudit(env, brand.id);
-    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: googleTab({ brand, audit, gaHref: view.client ? '' : `/admin/brands/${brand.slug}/ga4/` }) }));
+    const audit = await latestAudit(env, brand.id, until(as));
+    return page({ base, brand, active: tab, content: googleTab({ brand, audit }) }, period(audit));
   }
   if (tab) return message(base, 'Not found', 'There is no page here.');
-  const v = await visibilityTab(env, url, brand, view, await engines());
-  return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: '', engine: v.engine, content: v.content }));
+  const v = await visibilityTab(env, url, brand, view, await engines(), as);
+  return page({ base, brand, active: '', engine: v.engine, content: v.content }, runDay(v.run));
+}
+
+// The Runs page: a client's assistants, audit and Clarity, with what's going now. detail adds the
+// method notes and the GA4 data check (the client's own Runs page).
+async function runsOf(env, brand, { detail = false } = {}) {
+  const on = enginesOn(env);
+  const { results } = await db(env).prepare(`SELECT DISTINCT engine FROM runs WHERE brand_id = ?`).bind(brand.id).all();
+  const list = Object.keys(ENGINES).filter((k) => on.includes(k) || results.some((r) => r.engine === k));
+  const items = await Promise.all(list.map(async (engine) => {
+    const trend = await trendOf(env, brand.id, engine);
+    const done = trend.find((r) => r.status === 'complete' && r.n) || null;
+    let method = '';
+    if (detail && done) {
+      const { results: rows } = await db(env)
+        .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.input_tokens, a.output_tokens,
+          s.status AS s_status, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
+          FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
+        .bind(done.id)
+        .all();
+      method = methodNote(done, summarise(rows, engine === 'google_aio' ? { ...brand, groups: { S: 'Your top Google searches' } } : brand), rows.find((r) => r.model)?.model);
+    }
+    return { engine, last: trend[0] || null, done, method };
+  }));
+  const [audit, strip, prompts, last] = await Promise.all([
+    latestAudit(env, brand.id),
+    runsGoing(env, brand),
+    db(env).prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first(),
+    db(env).prepare(`SELECT max(day) AS last, count(*) AS days FROM clarity_days WHERE brand_id = ?`).bind(brand.id).first(),
+  ]);
+  return runsSection({
+    brand, items, audit, detail, promptCount: prompts.n, strip: runStrip(brand, strip),
+    ga4: { ready: googleReady(env), email: serviceEmail(env) },
+    clarity: { ready: clarityReady(env, brand), last: last?.last || null, days: last?.days || 0, secret: brand.clarity_project ? claritySecret(brand.slug) : '' },
+  });
+}
+
+// What's off on this worker, said once at the top of the Runs pages.
+function runsNotes(env) {
+  const on = enginesOn(env);
+  const lines = [];
+  if (!on.includes('gemini')) lines.push("Gemini is off: this worker can't see GEMINI_API_KEY. Make a key in Google AI Studio on a Google Cloud project with billing on (search grounding isn't on the free tier), then add it in Cloudflare as a Secret named GEMINI_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).");
+  if (!on.includes('google_ai_mode')) lines.push(`Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.`);
+  return lines.length ? `<div class="runs-notes">${lines.map((l) => `<p class="aio-note">${esc(l)}</p>`).join('')}</div>` : '';
+}
+
+// The Edit page: what Anthony checks and writes by hand, in one place. The headline for this
+// issue, the pictures, how each assistant describes the client, the competitors' websites and
+// the site checks.
+async function editOf(env, url, brand) {
+  const slug = esc(brand.slug);
+  const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
+  const hl = run || audit ? await headlineFor(env, overviewOf({ brand, run, rows, prevRows, audit, today })) : null;
+  const [shot, cover, checks, sites, walks, engines] = await Promise.all([homepageOf(brand) ? screenInfo(env, brand.id) : null, coverInfo(env, brand.id), descChecks(env, brand.id), rivalSites(env, brand.id), walkthroughs(env, brand.id), aiEngines(env, brand, { client: true })]);
+  const described = (await Promise.all(engines.map(async (engine) => {
+    const done = (await trendOf(env, brand.id, engine)).find((r) => r.status === 'complete' && r.n);
+    return done ? describedBlock({ rows: await competitorRows(env, done.id), brand, checks, who: engineName(engine) }) : '';
+  }))).join('');
+  const c = run ? competitorsOf(rows, brand, prevRows) : null;
+  const pick = Number(url.searchParams.get('w')) || null;
+  const sec = (id, title, note, body) => `<section class="sec full edit-sec" id="${id}"><h2>${title}</h2>${note ? `<p class="sec-note">${note}</p>` : ''}${body}</section>`;
+  const headline = hl ? editBlock(brand, hl, { open: true }) : '<p class="empty">The headline is written once there is a finished run or an audit.</p>';
+  const pictures = `<div class="table-wrap"><table class="runs-table"><tbody>
+    <tr><th scope="row">Homepage screenshot</th><td class="when">${shot ? `${esc(fmtDateTime(shot.taken_at))}<span>The whole page, for the Overview and the AI pages</span>` : homepageOf(brand) ? '<span>Not taken yet</span>' : '<span>Add a domain in Settings first</span>'}</td>
+      <td class="run-act">${homepageOf(brand) ? `<button type="button" class="ghost small" data-action="screen-take" data-token="${slug}" data-label="Take a new one" data-wait="Taking a screenshot of the homepage…">Take a new one</button>` : ''}</td></tr>
+    <tr><th scope="row">Cover image</th><td class="when">${cover ? `${esc(fmtDateTime(cover.fetched_at))}<span>The Overview's opening picture</span>` : '<span>Not saved yet</span>'}</td>
+      <td class="run-act">${homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${slug}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : ''}</td></tr>
+    ${clarityReady(env, brand) ? `<tr><th scope="row">Pages people get stuck on</th><td class="when"><span>Phone screenshots of the three pages Clarity flags most</span></td>
+      <td class="run-act"><button type="button" class="ghost small" data-action="clarity-shots" data-token="${slug}" data-label="Take phone screenshots" data-wait="Taking the screenshots…">Take phone screenshots</button></td></tr>` : ''}
+  </tbody></table></div>`;
+  return `${tabHero({ eyebrow: 'Edit', title: 'What you check by hand', copy: esc(`Everything here shows on ${brand.name}'s pages once saved. Runs, audits and snapshots are on the Runs page.`) })}
+  ${sec('headline', "This issue's headline", '', headline)}
+  ${sec('pictures', 'Pictures', '', pictures)}
+  ${described || sec('described', 'How the AI describes you', '', '<p class="empty">Descriptions show once a run has finished.</p>')}
+  ${c ? sitesSection(c, sites, brand.slug, false) : sec('sites', 'Their sites', '', '<p class="empty">Competitors show once a ChatGPT run has finished.</p>')}
+  ${sec('site-checks', 'Site checks', '', walkthroughAdmin({ brand, list: walks, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }))}`;
 }
 
 // View as client (client.js): the admin page for the same thing, made read-only on the way out.
@@ -545,9 +650,10 @@ async function clientView(env, url, brand, rest, { token = null, ctx = null, req
     current = pageKey('', [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt');
   }
   const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
-  const pdf = `<a class="up" href="${token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`}report.pdf">Download PDF</a>`;
+  const as = asOf(url);
+  const pdf = `<a class="up" href="${esc(addAs(`${token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`}report.pdf`, as))}">Download PDF</a>`;
   const box = askBox(token ? `/c/${token}/ask` : `preview:${brand.slug}`, token ? await questionsLeft(env, brand.id) : null);
-  return clientPage(res, { brand, tabs, current, engines, adminHref, token, barExtra: pdf, ask: box });
+  return clientPage(res, { brand, tabs, current, engines, adminHref, token, barExtra: pdf, ask: box, as });
 }
 
 // The Overview as a PDF, in the site design (client.js printPage), cached by its content.
@@ -580,16 +686,16 @@ async function reportOf(env, brand) {
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
-// cover, the phone screenshot and the Clarity days.
-async function overviewData(env, brand) {
-  const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
+// cover, the phone screenshot and the Clarity days, as of a date (as) or now.
+async function overviewData(env, brand, as = null) {
+  const trend = await trendOf(env, brand.id, 'chatgpt', as);
   const done = trend.filter((r) => r.status === 'complete' && r.n);
   const [run = null, prev = null] = done;
-  const today = ukClock().day;
+  const today = as || ukClock().day;
   const [rows, prevRows, audit, cover, shot, days] = await Promise.all([
     run ? competitorRows(env, run.id) : [],
     prev ? competitorRows(env, prev.id) : null,
-    latestAudit(env, brand.id),
+    latestAudit(env, brand.id, until(as)),
     coverInfo(env, brand.id),
     homepageOf(brand) ? screenInfo(env, brand.id) : null,
     clarityDays(env, brand.id, today),
@@ -622,7 +728,25 @@ const TREND_SQL = `SELECT r.id, r.kind, r.engine, r.status, r.started_at, r.comp
   coalesce(sum(a.grp = 'A'), 0) AS na, coalesce(sum(CASE WHEN a.grp = 'A' THEN s.brand_named END), 0) AS nameda,
   coalesce(sum(a.grp = 'B'), 0) AS nb, coalesce(sum(CASE WHEN a.grp = 'B' THEN s.brand_named END), 0) AS namedb
   FROM runs r LEFT JOIN answers a ON a.run_id = r.id AND a.status = 'done' LEFT JOIN scores s ON s.answer_id = a.id
-  WHERE r.brand_id = ? AND r.engine = ? GROUP BY r.id ORDER BY r.started_at DESC LIMIT 26`;
+  WHERE r.brand_id = ? AND r.engine = ? AND r.started_at <= ? GROUP BY r.id ORDER BY r.started_at DESC LIMIT 26`;
+
+// The date a page shows (?as=YYYY-MM-DD, null for the latest) and the last moment of that day.
+const asOf = (url) => {
+  const v = url.searchParams.get('as') || '';
+  return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+};
+const until = (as) => (as ? `${as}T23:59:59.999Z` : '9999');
+const trendOf = async (env, brandId, engine, as = null) => (await db(env).prepare(TREND_SQL).bind(brandId, engine, until(as)).all()).results;
+
+// The dates the report can be shown as of: each finished ChatGPT run and each audit, newest first.
+async function issueDays(env, brand) {
+  const { results } = await db(env)
+    .prepare(`SELECT day FROM (SELECT substr(started_at, 1, 10) AS day FROM runs WHERE brand_id = ? AND engine = 'chatgpt' AND status = 'complete'
+      UNION SELECT substr(created_at, 1, 10) AS day FROM audits WHERE brand_id = ?) ORDER BY day DESC LIMIT 40`)
+    .bind(brand.id, brand.id)
+    .all();
+  return results.map((r) => ({ day: r.day, label: fmtDate(r.day, 'long') }));
+}
 
 // What the competitors tab needs from a run: no answer text, just the scores and links.
 async function competitorRows(env, runId) {
@@ -634,21 +758,20 @@ async function competitorRows(env, runId) {
   return results;
 }
 
-async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt']) {
+async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt'], as = null) {
   const d = db(env);
   const pick = Number(url.searchParams.get('run')) || null;
   // The engine comes from the run asked for, else ?engine=, else ChatGPT.
   const on = enginesOn(env);
   const picked = pick ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(pick, brand.id).first())?.engine : null;
   const engine = [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt';
-  const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, engine).all();
+  const trend = await trendOf(env, brand.id, engine, as);
   // AI Overviews checks Search Console searches, all in one group.
   if (engine === 'google_aio') brand = { ...brand, groups: { S: 'Your top Google searches' } };
-  const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
+  // The run asked for (an answer's Back link), else the latest finished one for the date shown.
+  const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'complete' && r.n) || null;
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
-  const geminiOff = !on.includes('gemini') && !view.client ? `<p class="aio-note" data-admin>Gemini is off: this worker can't see GEMINI_API_KEY. Make a key in Google AI Studio on a Google Cloud project with billing on (search grounding isn't on the free tier), then add it in Cloudflare as a Secret named GEMINI_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).</p>` : '';
-  const switcher = geminiOff + (!on.includes('google_ai_mode') && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
-  if (!run) return { engine, content: switcher + visibilityContent({ brand, trend, run: null, promptCount, engine }) };
+  if (!run) return { engine, run: null, content: visibilityContent({ brand, trend, run: null, promptCount, engine }) };
   const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
   const prompt = Number(url.searchParams.get('prompt')) || null;
   const named = (url.searchParams.get('named') || '').slice(0, 80) || null;
@@ -678,7 +801,7 @@ async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt']) 
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
   const [checks, sites] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id)]);
-  return { engine, content: switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites }) };
+  return { engine, run, content: visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites }) };
 }
 
 // The AI assistants with a page in the menu. For Anthony: every one that's switched on, plus any
@@ -784,7 +907,7 @@ async function act(env, body, ctx, request, base) {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     const r = await saveDescCheck(env, brand, f, ukClock().day);
-    return json(r.ok ? { ok: true, message: 'Saved.', go: `/admin/brands/${brand.slug}/#described` } : r, r.ok ? 200 : 400);
+    return json(r.ok ? { ok: true, message: 'Saved.', go: `/admin/brands/${brand.slug}/edit/#described` } : r, r.ok ? 200 : 400);
   }
   if (body.action === 'goal-save') {
     const brand = await getBrand(env, token);
@@ -810,7 +933,7 @@ async function act(env, body, ctx, request, base) {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     const id = await saveWalkthrough(env, brand, f, goalFor(brand, await latestAudit(env, brand.id)).shop);
-    return json({ ok: true, message: 'Walkthrough saved.', go: `/admin/brands/${brand.slug}/walkthrough/?w=${id}` });
+    return json({ ok: true, message: 'Walkthrough saved.', go: `/admin/brands/${brand.slug}/edit/?w=${id}#site-checks` });
   }
 
   if (body.action === 'qa-done' || body.action === 'qa-reopen') {
@@ -827,7 +950,7 @@ async function act(env, body, ctx, request, base) {
     if (!key || !name) return json({ ok: false, error: 'Which competitor?' }, 400);
     const r = await checkRival(env, brand, key, name, clip(f.domain, 120));
     if (!r.ok) return json({ ok: false, error: r.error }, 400);
-    return json({ ok: true, message: 'Checked.', go: `/admin/brands/${brand.slug}/competitors/` });
+    return json({ ok: true, message: 'Checked.', go: `/admin/brands/${brand.slug}/edit/#sites` });
   }
 
   if (body.action === 'audit-run') {
@@ -846,7 +969,7 @@ async function act(env, body, ctx, request, base) {
       throw e;
     }
     const id = await saveAudit(env, brand, data);
-    return json({ ok: true, message: 'Audit done.', go: `/admin/brands/${brand.slug}/ga4/?audit=${id}` });
+    return json({ ok: true, message: 'Audit done.', go: `/admin/brands/${brand.slug}/ga4/` });
   }
 
   if (body.action === 'cover-fetch') {
@@ -924,7 +1047,7 @@ async function act(env, body, ctx, request, base) {
       return json({ ok: true, message: 'Headline saved.', go: `/admin/brands/${brand.slug}/overview/` });
     }
     if (body.action === 'headline-redo') {
-      const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
+      const trend = await trendOf(env, brand.id, 'chatgpt');
       const [run, prev] = trend.filter((r) => r.status === 'complete' && r.n);
       const [rows, prevRows, audit] = await Promise.all([run ? competitorRows(env, run.id) : [], prev ? competitorRows(env, prev.id) : null, latestAudit(env, brand.id)]);
       const hl = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, today: ukClock().day }), { fresh: true });

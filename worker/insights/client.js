@@ -1,11 +1,10 @@
-// The client view: the tabs exactly as a client would see them, read-only.
+// The client's pages, read-only, at their private link (/c/<token>/).
 //
-// Anthony opens it from the start screen ("View as client") to check a client's pages before
-// anything goes out. The pages are the admin pages, made by the same code, then passed through
-// HTMLRewriter on the way out: every button, form and admin-only section is taken out of the HTML
-// itself (not hidden with CSS, so it isn't in the page source either), links are pointed at the
-// client view, and the tabs become the client's tabs. When clients get their own private link, it
-// serves this same view.
+// Anthony's own pages are the client's pages: runs and everything he edits live in Admin (the Runs
+// and Edit pages). Both are made by the same code, then passed through HTMLRewriter on the way out:
+// every button, form, run bar and admin-only section is taken out of the HTML itself (not hidden
+// with CSS, so it isn't in the page source either). At the link, links are pointed at the link and
+// the tabs become the client's tabs.
 import { esc } from '../docs/shared.js';
 import { sections, navParts } from './nav.js';
 
@@ -53,8 +52,16 @@ export function adminRest(tabs, rest) {
   return tab[1] ? [tab[1]] : [];
 }
 
-// Where the client view lives: under the admin for Anthony's preview, or at the private link.
+// Where the client's pages live: the private link (or, for the PDF made from Anthony's pages, an
+// address under the admin that links never go to).
 export const clientRoot = (brand, token = null) => (token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`);
+
+// The date the pages are showing (?as=YYYY-MM-DD), carried on a link to another page.
+export function addAs(href, as) {
+  if (!as || /[?&]as=/.test(href)) return href;
+  const [path, hash = ''] = href.split('#');
+  return `${path}${path.includes('?') ? '&' : '?'}as=${as}${hash ? `#${hash}` : ''}`;
+}
 
 // An admin link, as the client view's link to the same thing, or null when the client has no such
 // page (Settings, Reports, a hidden tab). root: clientRoot.
@@ -83,14 +90,14 @@ function toClientImage(src, slug, token) {
 
 // The client's menu (nav.js), with only the pages this client has and links into the client view.
 // current: the admin page key (nav.js pageKey); engines: the assistants with a finished run.
-export function clientNav(brand, tabs, current, root = clientRoot(brand), engines = ['chatgpt']) {
+export function clientNav(brand, tabs, current, root = clientRoot(brand), engines = ['chatgpt'], as = null) {
   const tabOf = (p) => tabs.find(([, admin]) => admin === (p.engine ? '' : p.key));
   return navParts(sections(brand, { engines, admin: false }), current, {
     label: brand.name,
     has: (p) => !!tabOf(p),
     href: (p) => {
       const k = tabOf(p)[0];
-      return `${root}${k ? `${k}/` : ''}${p.engine && p.engine !== 'chatgpt' ? `?engine=${p.engine}` : ''}`;
+      return addAs(`${root}${k ? `${k}/` : ''}${p.engine && p.engine !== 'chatgpt' ? `?engine=${p.engine}` : ''}`, as);
     },
   });
 }
@@ -104,15 +111,31 @@ const clientBar = (brand, adminHref, token, extra = '') =>
 
 // Admin-only parts, taken out of the HTML.
 const STRIP = [
-  'form', '[data-action]', '[data-toggle]', '[data-admin]', '.run-strip', '.tools', '.new-audit', 'details.ov-edit',
+  'form', '[data-action]', '[data-toggle]', '[data-admin]', '.run-strip', '.run-bar', '.tools', '.new-audit', 'details.ov-edit',
   'section.method', 'section.rmethod', '#check', 'dl.facts',
 ];
 
+// Anthony's own pages: the client's pages, with his links kept. as: the date shown, carried on
+// links to his other pages for this client.
+export function cleanPage(response, { slug, as = null }) {
+  let rewriter = new HTMLRewriter();
+  for (const sel of STRIP) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
+  const pre = `/admin/brands/${slug}/`;
+  return rewriter
+    .on('a[href]', {
+      element: (el) => {
+        const h = el.getAttribute('href');
+        if (as && h.startsWith(pre) && !/^(settings|reports|schedule|runs|edit)\//.test(h.slice(pre.length))) el.setAttribute('href', addAs(h, as));
+      },
+    })
+    .transform(response);
+}
+
 // token: the page goes out at the private link, so the QA tool comes off and images and links
 // point at the link. barExtra: more for the top bar (the PDF).
-export function clientPage(response, { brand, tabs, current, engines = ['chatgpt'], adminHref, token = null, barExtra = '', ask = '' }) {
+export function clientPage(response, { brand, tabs, current, engines = ['chatgpt'], adminHref, token = null, barExtra = '', ask = '', as = null }) {
   const root = clientRoot(brand, token);
-  const nav = clientNav(brand, tabs, current, root, engines);
+  const nav = clientNav(brand, tabs, current, root, engines, as);
   let index = false;
   let rewriter = new HTMLRewriter();
   for (const sel of [...STRIP, ...(token ? ['[data-qa]'] : [])]) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
@@ -145,7 +168,7 @@ export function clientPage(response, { brand, tabs, current, engines = ['chatgpt
         if (to === null) {
           el.removeAttribute('href');
           el.setAttribute('class', `${el.getAttribute('class') || ''} dead`.trim());
-        } else el.setAttribute('href', to);
+        } else el.setAttribute('href', to.startsWith(root) ? addAs(to, as) : to);
       },
     })
     .on('title', { text: (t) => { if (t.lastInTextNode) t.after(' (client view)'); } })
