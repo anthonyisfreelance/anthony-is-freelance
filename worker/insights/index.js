@@ -51,6 +51,7 @@ import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs }
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
+import { clientTabs, adminRest, clientPage, SWITCHABLE } from './client.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
 const CODE_MINUTES = 10;
@@ -152,6 +153,7 @@ async function admin(request, env, url, parts, ctx) {
       const brand = await getBrand(env, parts[1]);
       if (!brand) return message(base, 'Brand not found', 'There is no brand at this address.');
       if (parts[2] === 'export' && parts.length === 3) return download(env, ctx, [brand]);
+      if (parts[2] === 'client') return clientView(env, url, brand, parts.slice(3));
       return brandPages(env, url, brand, parts.slice(2));
     }
     return message(base, 'Not found', 'There is no page here.');
@@ -347,7 +349,9 @@ async function reportAction(env, body, base) {
 
 /* ---------- Brand pages ---------- */
 
-async function brandPages(env, url, brand, rest) {
+// view.client: the page is going out as the client view (client.js), so leave out what only makes
+// sense to Anthony (engines with no runs yet).
+async function brandPages(env, url, brand, rest, view = {}) {
   const base = url.origin;
   const tab = rest[0] || '';
   if (tab === 'settings' && rest.length === 1) {
@@ -426,7 +430,23 @@ async function brandPages(env, url, brand, rest) {
   }
   if (tab === 'schedule') return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab) return message(base, 'Not found', 'There is no page here.');
-  return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand) }));
+  return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand, view) }));
+}
+
+// View as client (client.js): the admin page for the same thing, made read-only on the way out.
+async function clientView(env, url, brand, rest) {
+  const d = db(env);
+  const [run, audit, clarity] = await Promise.all([
+    d.prepare(`SELECT 1 AS y FROM runs WHERE brand_id = ? AND status = 'complete' LIMIT 1`).bind(brand.id).first(),
+    d.prepare(`SELECT 1 AS y FROM audits WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
+    d.prepare(`SELECT 1 AS y FROM clarity_days WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
+  ]);
+  const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand) });
+  const admin = adminRest(tabs, rest);
+  if (!admin) return message(url.origin, 'Not found', `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
+  const res = await brandPages(env, url, brand, admin, { client: true });
+  const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
+  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref });
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
@@ -484,7 +504,7 @@ async function competitorRows(env, runId) {
   return results;
 }
 
-async function visibilityTab(env, url, brand) {
+async function visibilityTab(env, url, brand, view = {}) {
   const d = db(env);
   const pick = Number(url.searchParams.get('run')) || null;
   // The engine comes from the run asked for, else ?engine=, else ChatGPT.
@@ -492,7 +512,7 @@ async function visibilityTab(env, url, brand) {
   // Every engine that's switched on, plus any with past runs, so a Google view can be opened (and
   // run on its own) before its first run.
   const on = enginesOn(env);
-  const engines = Object.keys(ENGINES).filter((k) => on.includes(k) || has.some((r) => r.engine === k));
+  const engines = Object.keys(ENGINES).filter((k) => (!view.client && on.includes(k)) || has.some((r) => r.engine === k));
   const picked = pick ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(pick, brand.id).first())?.engine : null;
   const engine = [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt';
   const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, engine).all();
@@ -501,7 +521,7 @@ async function visibilityTab(env, url, brand) {
   const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
   const engineLink = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-  const switcher = engineSwitch(engines, engine, engineLink) + (on.length < 2 ? `<p class="aio-note">Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
+  const switcher = engineSwitch(engines, engine, engineLink) + (on.length < 2 && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
   if (!run) return switcher + visibilityContent({ brand, trend, run: null, promptCount, engine });
   const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
   const prompt = Number(url.searchParams.get('prompt')) || null;
@@ -588,6 +608,9 @@ function brandFields(f, { isNew }) {
     asks_per_week: Math.min(10, Math.max(1, Math.round(Number(f.asks_per_week) || 3))),
     run_weekday: Math.min(6, Math.max(0, Math.round(Number(f.run_weekday ?? 1)))),
     active: f.active === undefined ? 1 : f.active ? 1 : 0,
+    // Tabs switched off for the client view (the Settings form sends each switch as true or false;
+    // a save without them leaves every tab on). A new brand starts with every tab on.
+    client_hidden: isNew ? '[]' : JSON.stringify(SWITCHABLE.map(([k]) => k).filter((k) => f[`show_${k}`] === false)),
   };
 }
 
@@ -686,8 +709,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {

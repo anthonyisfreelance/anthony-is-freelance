@@ -561,7 +561,7 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     : '<p class="empty">Choose a period and run the first audit.</p>';
   return `${bar}
   ${shown}
-  ${audits.length ? `<section class="sec full"><h2>All audits</h2><div class="adm brand-list"><div>${list}</div></div></section>` : ''}
+  ${audits.length ? `<section class="sec full" data-admin><h2>All audits</h2><div class="adm brand-list"><div>${list}</div></div></section>` : ''}
   ${audit ? methodSection(audit.data) : ''}`;
 }
 

@@ -239,6 +239,9 @@ export const STEPS = [
     )`,
     `CREATE INDEX IF NOT EXISTS qa_notes_open ON qa_notes (status, created_at)`,
   ],
+  // 12: the client view (client.js): the tabs this client doesn't see, set in Settings (JSON list
+  // of client paths, for example ["behaviour"]). Empty: every tab with data behind it.
+  [`ALTER TABLE brands ADD COLUMN client_hidden TEXT NOT NULL DEFAULT '[]'`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

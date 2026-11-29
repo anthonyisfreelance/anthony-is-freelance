@@ -286,6 +286,13 @@ shows how many showed an Overview, then the usual numbers for those. Search ids 
 results count as input tokens at the model's rate) plus one small scoring call. The method note on
 each run shows its searches and tokens, so the real cost per run can be read off the first one.
 
+## Start screen, client view, QA notes and the download
+
+- **Start screen** (`/admin/`): every client, each with View as client, Admin and Settings, plus Add a client and Download everything.
+- **View as client** (`/admin/brands/<slug>/client/`, `client.js`): the tabs as the client sees them, read-only. The admin page is made as usual, then HTMLRewriter takes out every button, form, run strip and admin-only section (`[data-admin]`, Method, the GA4 data check, answer facts with tokens) from the HTML itself, points links at the client view and swaps in the client's tabs: Overview, AI visibility, Competitors, Visits and orders (or enquiries), Behaviour. A tab shows when there is data behind it, unless it's switched off under "The client sees" in Settings (`brands.client_hidden`). The client's own private link, when built, serves this view.
+- **QA notes** (`qa.js`): the comment tool (`public/feedback.js`) in private mode on every admin page and in the client view. Press C, click, type. Notes go to `/admin/qa-api` and the `qa_notes` table, never GitHub. `/admin/qa/` lists them with Done and Reopen, and a download.
+- **Download everything** (`export.js`): `/admin/brands/<slug>/export/` for one client, `/admin/export/` for all. One JSON file, streamed a run at a time: settings, prompts, the Overview's numbers, every run with each answer and score, audits, Clarity days, competitors, reports (without their number copies) and QA notes. Screenshots are left out.
+
 ## Security
 
 Everything in the docs Security section applies here too (`worker/docs/README.md`). In particular:

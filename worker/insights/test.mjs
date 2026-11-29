@@ -825,7 +825,7 @@ if (BASE) {
     const set = r.headers.getSetCookie().find((x) => x.startsWith('ins_admin='));
     assert.match(set, /Max-Age=1209600; HttpOnly; Secure; SameSite=Lax/);
     const page = await get('/admin/').then((x) => x.text());
-    assert.match(page, /Brands/);
+    assert.match(page, /Clients/);
   });
 
   await test('brand: added, and a second with the same short name refused', async () => {
@@ -1304,6 +1304,38 @@ if (BASE) {
     assert.ok(!after.items.some((i) => i.number === number));
     const file = await get('/admin/qa/export/');
     assert.match(file.headers.get('content-disposition') || '', /insights-qa-notes-/);
+  });
+
+  await test('view as client: read-only tabs, admin parts out of the HTML, links kept in the client view', async () => {
+    const home = await get('/admin/').then((x) => x.text());
+    assert.match(home, new RegExp(`href="/admin/brands/${slug}/client/">View as client`));
+    const ov = await get(`/admin/brands/${slug}/client/`);
+    assert.equal(ov.status, 200);
+    const page = await ov.text();
+    assert.match(page, /Client view: what /);
+    assert.match(page, /class="[^"]*client-view/);
+    assert.doesNotMatch(page, /data-action=|<form|class="run-strip|class="tools"/);
+    assert.match(page, new RegExp(`<a href="/admin/brands/${slug}/client/ai/"[^>]*>AI visibility</a>`));
+    assert.doesNotMatch(page, /href="\/admin\/brands\/[^"]+\/(settings|reports|schedule)\//);
+    const ai = await get(`/admin/brands/${slug}/client/ai/`).then((x) => x.text());
+    assert.doesNotMatch(ai, /<h2>Method<\/h2>|Usage this run|data-action=/);
+    const answer = ai.match(new RegExp(`href="(/admin/brands/${slug}/client/answers/\\d+/)"`));
+    if (answer) {
+      const one = await get(answer[1]).then((x) => x.text());
+      assert.doesNotMatch(one, /Tokens|class="facts"/);
+    }
+    assert.equal((await get(`/admin/brands/${slug}/client/settings/`)).status, 404);
+    assert.equal((await get(`/admin/brands/${slug}/client/reports/`)).status, 404);
+    // Switching a tab off in Settings takes it out of the client view.
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(settings, /name="show_competitors" checked/);
+    const r = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: false, show_visits: true, show_behaviour: true });
+    assert.equal(r.ok, true, r.error);
+    assert.equal((await get(`/admin/brands/${slug}/client/competitors/`)).status, 404);
+    const without = await get(`/admin/brands/${slug}/client/`).then((x) => x.text());
+    assert.doesNotMatch(without, /client\/competitors\//);
+    assert.doesNotMatch(without.match(/<nav class="ov-index"[\s\S]*?<\/nav>/)?.[0] || '', /Competitors/);
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: true, show_visits: true, show_behaviour: true });
   });
 
   await test('log out ends the session', async () => {

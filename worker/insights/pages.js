@@ -11,6 +11,7 @@ import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
 import { TONE_CSS } from './tone.js';
 import { QA_TAG, QA_CSS } from './qa.js';
+import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -182,7 +183,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + TONE_CSS + QA_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + TONE_CSS + QA_CSS + CLIENT_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.
@@ -211,21 +212,28 @@ export function loginPage({ base, to }) {
   return insightsShell({ base, title: 'Insights admin', body });
 }
 
+// The start screen: Anthony's own. Each client, with the way into its client view (what the client
+// sees, read-only), its admin tabs and its settings.
 export function brandsPage({ base, brands, sample = false }) {
   const rows = brands
-    .map((b) => `<div class="adm-row">
-      <div class="c-name"><a href="${esc(b.href || `/admin/brands/${b.slug}/overview/`)}"><b>${esc(b.name)}</b></a><span>${esc((b.match_domains || []).join(', '))}</span></div>
-      <div class="c-meta">${b.prompt_count} prompts, each asked ${b.asks_per_week} times a week<span>${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'} · weekly on ${esc(WEEKDAYS[b.run_weekday] || '')}s</span></div>
-      <div class="c-act"><a class="ghost small primary" href="${esc(b.href || `/admin/brands/${b.slug}/overview/`)}">Open</a><a class="ghost small" href="${esc(b.settingsHref || `/admin/brands/${b.slug}/settings/`)}">Settings</a></div>
-    </div>`)
+    .map((b) => {
+      const admin = b.href || `/admin/brands/${b.slug}/overview/`;
+      const asClient = b.clientHref || (sample ? '#' : `/admin/brands/${b.slug}/client/`);
+      return `<div class="adm-row">
+      <div class="c-name"><a href="${esc(admin)}"><b>${esc(b.name)}</b></a><span>${esc((b.match_domains || []).join(', '))}</span></div>
+      <div class="c-meta">${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'}<span>${b.active === 0 ? 'Weekly run off' : `Weekly on ${esc(WEEKDAYS[b.run_weekday] || '')}s`} · ${b.prompt_count} prompts</span></div>
+      <div class="c-act"><a class="ghost small primary" href="${esc(asClient)}">View as client</a><a class="ghost small" href="${esc(admin)}">Admin</a><a class="ghost small" href="${esc(b.settingsHref || `/admin/brands/${b.slug}/settings/`)}">Settings</a></div>
+    </div>`;
+    })
     .join('');
   const body = `
   ${masthead('Insights', 'Admin')}
-  <h1>${eyebrow('Anthony is Freelance')}Brands</h1>
-  <div class="adm brand-list"><div>${rows || '<p class="empty">No brands yet. Add the first one.</p>'}</div></div>
-  <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a brand</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
+  <h1>${eyebrow('Anthony is Freelance')}Clients</h1>
+  <p class="sec-note">View as client opens the tabs exactly as the client sees them, read-only. Admin has the runs, audits and buttons.</p>
+  <div class="adm brand-list"><div>${rows || '<p class="empty">No clients yet. Add the first one.</p>'}</div></div>
+  <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a client</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
   ${sample ? '' : tools()}`;
-  return insightsShell({ base, title: 'Insights: brands', body, qa: !sample });
+  return insightsShell({ base, title: 'Insights: clients', body, qa: !sample });
 }
 
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
@@ -253,6 +261,10 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Weekly run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}
     <label class="check wide"><input type="checkbox" name="uk_only"${b.uk_only ? ' checked' : ''}> <span>GA4: UK visitors only</span></label>
     ${isNew ? '' : `<label class="check wide"><input type="checkbox" name="active"${b.active ? ' checked' : ''}> <span>Weekly run switched on</span></label>`}
+    ${isNew ? '' : `<fieldset class="wide client-tabs"><legend>The client sees</legend>
+      <p class="sec-note">The Overview always shows. Each other tab shows once there is data behind it, unless it's switched off here.</p>
+      ${SWITCHABLE.map(([k, l]) => `<label class="check"><input type="checkbox" name="show_${k}"${hiddenOf(b).includes(k) ? '' : ' checked'}> <span>${esc(k === 'visits' ? 'Visits and orders (or enquiries)' : l)}</span></label>`).join('')}
+    </fieldset>`}
     <div class="wide"><button type="submit" class="btn">${isNew ? 'Add brand' : 'Save settings'}</button></div>
     <p class="status wide" role="status" hidden></p>
   </form>`;
@@ -275,7 +287,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     <p><a class="ghost" href="/admin/brands/${esc(b.slug)}/export/" download>Download everything for ${esc(b.name)}</a></p>
   </section>`}
   ${sample ? '' : tools()}`;
-  const bar = topBar(backLink(back || (isNew ? '/admin/' : `/admin/brands/${b.slug}/`), isNew ? 'Brands' : b.name));
+  const bar = topBar(backLink(back || (isNew ? '/admin/' : `/admin/brands/${b.slug}/`), isNew ? 'Clients' : b.name));
   return insightsShell({ base, title: isNew ? 'New brand' : `${b.name}: settings`, body, bar, qa: !sample });
 }
 
@@ -310,7 +322,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${content}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
-  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Brands')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
+  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme, qa: !sample });
 }
 
