@@ -1013,6 +1013,7 @@ if (BASE) {
     }
     if (!page.includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     assert.match(page, /data-action="run-now" data-token="[^"]+" data-value="google_ai_mode"[^>]*>Run</);
+    assert.match(page, /data-action="run-now" data-token="[^"]+" data-label="Run everything"[^>]*>Run everything</, 'one button for a whole issue');
   });
 
   let answerId;

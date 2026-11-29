@@ -208,7 +208,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
     // On the tab: the same opening as the Overview, then the dates, the data check and the cards.
     const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
     // The dates sit top right (dates.js); the data check is one small line with its About panel.
-    const check = `<p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
+    const check = `<p class="ov-small">Visits from ${esc(periodWords(x))}.</p><p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
     return `${tabHero({ eyebrow: x.goal.shop ? 'What visits turned into orders' : 'What visits turned into enquiries', title: lead.title, copy: esc(lead.copy), under: check })}
   <section class="summary ga2" aria-label="Summary">
     <div class="ga-cards">${cards.join('')}</div>
@@ -346,6 +346,9 @@ function changedBlock(x) {
 export const shortDay = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const weekStart = (start, i) => shortDay(new Date(Date.parse(`${start}T12:00:00Z`) + i * 7 * 86400000).toISOString());
 export const spanText = (a, b) => `${shortDay(a)} to ${shortDay(b)}`;
+// The weeks an audit covers, and what they're compared with, in words: "31 Aug to 28 Nov 2026,
+// against 2 Jun to 30 Aug". The page's date (top right) is the issue; this is the audit's own span.
+export const periodWords = (x) => `${spanText(x.period.start, x.period.end)} ${String(x.period.end).slice(0, 4)}${x.compare ? `, against ${spanText(x.compare.start, x.compare.end)}${x.compare.kind === 'year' ? ', a year before' : ''}` : ''}`;
 
 function lineChart(now, before, { title, fmt, start = null }) {
   const W = 560;
@@ -711,7 +714,7 @@ export function googleTab({ brand, audit = null, gaHref = '' }) {
     ...(page2 != null ? [stat({ value: num(page2), label: 'Close to page one', chg: x.compare ? changeWords(page2, band('page2', 'before'), x, { neutral: true }) : null, caption: 'Searches on page two, the easiest to move up.' })] : []),
   ];
   return `${tabHero({ eyebrow: 'How Google shows you, in the UK', title, copy: esc(copy) })}
-  <section class="ov-sec">${headingOf('The numbers', 'At a glance', 2, `From Search Console, ${rangeCaps(x.period.start, x.period.end).toLowerCase()}${x.compare ? `, against ${x.compare.kind === 'year' ? 'the same weeks last year' : 'the period before'}` : ''}.`)}<dl class="ov-stats">${stats.join('')}</dl></section>
+  <section class="ov-sec">${headingOf('The numbers', 'At a glance', 2, `From Search Console, ${periodWords(x)}.`)}<dl class="ov-stats">${stats.join('')}</dl></section>
   ${positionsBlock(x, false)}
   ${searchSection(x, false)}
   ${gaHref ? `<p class="sec-note" data-admin>From the audit of ${esc(fmtDate(x.period.start, 'long'))} to ${esc(fmtDate(x.period.end, 'long'))}. Run a new one on <a href="${esc(gaHref)}">the Visits tab</a>.</p>` : ''}`;

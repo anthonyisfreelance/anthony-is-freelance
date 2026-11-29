@@ -408,10 +408,13 @@ async function brandPages(env, url, brand, rest, view = {}) {
   };
   const shell = async (o) => brandShell({ engines: await engines(), ...o });
   // A page the client sees: the dates it covers top right, admin parts out.
-  const page = async (o, label, sub = '') => cleanPage(html(await shell({ ...o, aside: datePicker({ label, sub, days: await days(), as, href: dateHref }) })), { slug: brand.slug, as });
-  const against = (audit) => (audit?.data?.compare ? `Against ${spanText(audit.data.compare.start, audit.data.compare.end)}${audit.data.compare.kind === 'year' ? ', last year' : ''}` : '');
-  const runDay = (run) => (run ? fmtDate(run.started_at, 'long') : null);
-  const period = (audit) => (audit?.data?.period ? rangeCaps(audit.data.period.start, audit.data.period.end) : null);
+  // Every page shows the same date: the issue it belongs to (the finished ChatGPT run it's read
+  // as of). What each page's own numbers cover (the audit's weeks, Clarity's days) is in its text.
+  const page = async (o) => {
+    const list = await days();
+    const issue = (as ? list.find((d) => d.day <= as) : list[0]) || null;
+    return cleanPage(html(await shell({ ...o, aside: datePicker({ label: issue?.label || 'No issue yet', days: list, as: issue && as ? issue.day : as, href: dateHref }) })), { slug: brand.slug, as });
+  };
   if (tab === 'settings' && rest.length === 1) {
     const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
     return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
@@ -424,7 +427,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
       .first();
     if (!a) return message(base, 'Answer not found', 'There is no answer at this address.');
     const back = `/admin/brands/${brand.slug}/?run=${a.run_id}&prompt=${a.prompt_id}#answers`;
-    return page({ base, brand, active: '', content: answerBody(a, brand, { back }) }, a.run_started ? fmtDate(a.run_started, 'long') : null);
+    return page({ base, brand, active: '', content: answerBody(a, brand, { back }) });
   }
   if (tab === 'screen' && rest.length === 1) {
     const img = await screenImage(env, brand.id, { tall: url.searchParams.get('tall') === '1' });
@@ -448,13 +451,12 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'ga4' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
-    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) }, period(audit), against(audit));
+    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) });
   }
   if (tab === 'behaviour' && rest.length === 1) {
     const today = as || ukClock().day;
     const [list, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
-    const label = list.length ? `${fmtDate(list[0].day)} to ${fmtDate(list[list.length - 1].day, 'long')}` : null;
-    return page({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days: list, shots, today, secret: claritySecret(brand.slug) }) }, label);
+    return page({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days: list, shots, today, secret: claritySecret(brand.slug) }) });
   }
   if (tab === 'page-shot' && rest.length === 1) {
     const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
@@ -467,7 +469,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const [run = null, prev = null] = done;
     const [rows, prevRows, sites, shot] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id), screenInfo(env, brand.id)]) : [[], null, new Map(), null];
     const screen = shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, taken_at: shot.taken_at } : null;
-    return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/` : null }) }, runDay(run));
+    return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/` : null }) });
   }
   if (tab === 'overview' && rest.length === 1) {
     const { run, rows, prevRows, audit, cover, shot, days: clarity, today } = await overviewData(env, brand, as);
@@ -480,7 +482,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
-    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) }, period(audit) || runDay(run), against(audit));
+    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) });
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -495,7 +497,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
   if (tab === 'walkthrough' && rest.length === 1) {
     const [list, audit] = await Promise.all([walkthroughs(env, brand.id), latestAudit(env, brand.id)]);
     const shown = list.filter((w) => !as || w.done_on <= as);
-    return page({ base, brand, active: tab, content: walkthroughTab({ brand, list: shown, shop: goalFor(brand, audit).shop, today: ukClock().day }) }, shown[0] ? fmtDate(shown[0].done_on, 'long') : null);
+    return page({ base, brand, active: tab, content: walkthroughTab({ brand, list: shown, shop: goalFor(brand, audit).shop, today: ukClock().day }) });
   }
   if (tab === 'schedule') return html(await shell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab === 'ai-all' && rest.length === 1) {
@@ -508,16 +510,15 @@ async function brandPages(env, url, brand, rest, view = {}) {
       return { engine, run, rows, prevRows };
     }))).filter(Boolean);
     const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-    const newest = items.map((i) => i.run).sort((a, b) => (a.started_at < b.started_at ? 1 : -1))[0];
-    return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href }) }, runDay(newest));
+    return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href }) });
   }
   if (tab === 'google' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
-    return page({ base, brand, active: tab, content: googleTab({ brand, audit }) }, period(audit), against(audit));
+    return page({ base, brand, active: tab, content: googleTab({ brand, audit }) });
   }
   if (tab) return message(base, 'Not found', 'There is no page here.');
   const v = await visibilityTab(env, url, brand, view, await engines(), as);
-  return page({ base, brand, active: '', engine: v.engine, content: v.content }, runDay(v.run));
+  return page({ base, brand, active: '', engine: v.engine, content: v.content });
 }
 
 // The Runs page: a client's assistants, audit and Clarity, with what's going now. detail adds the
@@ -552,6 +553,33 @@ async function runsOf(env, brand, { detail = false } = {}) {
     ga4: { ready: googleReady(env), email: serviceEmail(env) },
     clarity: { ready: clarityReady(env, brand), last: last?.last || null, days: last?.days || 0, secret: brand.clarity_project ? claritySecret(brand.slug) : '' },
   });
+}
+
+// The rest of an issue, beside the AI runs: a GA4 audit of the last 90 days against the 90 before,
+// and today's Clarity snapshot, for the clients that have them. Returns what was done, in words.
+async function issueExtras(env, brand) {
+  const said = [];
+  if (brand.ga4_property && googleReady(env)) {
+    try {
+      const p = periodFrom({ period: '90', compare: 'previous' }, brand, ukClock().day);
+      if (!p.error) {
+        await saveAudit(env, brand, await runAudit(env, brand, p));
+        said.push('GA4 audit done.');
+      }
+    } catch (e) {
+      console.error('[insights] issue audit', brand.slug, e.message);
+      said.push(`The GA4 audit didn't run: ${e instanceof GoogleError ? e.message : 'try it on its own from the Runs page'}.`);
+    }
+  }
+  if (clarityReady(env, brand)) {
+    try {
+      const r = await snapshot(env, brand, ukClock().day);
+      said.push(r.skipped ? "Today's Clarity snapshot was already saved." : 'Clarity snapshot saved.');
+    } catch (e) {
+      console.error('[insights] issue clarity', brand.slug, e.message);
+    }
+  }
+  return said.join(' ');
 }
 
 // What's off on this worker, said once at the top of the Runs pages.
@@ -739,12 +767,13 @@ const asOf = (url) => {
 const until = (as) => (as ? `${as}T23:59:59.999Z` : '9999');
 const trendOf = async (env, brandId, engine, as = null) => (await db(env).prepare(TREND_SQL).bind(brandId, engine, until(as)).all()).results;
 
-// The dates the report can be shown as of: each finished ChatGPT run and each audit, newest first.
+// The issues the report can be shown as of: the day of each finished ChatGPT run, newest first. A
+// run of everything (Runs page, or the weekly run) is one issue: the assistants, the GA4 audit and
+// Clarity's snapshot together.
 async function issueDays(env, brand) {
   const { results } = await db(env)
-    .prepare(`SELECT day FROM (SELECT substr(started_at, 1, 10) AS day FROM runs WHERE brand_id = ? AND engine = 'chatgpt' AND status = 'complete'
-      UNION SELECT substr(created_at, 1, 10) AS day FROM audits WHERE brand_id = ?) ORDER BY day DESC LIMIT 40`)
-    .bind(brand.id, brand.id)
+    .prepare(`SELECT DISTINCT substr(started_at, 1, 10) AS day FROM runs WHERE brand_id = ? AND engine = 'chatgpt' AND status = 'complete' ORDER BY day DESC LIMIT 40`)
+    .bind(brand.id)
     .all();
   return results.map((r) => ({ day: r.day, label: fmtDate(r.day, 'long') }));
 }
@@ -1072,7 +1101,9 @@ async function act(env, body, ctx, request, base) {
     if (only) return json({ ok: true, message: `${engineName(only)} run started: ${run.total} ${only === 'google_aio' ? (run.total === 1 ? 'search' : 'searches') : (run.total === 1 ? 'question' : 'questions')}. ${first.asked} done so far.` });
     const others = enginesOn(env).filter((e) => e !== 'chatgpt' && (e !== 'google_aio' || brand.gsc_site)).map(engineName);
     const along = others.length ? ` ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`} ${others.length === 1 ? 'runs' : 'run'} alongside, in the background.` : '';
-    return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${along}` });
+    // Everything for the issue at once: the GA4 audit and Clarity's snapshot too.
+    const extras = await issueExtras(env, brand);
+    return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${along}${extras ? ` ${extras}` : ''}` });
   }
 
   if (String(body.action || '').startsWith('report-')) return reportAction(env, body, base);
@@ -1122,6 +1153,9 @@ export async function insightsCron(env, when) {
   if (!env.INSIGHTS_DB) return;
   await ensureSchema(env);
   const out = await cron(env, when);
+  // A weekly run is a full issue: the GA4 audit and Clarity's snapshot go with it.
+  for (const brand of out.brands || []) await issueExtras(env, brand).catch((e) => console.error('[insights] weekly extras', brand.slug, e.message));
+  delete out.brands;
   // When a run has just finished, photograph the homepage of whoever it names most.
   out.topShots = await topShots(env, 1).catch((e) => (console.error('[insights] top shots', e.message), []));
   // With no leader to photograph this tick, one competitor's site is checked instead.
