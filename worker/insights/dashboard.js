@@ -8,6 +8,7 @@
 // http and https links are ever made clickable.
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
+import { tabHero } from './hero.js';
 import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
@@ -255,7 +256,16 @@ export function leadSentence(board, who = 'ChatGPT', unit = 'answers') {
 
 // The top of the tab: the sentence, then the businesses named most, by answers. Bars run to all
 // the answers, so a full bar means named every time.
-function leadBlock(board, who, unit, prevLine = '') {
+export function leadTitle(board) {
+  const { me, n, rank, tied, list } = board;
+  if (!n) return '';
+  if (!me) return 'Not named yet';
+  if (rank === 1) return tied.length ? 'Joint most named' : 'Named more than anyone';
+  const w = ordWord(rank);
+  return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
+}
+
+function leadBlock(board, who, unit) {
   if (!board.n) return '';
   const top = board.list.slice(0, 5);
   if (board.me && !top.includes(board.me)) top.push(board.me);
@@ -263,7 +273,6 @@ function leadBlock(board, who, unit, prevLine = '') {
     .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
     .join('');
   return `<div class="sum-score">
-    <div class="score-main"><p class="eyebrow-d">The short answer</p><p class="sum-lead">${leadSentence(board, who, unit)}</p>${prevLine ? `<p class="sum-prev">${prevLine}</p>` : ''}</div>
     <div class="score-side"><p class="eyebrow-d">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}</p><ol class="score-list">${rows}</ol></div>
     <p class="score-how">Counted from questions that don't already name you, so every business starts level. Each business counts once per answer. Answers vary from run to run, so read the direction over several runs, not one.</p>
   </div>`;
@@ -372,7 +381,8 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
         <figcaption>${screen.src ? `${esc(shortUrl(screen.url))}${screen.taken_at ? ` · ${esc(fmtDate(screen.taken_at))}` : ''}` : 'No screenshot yet'}${screen.action || ''}</figcaption></figure>`
     : '';
   const unit = engine === 'google_aio' ? 'AI Overviews' : 'answers';
-  return `<section class="summary${phone ? ' with-phone' : ''}" aria-label="Summary">
+  return `${tabHero({ eyebrow: 'AI visibility', title: leadTitle(all), copy: leadSentence(all, who, unit) })}
+  <section class="summary${phone ? ' with-phone' : ''}" aria-label="Summary">
     ${phone}
     ${leadBlock(all, who, unit)}
     <div class="sum-nums${engine === 'google_aio' ? ' one' : ''}">
@@ -761,67 +771,66 @@ export const DASH_STYLES = `
 .summary.with-phone .sum-wins { grid-area: wins; }
 .summary.with-phone .sum-note { grid-area: note; }
 .phone { margin: 0; position: sticky; top: 24px; }
-${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--display); letter-spacing: 0.02em; color: #9a9a9a; text-align: center; overflow-wrap: anywhere; }
-.phone figcaption button { display: block; margin: 8px auto 0; padding: 6px 10px; border: 1px solid #393939; background: none; color: #cfcfcf; font: 500 11px/1 var(--display); cursor: pointer; }
-.phone figcaption button:hover { border-color: #cfcfcf; }
-.sum-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid #393939; }
+${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--display); letter-spacing: 0.02em; color: var(--d-mute, #9a9a9a); text-align: center; overflow-wrap: anywhere; }
+.phone figcaption button { display: block; margin: 8px auto 0; padding: 6px 10px; border: 1px solid var(--d-line, #393939); background: none; color: var(--d-soft, #cfcfcf); font: 500 11px/1 var(--display); cursor: pointer; }
+.phone figcaption button:hover { border-color: var(--d-soft, #cfcfcf); }
+.sum-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; padding-bottom: 40px; border-bottom: 1px solid var(--d-line, #393939); }
 .sum-nums .big { font: 500 88px/0.95 var(--display); letter-spacing: -0.01em; }
 .sum-nums .big.blue { color: var(--blue); }
-.sum-nums .lbl { margin-top: 12px; font: 500 15px/1.3 var(--display); color: #cfcfcf; }
-.sum-nums .verdict { margin-top: 12px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 13px/1.35 var(--display); color: var(--on-desk); }
+.sum-nums .lbl { margin-top: 12px; font: 500 15px/1.3 var(--display); color: var(--d-soft, #cfcfcf); }
+.sum-nums .verdict { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--d-mid, #6b6b6b); font: 500 13px/1.35 var(--display); color: var(--on-desk); }
 .sum-nums .verdict.ahead { border-color: var(--blue); }
-.sum-nums .verdict.close { border-color: #8a8a8a; }
-.sum-nums .verdict.behind { border-color: #ffffff; }
+.sum-nums .verdict.close { border-color: var(--d-bar, #8a8a8a); }
+.sum-nums .verdict.behind { border-color: var(--d-line, #ffffff); }
 .sum-nums .chg-line { margin-top: 12px; }
 .sum-next { padding-top: 32px; }
-.steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid #393939; }
-.steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 16px; padding: 28px 0; border-bottom: 1px solid #393939; }
+.steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--d-line, #393939); }
+.steps li { display: grid; grid-template-columns: 72px minmax(0, 1fr); column-gap: 16px; padding: 28px 0; border-bottom: 1px solid var(--d-line, #393939); }
 .steps .n { font: 500 38px/1 var(--display); color: var(--blue); }
 .steps h3 { margin-bottom: 16px; font-size: 22px; line-height: 1.25; color: var(--on-desk); }
 .step-rows { margin: 0; }
-.step-rows > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid #2a2a2a; }
-.step-rows dt { padding-top: 3px; font: 500 12px/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
-.step-rows dd { margin: 0; color: #cfcfcf; }
+.step-rows > div { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--d-track, #2a2a2a); }
+.step-rows dt { padding-top: 3px; font: 500 12px/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
+.step-rows dd { margin: 0; color: var(--d-soft, #cfcfcf); }
 .step-rows .measure dd { font: 500 15px/1.4 var(--display); color: var(--on-desk); }
 .steps.wins li { align-items: baseline; padding: 16px 0; }
 .steps.wins .n { font-size: 26px; }
 .steps .win { font: 500 16px/1.4 var(--display); color: var(--on-desk); }
-.sum-score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); grid-template-areas: "main list" "how how"; gap: 16px 40px; padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid #393939; }
+.sum-score { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "list how"; align-items: end; gap: 16px 40px; padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid var(--d-line, #393939); }
 .summary.with-phone .sum-score { grid-area: score; }
 .score-main { grid-area: main; }
 .score-side { grid-area: list; align-self: end; }
 .score-side .score-list { margin-top: 16px; }
 .sum-lead { margin-top: 16px; font: 500 30px/1.3 var(--display); letter-spacing: -0.01em; color: var(--on-desk); }
-.sum-prev { margin-top: 16px; font: 500 14px/1.4 var(--display); color: #cfcfcf; }
-.sum-nums .cnt { margin-top: 6px; font: 500 13px/1.3 var(--display); color: #9a9a9a; }
+.sum-prev { margin-top: 16px; font: 500 14px/1.4 var(--display); color: var(--d-soft, #cfcfcf); }
+.sum-nums .cnt { margin-top: 6px; font: 500 13px/1.3 var(--display); color: var(--d-mute, #9a9a9a); }
 .sum-nums.one { grid-template-columns: minmax(0, 1fr); }
-.eyebrow-d { font: 500 14px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
+.eyebrow-d { font: 500 14px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
 .score { margin-top: 12px; font: 500 120px/0.9 var(--display); letter-spacing: -0.02em; }
 .score .blue { color: var(--blue); }
-.score small { margin-left: 6px; font-size: 32px; color: #9a9a9a; letter-spacing: 0; }
-.sum-score .verdict { margin-top: 16px; padding-left: 12px; border-left: 3px solid #6b6b6b; font: 500 14px/1.35 var(--display); }
+.score small { margin-left: 6px; font-size: 32px; color: var(--d-mute, #9a9a9a); letter-spacing: 0; }
+.sum-score .verdict { margin-top: 16px; padding-left: 12px; border-left: 3px solid var(--d-mid, #6b6b6b); font: 500 14px/1.35 var(--display); }
 .sum-score .verdict.ahead { border-color: var(--blue); }
-.sum-score .verdict.close { border-color: #8a8a8a; }
-.sum-score .verdict.behind { border-color: #ffffff; }
+.sum-score .verdict.close { border-color: var(--d-bar, #8a8a8a); }
+.sum-score .verdict.behind { border-color: var(--d-line, #ffffff); }
 .score-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.score-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 64px; align-items: center; gap: 12px; font: 500 14px/1.2 var(--display); color: #cfcfcf; }
+.score-list li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 64px; align-items: center; gap: 12px; font: 500 14px/1.2 var(--display); color: var(--d-soft, #cfcfcf); }
 .score-list .who { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.score-list .sbar { display: block; height: 8px; background: #2a2a2a; }
-.score-list .sbar > span { display: block; height: 100%; background: #8a8a8a; }
+.score-list .sbar { display: block; height: 8px; background: var(--d-track, #2a2a2a); }
+.score-list .sbar > span { display: block; height: 100%; background: var(--d-bar, #8a8a8a); }
 .score-list .pts { text-align: right; }
 .score-list li.me { color: var(--on-desk); }
 .score-list li.me .sbar > span { background: var(--blue); }
-.score-how { grid-area: how; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: #9a9a9a; }
+.score-how { grid-area: how; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: var(--d-mute, #9a9a9a); }
 .summary a { color: var(--on-desk); }
 .sum-wins { padding-top: 32px; }
-.sum-wins ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: #cfcfcf; }
-.summary .muted { color: #9a9a9a; }
-.sum-note { margin-top: 24px; font: 500 12px/1.4 var(--display); letter-spacing: 0.02em; color: #9a9a9a; }
+.sum-wins ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--d-soft, #cfcfcf); }
+.summary .muted { color: var(--d-mute, #9a9a9a); }
+.sum-note { margin-top: 24px; font: 500 12px/1.4 var(--display); letter-spacing: 0.02em; color: var(--d-mute, #9a9a9a); }
 .detail-h { padding-top: 16px; font-size: 22px; line-height: 1.3; text-transform: uppercase; }
 /* Laptop widths with the phone beside: the two lists stack so neither gets squeezed. */
 @media (max-width: 1240px) {
-  .sum-score { grid-template-columns: 1fr; grid-template-areas: "main" "list" "how"; }
-  .score { font-size: 100px; }
+  .sum-score { grid-template-columns: 1fr; grid-template-areas: "list" "how"; }
   .summary.with-phone .sum-nums .big { font-size: 72px; }
 }
 @media (max-width: 900px) {
@@ -840,8 +849,7 @@ ${PHONE_CSS}.phone figcaption { margin-top: 12px; font: 500 12px/1.4 var(--displ
   .steps .n { font-size: 28px; }
   .steps.wins .n { font-size: 22px; }
   .step-rows > div { grid-template-columns: 1fr; gap: 4px; }
-  .sum-score { grid-template-columns: 1fr; grid-template-areas: "main" "list" "how"; padding-bottom: 24px; margin-bottom: 24px; }
-  .score { font-size: 88px; }
+  .sum-score { grid-template-columns: 1fr; grid-template-areas: "list" "how"; padding-bottom: 24px; margin-bottom: 24px; }
   .sum-next, .sum-wins { padding-top: 24px; }
 }
 .meter { display: block; width: 100%; height: 6px; background: var(--line); }
@@ -868,7 +876,7 @@ td.quote a { font: 500 12px/1 var(--display); }
 .chart path.s-all { fill: none; }
 .chart .s-a { stroke: var(--ink); fill: var(--ink); }
 .chart path.s-a { fill: none; }
-.chart .s-b { stroke: #8a8a8a; fill: #8a8a8a; }
+.chart .s-b { stroke: var(--d-bar, #8a8a8a); fill: var(--d-bar, #8a8a8a); }
 .chart path.s-b { fill: none; stroke-dasharray: 5 4; }
 .chart .launch { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .chart .launch-t { fill: var(--muted); }
@@ -876,7 +884,7 @@ td.quote a { font: 500 12px/1 var(--display); }
 .legend span::before { content: ""; display: inline-block; width: 18px; height: 2px; margin: 0 8px 4px 0; vertical-align: middle; background: currentColor; }
 .legend .s-all { color: var(--blue); }
 .legend .s-a { color: var(--ink); }
-.legend .s-b { color: #8a8a8a; }
+.legend .s-b { color: var(--d-bar, #8a8a8a); }
 table.runs tr.here td { background: var(--box); }
 .filters { margin-bottom: 16px; }
 table.answers td.g-key { width: 24px; color: var(--muted); }

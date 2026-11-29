@@ -12,6 +12,7 @@
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
 import { leaderboard, safeLink, groupKeys, nameList, ordWord } from './dashboard.js';
+import { tabHero } from './hero.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
@@ -239,9 +240,10 @@ function fieldPanel(c) {
       : level.length
         ? `You're named in ${of(c.me)} answers (${c.me.rate}%), level with ${nameList(level)} as the most named.`
         : `You're named in ${of(c.me)} answers (${c.me.rate}%), more than any other business.${top ? ` ${esc(top.name)} is next, in ${of(top)}.` : ''}`;
-  return `<section class="summary cmp-field" aria-label="The field">
+  const title = !c.me.answers ? 'Not in the field yet' : ahead.length ? `${ahead.length === 1 ? 'One business' : `${ahead.length} businesses`} ahead of you` : level.length ? 'Level at the top' : 'Ahead of the field';
+  return `${tabHero({ eyebrow: 'Competitors', title, copy: lead })}
+  <section class="summary cmp-field" aria-label="The field">
     <p class="eyebrow-d">The field, from ${c.n} answers to questions that don't name you</p>
-    <p class="cmp-lead">${lead}</p>
     <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
     <p class="field-how">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
   </section>`;
@@ -356,17 +358,17 @@ export function competitorsTab({ brand, run, rows, prevRows = null, sites = new 
 
 export const COMPETITOR_CSS = `
 .cmp-field .eyebrow-d { margin-bottom: 12px; }
-.field-how { margin-top: 20px; max-width: 760px; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: #9a9a9a; }
+.field-how { margin-top: 20px; max-width: 760px; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: var(--d-mute, #9a9a9a); }
 .cmp-lead { max-width: 900px; font: 500 26px/1.35 var(--display); color: var(--on-desk); }
 .field { list-style: none; margin: 28px 0 0; padding: 0; }
-.field li { display: grid; grid-template-columns: 32px minmax(0, 240px) minmax(0, 1fr) 88px 96px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid #2a2a2a; font: 500 17px/1.25 var(--display); color: #cfcfcf; }
-.field li.hd { padding-top: 0; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: #9a9a9a; }
+.field li { display: grid; grid-template-columns: 32px minmax(0, 240px) minmax(0, 1fr) 88px 96px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--d-track, #2a2a2a); font: 500 17px/1.25 var(--display); color: var(--d-soft, #cfcfcf); }
+.field li.hd { padding-top: 0; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
 .field li.me { color: var(--on-desk); }
 .field li.me .nm small { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--blue); font-size: 11px; text-transform: uppercase; color: var(--on-desk); }
-.field .rk { color: #9a9a9a; }
+.field .rk { color: var(--d-mute, #9a9a9a); }
 .field .sc, .field .rt { text-align: right; }
-.sbar2 { display: block; height: 10px; background: #2a2a2a; }
-.sbar2 > span { display: block; height: 100%; background: #6b6b6b; }
+.sbar2 { display: block; height: 10px; background: var(--d-track, #2a2a2a); }
+.sbar2 > span { display: block; height: 100%; background: var(--d-mid, #6b6b6b); }
 .field li.me .sbar2 > span { background: var(--blue); }
 .rcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .rcard { padding: 20px; background: var(--box); }
