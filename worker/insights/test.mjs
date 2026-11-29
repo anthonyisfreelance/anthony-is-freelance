@@ -1509,6 +1509,22 @@ if (BASE) {
     assert.doesNotThrow(() => new Function(INSIGHTS_SCRIPT));
   });
 
+  await test('info panels: a button beside headline numbers, one panel each, none in print', async () => {
+    const { info, infoPanels, INFO } = await import('./info.js');
+    assert.equal(info('nope'), '');
+    assert.match(info('named'), /popovertarget="info-named"/);
+    assert.equal((infoPanels(info('named') + info('named') + info('place')).match(/class="info-panel"/g) || []).length, 2, 'one panel per number');
+    for (const [k, i] of Object.entries(INFO)) for (const f of ['title', 'what', 'how', 'from']) assert.ok(i[f] && !/—|–/.test(i[f]), `${k}.${f}`);
+    const ov = await get('/admin/samples/ai-overview/').then((x) => x.text());
+    for (const k of ['named', 'place', 'pageone', 'found-shop', 'funnel-shop']) {
+      assert.match(ov, new RegExp(`popovertarget="info-${k}"`), `button for ${k}`);
+      assert.match(ov, new RegExp(`id="info-${k}" popover`), `panel for ${k}`);
+    }
+    const ga = await get('/admin/samples/ai-ga4/').then((x) => x.text());
+    for (const k of ['revenue', 'orders', 'rate-shop', 'visits']) assert.match(ga, new RegExp(`id="info-${k}" popover`));
+    assert.match(ga, /@media print \{ \.info, \.info-panel \{ display: none !important; \} \}/);
+  });
+
   await test('no green, amber or red on the insights pages', async () => {
     for (const t of ['ga4', '', 'competitors']) {
       const page = await get(`/admin/samples/ai-${t || 'visibility'}/`).then((x) => x.text());

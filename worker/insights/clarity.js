@@ -12,6 +12,7 @@
 
 import { esc, fmtDate } from '../docs/shared.js';
 import { tabHero } from './hero.js';
+import { info } from './info.js';
 import { db, now, parse } from './db.js';
 import { capture, cleanColour } from './screen.js';
 import { phoneFrame } from './dashboard.js';
@@ -314,7 +315,8 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   if (!t.days) {
     return `<div class="run-bar"><div class="grow">No snapshots yet<span>The first one is saved tomorrow morning, or now with the button.</span></div>${fetchBtn}</div>`;
   }
-  const card = (label, value, means, lead = false) => `<div class="ga-card${lead ? ' lead' : ''}"><p class="lbl">${esc(label)}</p><p class="big">${value}</p><p class="means">${esc(means)}</p></div>`;
+  const ABOUT = { 'Rage clicks': 'rage', 'Dead clicks': 'dead', 'Quick backs': 'quickback' };
+  const card = (label, value, means, lead = false) => `<div class="ga-card${lead ? ' lead' : ''}"><p class="lbl">${esc(label)}${info(ABOUT[label] || '')}</p><p class="big">${value}</p><p class="means">${esc(means)}</p></div>`;
   const worst = b.worst.slice(0, 5);
   const shotSrc = (url) => (sample ? hrefs.shot?.(url) : `/admin/brands/${brand.slug}/page-shot/?u=${encodeURIComponent(url)}&t=${encodeURIComponent(shots.get(url)?.taken_at || '')}`);
   const rows = worst

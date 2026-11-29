@@ -9,6 +9,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { tabHero } from './hero.js';
+import { info } from './info.js';
 import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
@@ -273,7 +274,7 @@ function leadBlock(board, who, unit) {
     .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
     .join('');
   return `<div class="sum-score">
-    <div class="score-side"><p class="eyebrow-d">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}</p><ol class="score-list">${rows}</ol></div>
+    <div class="score-side"><p class="eyebrow-d">Named most, of ${plural(board.n, unit === 'answers' ? 'answer' : 'AI Overview')}${info('place')}</p><ol class="score-list">${rows}</ol></div>
     <p class="score-how">Counted from questions that don't already name you, so every business starts level. Each business counts once per answer. Answers vary from run to run, so read the direction over several runs, not one.</p>
   </div>`;
 }
@@ -314,7 +315,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
-  const tile = (value, label, st, chg = null, cls = '', cnt = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}</p>${cnt ? `<p class="cnt">${cnt}</p>` : ''}${st ? `<p class="verdict ${st.cls}">${st.text}</p>` : ''}${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
+  const tile = (value, label, st, chg = null, cls = '', cnt = '', about = '') => `<div><p class="big${cls}">${value == null ? '–' : `${value}%`}${bigArrow(chg)}</p><p class="lbl">${label}${info(about)}</p>${cnt ? `<p class="cnt">${cnt}</p>` : ''}${st ? `<p class="verdict ${st.cls}">${st.text}</p>` : ''}${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}</div>`;
 
   // What to do next: each one from a number in this run, with what to watch next time.
   const pagesIn = (rows, skip = new Set()) => {
@@ -388,9 +389,9 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     <div class="sum-nums${engine === 'google_aio' ? ' one' : ''}">
       ${engine === 'google_aio'
         ? ''
-        : `${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), ' blue', count(gA))}
-      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), '', count(gB))}`}
-      ${tile(share, 'of all the business mentions in those answers are you', null, null, '', `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')}`)}
+        : `${tile(rateOf(gA), 'when buyers just ask for the best', standing(gA), change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), ' blue', count(gA), 'groupA')}
+      ${tile(rateOf(gB), 'when they ask for freelance or independent', standing(gB), change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), '', count(gB), 'groupB')}`}
+      ${tile(share, 'of all the business mentions in those answers are you', null, null, '', `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')}`, 'share')}
     </div>
     <div class="sum-next">
       <h2>What to do next</h2>

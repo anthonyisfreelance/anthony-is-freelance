@@ -253,6 +253,19 @@ lead on Competitors, the headline on GA4 and Behaviour, the total on Site checks
 benchmark bands, and no green, amber or red: the data check badge is a ring, a filled dot or a
 filled block, and the words say which.
 
+## The opening of each tab, and "About this number"
+
+Every tab opens the same way as the Overview, on white (`hero.js`, `tabHero`): the eyebrow and a
+big heading on the left, the finding in large copy on the right. The detail tabs have no dark
+bands; only the top bar, the Overview's spotlight and the footer are dark.
+
+Headline numbers and a few section headings carry a small "i" button (`info.js`). It opens a panel
+that says what the number is, how it's counted and where it's from: the right half of the page on a
+wide screen, sliding up from the bottom on a phone, like the site's privacy panel. It uses the
+browser's own popover, so there is no script. The words live in `INFO`, one entry per number; the
+page shell adds one panel for each button on the page. The page itself still says what each number
+means, because the panels aren't in the PDF.
+
 ## Shop or service, and where people drop out
 
 - **Shop or service** is worked out by each audit (`detectGoal` in `audit.js`), from a first GA4 call listing every event in the period: purchases mean a shop; otherwise the site's key event (enquiry-like names first, such as `generate_lead`) means a service, counted as enquiries. Shop steps with no purchases still read as a shop, with the purchase tracking flagged. No key event at all reads as a service with no enquiry tracked. The audit saves the answer and why (`goal.reason`, shown above the data check). "Shop or service" in Settings only overrides it.
