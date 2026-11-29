@@ -9,7 +9,7 @@ import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
-import { rangeCaps, changeWords, num, money, funnelBlock, worthOf } from './ga4view.js';
+import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText } from './ga4view.js';
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words, badge } from './tone.js';
 import { RATINGS } from './audit.js';
@@ -340,11 +340,13 @@ function weekBlock(o) {
   const label = `Visits per week, from ${num(now[0])} to ${num(now[now.length - 1])}${before ? `, against ${num(before[0])} to ${num(before[before.length - 1])} before` : ''}`;
   const last = now.length - 1;
   const ticks = [...new Set([0, Math.round(last / 3), Math.round((2 * last) / 3), last])].map((i) => `<span>${esc(dayLabel(o.x.period.start, i * 7))}</span>`).join('');
-  const was = o.x.compare?.kind === 'year' ? 'Last year' : 'The period before';
+  const was = o.x.compare?.kind === 'year' ? 'the same weeks last year' : 'the weeks before';
+  const nowSpan = spanText(o.x.period.start, o.x.period.end);
+  const wasSpan = o.x.compare ? spanText(o.x.compare.start, o.x.compare.end) : '';
   return `<section class="ov-sec">
-    ${heading('Week by week', 'Visits, week by week', 2, before ? `This period against ${was.toLowerCase()}.` : 'Visits each week this period.')}
+    ${heading('Week by week', 'Visits, week by week', 2, before ? `${nowSpan} against ${was}, ${wasSpan}.` : `Visits each week, ${nowSpan}.`)}
     <div class="ov-chart">
-      <p class="ov-key"><span class="now">This period</span>${before ? `<span class="was">${esc(was)}</span>` : ''}</p>
+      <p class="ov-key"><span class="now">${esc(nowSpan)}</span>${before ? `<span class="was">${esc(wasSpan)}</span>` : ''}</p>
       <svg viewBox="0 0 1000 210" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
         <line x1="0" y1="205" x2="1000" y2="205" class="ax"/>
         ${before ? `<polyline points="${pts(before)}" class="was"/>` : ''}
@@ -828,6 +830,86 @@ body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border
 body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: var(--line); }
 body.site .h2h td.beat { color: var(--ink); background: var(--box); }
 html:has(body.site) { background: #ffffff; }
+
+/* ---- QA round, 29 November 2026 ---- */
+/* The menu stays at the top as the page scrolls; the second row is a light grey band. */
+body.site .sheet > .tabs-row { position: sticky; top: 0; z-index: 40; background: #ffffff; }
+body.site .sheet > .sub-tabs { margin: 0; padding: 16px 24px; background: var(--box); }
+/* Every page opens the same way, the copy sitting on the heading's baseline. */
+.ov-hero.tab { align-items: end; }
+.ov-hero.tab .ov-small { margin: 0; }
+/* Change badges are square, and a row with no changes keeps no empty space for them. */
+body.site .chg-badge { border-radius: 0; }
+.ov-stats:not(:has(.chg-badge)) .ov-chg, .rcards:not(:has(.chg-badge)) .chg-badge-line { display: none; }
+/* A row of headline numbers shares its lines, so a label on two lines keeps every hairline level. */
+.ov-stat { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 16px; align-content: start; }
+.ov-stats:not(:has(.chg-badge)) .ov-stat { grid-row: span 3; }
+/* "About this number" always sits at the right of its label or heading. */
+.ov-stat dt > .info, .ov-h2 > .info, body.site .sec h2 > .info, body.site .sec.full > h2 > .info { float: right; margin: 6px 0 0 16px; }
+/* Big numbers in tables are blue, like every other big number. */
+.ov-table td b { color: var(--blue); }
+/* The Overview's next steps: one set of columns for every row, so the headings all line up. */
+.ov-next { display: grid; grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1fr) auto; column-gap: 40px; }
+.ov-next li { grid-column: 1 / -1; grid-template-columns: subgrid; }
+/* An assistant's next steps: a real heading, the wins under a small one, shorter lines, more air. */
+body.site .summary h2.ov-h2 { margin: 0; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
+body.site .summary h2.ov-h2::before, body.site .summary h2.ov-h2::after { content: none; }
+body.site .sum-next .steps { margin-top: 48px; }
+body.site .steps li { padding: 40px 0; }
+body.site .steps li:last-child { border-bottom: 0; }
+body.site .steps .step { max-width: 880px; }
+body.site .sum-wins { padding-top: 64px; }
+body.site .sum-wins .ov-eyebrow { margin-bottom: 16px; }
+body.site .steps.wins li { padding: 24px 0; align-items: center; }
+body.site .steps.wins .n { font-size: 38px; }
+/* Found in AI: the numbers first, the note under them. */
+.ai-all .ov-stats { margin-top: 0; }
+.ai-all .ov-body { margin-top: 48px; }
+/* Who is named most: your own row in ink with a small "you" mark, not all in blue. */
+.ai-field .score-list li.me, .ai-field .score-list li.me .pts { color: var(--ink); }
+.ai-field .score-list .who small, .field .nm small { margin-left: 8px; padding: 2px 6px; border: 1px solid var(--blue); font: 500 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); vertical-align: middle; }
+/* The homepage peeks a little way down the page and back, like the recordings on the site. */
+.ov-screen.tall img { animation: ov-peek 14s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+@keyframes ov-peek { 0%, 18% { transform: translateY(0); } 44%, 62% { transform: translateY(max(calc(-100% + 100cqh), -90cqh)); } 88%, 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .ov-screen.tall img { animation: none; } }
+/* Visits: the funnel takes half the width, like the blocks below it; its bars are ink, not blue. */
+body.site .fn .changed-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+body.site .fn-parts .div .one > span { background: var(--ink); }
+body.site .sec > p + .table-wrap, body.site .sec > .sec-note + .table-wrap { margin-top: 24px; }
+body.site .ga-ai .ov-stats { margin-top: 48px; }
+body.site .ga-check { display: flex; align-items: center; }
+body.site details.ga-more > summary { margin: 40px 0 0; padding: 32px 24px; background: var(--box); font-size: 26px; }
+body.site details.ga-more > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--ink); font-size: 22px; }
+body.site details.ga-more[open] > summary::before { content: '−'; }
+body.site details.ga-more > summary small { flex-basis: 100%; padding-left: 52px; }
+/* Found on Google: room in the bands, figures right-aligned, the same size as the table above. */
+body.site .band > * + * { margin-top: 12px; }
+body.site td.r { text-align: right; }
+body.site td:last-child, body.site th:last-child { padding-right: 0; }
+body.site td.r .tag { display: flex; justify-content: flex-end; margin: 4px 0 0; }
+body.site .movers li { padding: 14px 0; font: 500 16px/1.35 var(--display); }
+.dist-row { grid-template-columns: 150px minmax(0, 1fr) 56px; }
+/* Competitors: group names in sentence case, a key for the shading, page addresses under their names, and cards read number, name, detail. */
+body.site .h2h thead th { text-transform: none; font: 500 14px/1.3 var(--display); }
+.h2h-key { display: flex; align-items: center; gap: 10px; margin: 16px 0 0; font: 400 14px/1.5 var(--serif); color: var(--muted); }
+.h2h-key .sw { flex: none; width: 16px; height: 16px; background: var(--box); border: 1px solid var(--line); }
+td .pg { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; }
+td .pg .url { display: block; margin-top: 4px; }
+body.site .rcard { padding-top: 0; border-top: 0; }
+body.site .rcard .big { margin: 0; }
+body.site .rcard .lbl { margin-top: 12px; font: 500 18px/1.3 var(--display); letter-spacing: 0; text-transform: none; }
+body.site .rcard .rc-more { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+@media (max-width: 1023px) {
+  .ov-next { grid-template-columns: 64px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  body.site .sec h2, body.site .sec.full > h2, body.site .detail-h, body.site .summary h2.ov-h2 { font-size: 28px; }
+  body.site .sec > h3, body.site .sub-h { font-size: 22px; }
+  body.site .fn .changed-2 { grid-template-columns: 1fr; }
+  body.site details.ga-more > summary { padding: 24px 16px; font-size: 20px; }
+  body.site details.ga-more > summary small { padding-left: 0; }
+  .dist-row { grid-template-columns: 110px minmax(0, 1fr) 48px; }
+}
 /* The first section under the tabs (or the run bar) needs no line of its own: the tabs have one. */
 body.site .sheet > :is(.sub-tabs, .run-bar, .run-strip) + .sec { border-top: 0; padding-top: 40px; }
 body.site .table-wrap { overflow-x: auto; }

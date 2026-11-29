@@ -107,13 +107,17 @@ export const INSIGHTS_SCRIPT = `
       });
     });
   });
+  // Opening "Show the detail" brings it to the top of the screen, so it's clear what opened.
+  document.querySelectorAll('details.ga-more').forEach(function (d) {
+    d.addEventListener('toggle', function () { if (d.open && d.getAttribute('data-revealing') !== '1') d.querySelector('summary').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+  });
   // A link to something inside a closed "Show the detail" opens it first.
   function reveal() {
     var id = location.hash.slice(1);
     var t = id && document.getElementById(id);
     if (!t) return;
     var d = t.closest('details');
-    if (d && !d.open) { d.open = true; t.scrollIntoView(); }
+    if (d && !d.open) { d.setAttribute('data-revealing', '1'); d.open = true; t.scrollIntoView(); setTimeout(function () { d.removeAttribute('data-revealing'); }, 600); }
   }
   window.addEventListener('hashchange', reveal);
   reveal();
@@ -128,10 +132,10 @@ export const INSIGHTS_SCRIPT = `
       if (opening) { var f = t.querySelector('select, input'); if (f) f.focus(); }
     });
   });
-  // The Overview's numbers count up from nothing, easing out, the first time each comes into
-  // view. The real number is already in the page, for reduced motion and anyone without scripts.
+  // The headline numbers (At a glance and the spotlight) count up from nothing, easing out, the
+  // first time each comes into view; the rest stay still. The real number is already in the page, for reduced motion and anyone without scripts.
   // Ordinals ("1st") and page paths are left as they are.
-  var counts = [].filter.call(document.querySelectorAll('.ov-giant, .ov-num, .ov-table td b, .gap-row .v, .totals dd'), function (el) {
+  var counts = [].filter.call(document.querySelectorAll('.ov-giant, .ov-stats .ov-num'), function (el) {
     return /^(\\D*?)(\\d[\\d,]*(?:\\.\\d+)?)(%|\\s?pts|\\s?points)?$/.test(el.textContent.trim());
   });
   if (counts.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -255,14 +259,14 @@ export function brandsPage({ base, brands, sample = false }) {
       return `<div class="adm-row">
       <div class="c-name"><a href="${esc(admin)}"><b>${esc(b.name)}</b></a><span>${esc((b.match_domains || []).join(', '))}</span></div>
       <div class="c-meta">${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'}<span>${b.active === 0 ? 'Weekly run off' : `Weekly on ${esc(WEEKDAYS[b.run_weekday] || '')}s`} · ${b.prompt_count} prompts</span></div>
-      <div class="c-act"><a class="ghost small primary" href="${esc(admin)}">Open</a><a class="ghost small" href="${esc(sample ? '#' : `/admin/brands/${b.slug}/runs/`)}">Runs</a><a class="ghost small" href="${esc(sample ? '#' : `/admin/brands/${b.slug}/edit/`)}">Edit</a><a class="ghost small" href="${esc(b.settingsHref || `/admin/brands/${b.slug}/settings/`)}">Settings</a></div>
+      <div class="c-act"><a class="ghost small primary" href="${esc(admin)}">Open</a>${sample ? '' : `<a class="ghost small" href="/admin/brands/${esc(b.slug)}/export/" download>Download</a>`}</div>
     </div>`;
     })
     .join('');
   const body = `
   ${masthead('Insights', 'Admin')}
   <h1>${eyebrow('Anthony is Freelance')}Clients</h1>
-  <p class="sec-note">Open shows a client's pages exactly as the client sees them. Runs has every run, audit and snapshot to start; Edit has what you check and write by hand.</p>
+  <p class="sec-note">Open shows a client's pages exactly as they see them; their Runs, Edit and Settings are under Admin in the menu. Download gives everything for one client as one file, for keeping or for Claude to read; Download everything does every client.</p>
   <div class="adm brand-list"><div>${rows || '<p class="empty">No clients yet. Add the first one.</p>'}</div></div>
   <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a client</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
   ${sample ? '' : tools()}`;

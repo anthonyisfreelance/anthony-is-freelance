@@ -42,6 +42,15 @@ export function safeLink(url, label, cls = '') {
 
 /* ---------- Numbers ---------- */
 
+// What a group of questions is called on the client's pages. Group names in the prompt list are
+// Anthony's working labels ("Recommendation, no modifier"), so the two main groups get plain words;
+// any others keep the name he gave them.
+export function groupLabel(brand, g) {
+  if (g === 'A') return 'Just asking for the best';
+  if (g === 'B') return 'With the words that describe you';
+  return brand.groups?.[g] || `Group ${g}`;
+}
+
 export function groupKeys(brand, rows = []) {
   return [...new Set([...Object.keys(brand.groups || {}), ...rows.map((r) => r.grp)])].sort();
 }
@@ -66,7 +75,7 @@ export function summarise(rows, brand) {
     const n = s.filter((r) => r.brand_named);
     return {
       key: g,
-      label: brand.groups?.[g] || `Group ${g}`,
+      label: groupLabel(brand, g),
       answers: s.length,
       named: n.length,
       position: avg(n.filter((r) => r.brand_position != null)),
@@ -268,7 +277,7 @@ export function leadTitle(board) {
   return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
 }
 
-export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map()) {
+export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '') {
   const who = engineName(engine);
   if (!m.scored) return '';
   const done = (p) => p.answers.filter((x) => x.status === 'done' && x.s_status);
@@ -374,15 +383,15 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     stat({ value: `${share}%`, label: 'Share of all business mentions', about: 'share', caption: `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')} in these ${unit}.` }),
     stat({ value: pctText(m.ownCited, m.scored), label: `${unit === 'answers' ? 'Answers' : 'AI Overviews'} that cite your site`, about: 'cited', caption: `${m.ownCited} of ${plural(m.scored, unit === 'answers' ? 'answer' : 'AI Overview')} used one of your pages as a source.` }),
   ];
-  return `${tabHero({ eyebrow: 'AI visibility', title: leadTitle(all), copy: leadSentence(all, who, unit) })}
+  return `${tabHero({ eyebrow: `How often ${who} names you`, title: leadTitle(all), copy: leadSentence(all, who, unit), under })}
   ${fieldBlock(all, who, unit, screen, brand, sites)}
   <section class="ov-sec ai-glance">${heading('The numbers', 'At a glance', 2, engine === 'google_aio' ? '' : gapWords(m))}<dl class="ov-stats">${glance.join('')}</dl></section>
   <section class="summary" aria-label="What to do next">
     <div class="sum-next">
-      <h2>What to do next</h2>
+      ${heading('Next steps', 'What to do next')}
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
     </div>
-    ${wins.length ? `<div class="sum-wins"><h2>Where you win</h2><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
+    ${wins.length ? `<div class="sum-wins"><p class="ov-eyebrow">Where you win</p><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
     <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers. ${esc(LIMITS[1])}</p>
   </section>`;
 }
@@ -394,13 +403,14 @@ function fieldBlock(board, who, unit, screen, brand, sites = new Map()) {
   const shown = board.list.slice(0, 6);
   if (board.me && !shown.includes(board.me)) shown.push(board.me);
   const rows = shown
-    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? 'You' : e.name)}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
+    .map((e) => `<li${e.isBrand ? ' class="me"' : ''}><span class="who">${esc(e.isBrand ? brand.name : e.name)}${e.isBrand ? ' <small>you</small>' : ''}</span><span class="sbar"><span style="width:${pct(e.answers, board.n)}%"></span></span><span class="pts">${e.answers} of ${board.n}</span></li>`)
     .join('');
   // The homepage of whoever is named most: the client's when they lead, otherwise the leader's.
   const lead = board.list[0];
   const phone = topPhone(lead, { brand, screen, sites });
   const shot = phone ? phoneTile(phone.name, phone) : '';
-  const note = lead ? `<p class="field-shot">${topCaption(phone, lead)}${lead.isBrand && screen?.action ? ` ${screen.action}` : ''}</p>` : '';
+  // The picture speaks for itself; only a missing one is explained, and only to Anthony.
+  const note = lead && !phone ? `<p class="field-shot" data-admin>${topCaption(phone, lead)}</p>` : '';
   return `<section class="ov-floor ai-field">
     ${shot}
     <div class="ov-copy">
@@ -511,8 +521,8 @@ export function trendChart(trend, brand) {
   const y = (v) => T + (1 - v / 100) * (H - T - Bm);
   const series = [
     { key: 'all', label: 'All answers', cls: 's-all', v: (p) => pct(p.named, p.n) },
-    { key: 'A', label: 'Group A', cls: 's-a', v: (p) => (p.na ? pct(p.nameda, p.na) : null) },
-    { key: 'B', label: 'Group B', cls: 's-b', v: (p) => (p.nb ? pct(p.namedb, p.nb) : null) },
+    { key: 'A', label: groupLabel(brand, 'A'), cls: 's-a', v: (p) => (p.na ? pct(p.nameda, p.na) : null) },
+    { key: 'B', label: groupLabel(brand, 'B'), cls: 's-b', v: (p) => (p.nb ? pct(p.namedb, p.nb) : null) },
   ];
   const grid = [0, 25, 50, 75, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('');
   const lines = series
@@ -616,7 +626,8 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
     if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), note, summaryBlock(m, prev, screen, brand, engine, sites), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    // How many searches showed an Overview sits under the opening, in small type.
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), summaryBlock(m, prev, screen, brand, engine, sites, `<p class="ov-small">Google showed an AI Overview on ${m.done} of ${seen} of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}. The numbers here are from those ${m.done}.</p>`), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
@@ -624,7 +635,7 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
-    `<section class="sec full"><h2>Trend</h2>${trendChart(trend, brand)}</section>`,
+    `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`,
     groupTable(m, link),
     insteadTable(m, link),
     citedTables(m),

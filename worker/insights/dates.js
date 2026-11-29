@@ -3,8 +3,9 @@ import { esc } from '../docs/shared.js';
 // The top right of every page: the dates its numbers cover. With more than one issue, it opens a
 // list of them (links, no script): picking one shows every page as it was on that date (?as=).
 // days: [{ day, label }] newest first; as: the day picked (null for the latest); href(day).
-export function datePicker({ label, days = [], as = null, href }) {
-  const text = esc(label || (days[0] ? days[0].label : 'No data yet'));
+// sub: a second, smaller line (what the numbers are compared with).
+export function datePicker({ label, sub = '', days = [], as = null, href }) {
+  const text = `<span class="dates-main">${esc(label || (days[0] ? days[0].label : 'No data yet'))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   if (days.length < 2) return `<span class="ov-badge soft dates">${text}</span>`;
   const item = (d, i) => `<li><a href="${esc(href(i === 0 ? null : d.day))}"${(as ? d.day === as : i === 0) ? ' aria-current="true"' : ''}>${i === 0 ? `Latest, ${esc(d.label)}` : esc(d.label)}</a></li>`;
   return `<details class="dates"><summary class="ov-badge soft">${text}<span class="caret" aria-hidden="true"></span></summary>
@@ -14,6 +15,7 @@ export function datePicker({ label, days = [], as = null, href }) {
 export const DATES_CSS = `
 .dates { position: relative; }
 .dates > summary { display: inline-flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; }
+.dates-main small { display: block; margin-top: 4px; font: 500 12px/1.2 var(--display); text-transform: none; color: var(--muted); }
 .dates > summary::-webkit-details-marker { display: none; }
 .dates .caret { width: 8px; height: 8px; margin-top: -4px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
 .dates[open] .caret { margin-top: 4px; transform: rotate(-135deg); }

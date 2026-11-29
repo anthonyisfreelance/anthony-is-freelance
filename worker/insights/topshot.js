@@ -45,3 +45,40 @@ export async function topShots(env, limit = 1) {
   }
   return done;
 }
+
+// Their sites, kept fresh without pressing anything: one competitor a cron tick, from each client's
+// latest finished ChatGPT run. The top five with a known website are checked (homepage screenshot,
+// schema, llms.txt, robots.txt) once a week. Each check is one Browser Rendering screenshot, about
+// 15 seconds of the free 10 minutes a day; the fetches cost nothing.
+const WEEK_MS = 7 * 86400000;
+export async function rivalSweep(env) {
+  if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return null;
+  const d = db(env);
+  const { results: latest } = await d
+    .prepare(`SELECT r.id, r.brand_id FROM runs r JOIN brands b ON b.id = r.brand_id WHERE r.engine = 'chatgpt' AND r.status = 'complete'
+      AND r.started_at = (SELECT max(started_at) FROM runs WHERE brand_id = r.brand_id AND engine = 'chatgpt' AND status = 'complete') ORDER BY r.brand_id`)
+    .all();
+  for (const run of latest) {
+    const brand = brandOf(await d.prepare(`SELECT * FROM brands WHERE id = ?`).bind(run.brand_id).first());
+    if (!brand) continue;
+    const { results: rows } = await d
+      .prepare(`SELECT a.id, a.prompt_text, a.grp, a.status, a.citations, s.status AS s_status, s.brand_named, s.brand_position, s.recommended
+        FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
+      .bind(run.id)
+      .all();
+    const sites = await rivalSites(env, brand.id);
+    const due = competitorsOf(rows, brand).rivals.slice(0, 5).find((r) => {
+      const was = sites.get(r.key);
+      return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < WEEK_MS);
+    });
+    if (!due) continue;
+    try {
+      await checkRival(env, brand, due.key, due.name, due.site || sites.get(due.key).domain);
+      return { brand: brand.id, rival: due.key };
+    } catch (e) {
+      console.error('[insights] rival sweep', brand.id, e.message);
+      return null;
+    }
+  }
+  return null;
+}

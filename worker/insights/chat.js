@@ -138,17 +138,27 @@ export async function ask(env, { brand, o, checks, question, source }) {
 }
 
 // The box in the corner of the client view. The page script (pages.js) runs it.
+// A speech bubble with a question mark, and a cross for when the box is open. Thin lines, like the
+// site's own icons.
+const ICON_ASK = '<svg class="ic ic-ask" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.5v.3"/><path d="M12 14.4v.1"/></svg>';
+const ICON_CLOSE = '<svg class="ic ic-close" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
 export function askBox(post, left) {
-  return `<aside class="ask" id="ask" data-post="${post}"><button type="button" class="ask-open" aria-expanded="false" aria-controls="ask-panel">Ask about this report</button>
+  return `<aside class="ask" id="ask" data-post="${post}"><button type="button" class="ask-open" aria-expanded="false" aria-controls="ask-panel">${ICON_ASK}${ICON_CLOSE}<span class="when-closed">Ask about this report</span><span class="when-open">Close</span></button>
     <div class="ask-panel" id="ask-panel" hidden><p class="ask-h">Ask about this report</p><div class="ask-log" aria-live="polite"></div>
     <form class="ask-form"><label class="sr" for="ask-q">Your question</label><textarea id="ask-q" maxlength="400" rows="3" placeholder="For example: why did visits from Google drop?"></textarea>
-    <button type="submit" class="btn">Ask</button><p class="ask-note">Answers come from this report's numbers only.${left == null ? '' : ` <span class="ask-left">${left}</span> of ${MONTHLY} questions left this month.`} Every question is read by Anthony.</p></form></div></aside>`;
+    <button type="submit" class="btn">Ask</button>${left == null ? '' : `<p class="ask-note"><span class="ask-left">${left}</span> of ${MONTHLY} questions left this month.</p>`}</form></div></aside>`;
 }
 
 export const ASK_CSS = `
 .ask { position: fixed; right: 24px; bottom: 24px; z-index: 50; font: 400 15px/1.45 var(--serif); }
-.ask-open { padding: 14px 20px; border: 0; background: var(--ink, #111111); color: #ffffff; font: 500 14px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
-.ask-panel { position: absolute; right: 0; bottom: 56px; width: min(380px, calc(100vw - 48px)); max-height: 70vh; overflow: auto; padding: 20px; background: #ffffff; border: 1px solid var(--ink, #111111); }
+.ask-open { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; padding: 14px 20px; border: 0; background: var(--ink, #111111); color: #ffffff; font: 500 14px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
+.ask { display: flex; flex-direction: column; align-items: flex-end; }
+.ask-open .ic { flex: none; }
+.ask-open .ic-close, .ask-open .when-open { display: none; }
+.ask-open[aria-expanded="true"] .ic-close, .ask-open[aria-expanded="true"] .when-open { display: inline; }
+.ask-open[aria-expanded="true"] .ic-ask, .ask-open[aria-expanded="true"] .when-closed { display: none; }
+.ask-panel { position: absolute; right: 0; bottom: 56px; width: min(380px, calc(100vw - 48px)); max-height: 70vh; overflow: auto; padding: 20px; background: #ffffff; border: 1px solid var(--line, #d8d8d8); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08); }
 .ask-h { margin: 0 0 12px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
 .ask-log p { margin: 0 0 12px; }
 .ask-log .q { font: 500 15px/1.4 var(--display); }

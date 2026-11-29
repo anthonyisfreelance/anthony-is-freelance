@@ -5,7 +5,7 @@ import { esc } from '../docs/shared.js';
 import { competitorsOf } from './competitors.js';
 import { engineName } from './engine.js';
 import { tabHero } from './hero.js';
-import { stat, heading } from './parts.js';
+import { stat } from './parts.js';
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const unitOf = (e) => (e === 'google_aio' ? 'AI Overviews' : 'answers');
@@ -33,6 +33,7 @@ export function aiAllTab({ brand, items = [], href = (e) => e }) {
     const lead = c.top && !c.top.isBrand ? ` ${c.top.name} is named most, in ${c.top.answers}.` : '';
     return stat({ value: `${rate(c)}%`, label: engineName(engine), about: 'assistant', chg, caption: `${c.me.answers} of ${c.n} ${unitOf(engine)}. ${place}${lead}`, href: href(engine), linkText: 'Open' });
   });
-  return `${tabHero({ eyebrow: 'Found in AI', title, copy: esc(copy) })}
-  <section class="ov-sec">${heading('The numbers', 'Each assistant', 2, 'Each one is asked the same questions, several times, and counted on its own: they answer differently, so the numbers are never added together. Google AI Overviews checks your top Google searches instead.')}<dl class="ov-stats">${stats.join('')}</dl></section>`;
+  return `${tabHero({ eyebrow: 'Every assistant, side by side', title, copy: esc(copy) })}
+  <section class="ov-sec ai-all"><dl class="ov-stats">${stats.join('')}</dl>
+    <p class="ov-body">Each assistant is asked the same questions, several times, and counted on its own: they answer differently, so the numbers are never added together. Google AI Overviews checks your top Google searches instead.</p></section>`;
 }

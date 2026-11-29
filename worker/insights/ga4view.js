@@ -207,12 +207,10 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   if (!report) {
     // On the tab: the same opening as the Overview, then the dates, the data check and the cards.
     const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
-    return `${tabHero({ eyebrow: x.goal.shop ? 'Visits and orders' : 'Visits and enquiries', title: lead.title, copy: esc(lead.copy) })}
+    // The dates sit top right (dates.js); the data check is one small line with its About panel.
+    const check = `<p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
+    return `${tabHero({ eyebrow: x.goal.shop ? 'What visits turned into orders' : 'What visits turned into enquiries', title: lead.title, copy: esc(lead.copy), under: check })}
   <section class="summary ga2" aria-label="Summary">
-    <div class="ga-head">
-      <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
-      ${checkBadge}
-    </div>
     <div class="ga-cards">${cards.join('')}</div>
   </section>`;
   }
@@ -267,7 +265,7 @@ function positionsBlock(x, report) {
   return `<section class="sec full gpos"><h2>Google positions, UK</h2>
     <p class="sec-note">Every UK search you showed up for at least ${R.min} times, by your average place in the results.${p.average.now != null ? ` Average position ${p.average.now.toFixed(1)}${avgC ? ` ${tag(avgC, { sm: true })}` : ''}.` : ''}${p.capped ? ' Read from the top 2,000 searches.' : ''}</p>
     <div class="bands">${tiles}</div>
-    <div class="dist">${stack('now', 'This period')}${has ? stack('before', x.compare.kind === 'year' ? 'Last year' : 'Before') : ''}</div>
+    <div class="dist">${stack('now', spanText(x.period.start, x.period.end))}${has ? stack('before', spanText(x.compare.start, x.compare.end)) : ''}</div>
     <h3 class="sub-h">Top searches</h3>
     ${tbl(report, `<th>Search</th><th class="r">Clicks</th><th class="r">Position</th>${has ? '<th class="r">Change</th>' : ''}`, top, 'No searches yet.', has ? 4 : 3)}
     ${has ? `<div class="movers-2">${movers(p.up, 'Biggest climbs', 'No searches climbed by a full place.')}${movers(p.down, 'Biggest drops', 'No searches dropped by a full place.')}</div><p class="sec-note">Climbs and drops compare searches seen at least ${R.mover} times in both periods.</p>` : ''}
@@ -344,7 +342,12 @@ function changedBlock(x) {
 /* ---------- Trend, week by week ---------- */
 
 // A small line chart: this period in blue, the comparison period behind it in grey.
-function lineChart(now, before, { title, fmt }) {
+// A short date ("31 Aug"), and a week's start date counted from the start of the period.
+export const shortDay = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const weekStart = (start, i) => shortDay(new Date(Date.parse(`${start}T12:00:00Z`) + i * 7 * 86400000).toISOString());
+export const spanText = (a, b) => `${shortDay(a)} to ${shortDay(b)}`;
+
+function lineChart(now, before, { title, fmt, start = null }) {
   const W = 560;
   const H = 180;
   const pad = { l: 8, r: 8, t: 16, b: 28 };
@@ -362,7 +365,7 @@ function lineChart(now, before, { title, fmt }) {
       ${before ? `<path d="${path(before)}" class="was"/>` : ''}
       <path d="${path(now)}" class="now"/>
       <circle cx="${xAt(last).toFixed(1)}" cy="${yAt(now[last] ?? 0).toFixed(1)}" r="4" class="dot"/>
-      ${ticks.map((i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">Week ${i + 1}</text>`).join('')}
+      ${ticks.map((i) => `<text x="${xAt(i).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${start ? `Week of ${weekStart(start, i)}` : `Week ${i + 1}`}</text>`).join('')}
     </svg></figure>`;
 }
 
@@ -376,12 +379,13 @@ function trendBlock(x) {
   const now = cut(t.now);
   const before = cut(t.before);
   const shop = x.goal.shop;
-  const visits = lineChart(now.map((w) => w.sessions), before?.map((w) => w.sessions), { title: 'Visits per week', fmt: num });
+  const start = x.period.start;
+  const visits = lineChart(now.map((w) => w.sessions), before?.map((w) => w.sessions), { title: 'Visits per week', fmt: num, start });
   const second = shop
-    ? lineChart(now.map((w) => w.revenue), before?.map((w) => w.revenue), { title: 'Revenue per week', fmt: (v) => money(v, x.currency) })
-    : lineChart(now.map((w) => w.conv), before?.map((w) => w.conv), { title: 'Enquiries per week', fmt: num });
+    ? lineChart(now.map((w) => w.revenue), before?.map((w) => w.revenue), { title: 'Revenue per week', fmt: (v) => money(v, x.currency), start })
+    : lineChart(now.map((w) => w.conv), before?.map((w) => w.conv), { title: 'Enquiries per week', fmt: num, start });
   return `<section class="sec full ga-trend"><h2>Week by week</h2>
-    <p class="sec-note">This period in blue${before ? `, ${x.compare.kind === 'year' ? 'the same weeks last year' : 'the period before'} in grey behind it` : ''}. Whole weeks only.</p>
+    <p class="sec-note">${spanText(x.period.start, x.period.end)} in blue${before ? `, ${spanText(x.compare.start, x.compare.end)} in grey behind it` : ''}. Whole weeks only.</p>
     <div class="tcharts">${visits}${second}</div></section>`;
 }
 
@@ -428,7 +432,15 @@ function foundBlock(x, { google: withGoogle = true } = {}) {
   const aiCard = `<div class="found-card"><p class="lbl">AI assistants</p><p class="big">${num(ai.now.sessions)} <small>visits</small></p>
     <p>${names ? `${names}.` : 'No visits from AI assistants yet.'}</p>
     <p>${num(ai.now.conv)} ${ai.now.conv === 1 ? w.one : w.noun}${convChg ? ` ${tag(convChg, { sm: true, text: convChg.text.charAt(0).toLowerCase() + convChg.text.slice(1) })}` : ''}.</p></div>`;
-  if (!withGoogle) return `<section class="sec full"><h2>Visits from AI assistants</h2><div class="found">${aiCard}</div></section>`;
+  if (!withGoogle) {
+    const share = x.totals.now.sessions ? Math.round((ai.now.sessions / x.totals.now.sessions) * 100) : 0;
+    const top = ai.list.filter((e) => e.now.sessions).sort((a, b) => b.now.sessions - a.now.sessions)[0];
+    return `<section class="ov-sec ga-ai">${headingOf('Visits from AI assistants', 'From AI answers to your site', 2, names ? `${names}.` : 'No visits from AI assistants yet.')}<dl class="ov-stats">
+      ${stat({ value: num(ai.now.sessions), label: 'Visits from AI assistants', chg: changeWords(ai.now.sessions, ai.before?.sessions, x), caption: `${share}% of all visits.`, about: 'visits' })}
+      ${stat({ value: num(ai.now.conv), label: x.goal.shop ? 'Orders from AI assistants' : 'Enquiries from AI assistants', chg: convChg, caption: x.totals.now.conv ? `${Math.round((ai.now.conv / x.totals.now.conv) * 100)}% of all ${w.noun}.` : `No ${w.noun} yet.` })}
+      ${top ? stat({ value: num(top.now.sessions), label: `From ${top.name}`, chg: changeWords(top.now.sessions, top.before?.sessions, x), caption: 'The assistant that sends the most visits.' }) : ''}
+    </dl></section>`;
+  }
   return `<section class="sec full"><h2>Being found</h2><div class="found">${google}${aiCard}</div></section>`;
 }
 
@@ -663,7 +675,7 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     })
     .join('');
   const shown = audit
-    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value, google: false })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data, { google: false })}</details>`
+    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value, google: false })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Where people drop out by channel and country, AI assistants, devices and landing pages</small></summary>${auditDetail(audit.data, { google: false })}</details>`
     : '<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Run one on the Runs page.</p>';
   return `${bar}
   ${shown}
@@ -698,7 +710,7 @@ export function googleTab({ brand, audit = null, gaHref = '' }) {
     ...(pageOne != null ? [stat({ value: num(pageOne), label: 'Searches on page one', about: 'pageone', chg: pageOneWas != null ? changeWords(pageOne, pageOneWas, x) : null, caption: `UK searches where you show in the top 10.${top3 != null ? ` ${num(top3)} in the top 3.` : ''}` })] : []),
     ...(page2 != null ? [stat({ value: num(page2), label: 'Close to page one', chg: x.compare ? changeWords(page2, band('page2', 'before'), x, { neutral: true }) : null, caption: 'Searches on page two, the easiest to move up.' })] : []),
   ];
-  return `${tabHero({ eyebrow: 'Found on Google', title, copy: esc(copy) })}
+  return `${tabHero({ eyebrow: 'How Google shows you, in the UK', title, copy: esc(copy) })}
   <section class="ov-sec">${headingOf('The numbers', 'At a glance', 2, `From Search Console, ${rangeCaps(x.period.start, x.period.end).toLowerCase()}${x.compare ? `, against ${x.compare.kind === 'year' ? 'the same weeks last year' : 'the period before'}` : ''}.`)}<dl class="ov-stats">${stats.join('')}</dl></section>
   ${positionsBlock(x, false)}
   ${searchSection(x, false)}
