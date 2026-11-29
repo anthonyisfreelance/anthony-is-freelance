@@ -17,6 +17,7 @@ export const CLIENT_TABS = [
   ['competitors', 'competitors', 'Competitors'],
   ['visits', 'ga4', 'Visits'],
   ['behaviour', 'behaviour', 'Behaviour'],
+  ['checks', 'walkthrough', 'Site checks'],
 ];
 // The switches in Settings, by client path ('' is the Overview, always on).
 export const SWITCHABLE = CLIENT_TABS.filter(([k]) => k).map(([k, , label]) => [k, label]);
@@ -37,7 +38,7 @@ export const hiddenOf = (brand) => {
 // has: { run, audit, clarity } (booleans).
 export function clientTabs(brand, has) {
   const hidden = hiddenOf(brand);
-  const data = { '': true, ai: has.run, competitors: has.run, visits: has.audit, behaviour: has.clarity };
+  const data = { '': true, ai: has.run, competitors: has.run, visits: has.audit, behaviour: has.clarity, checks: has.checks };
   return CLIENT_TABS.filter(([k]) => data[k] && !hidden.includes(k));
 }
 

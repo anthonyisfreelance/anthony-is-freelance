@@ -1405,6 +1405,29 @@ if (BASE) {
     await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', asks_per_week: '3', run_weekday: '1', active: true, show_ai: true, show_competitors: true, show_visits: true, show_behaviour: true });
   });
 
+  await test('site walkthrough: a dated checklist, what was fixed since, in the client view and the Overview', async () => {
+    const tab = await get(`/admin/brands/${slug}/walkthrough/`).then((x) => x.text());
+    assert.match(tab, /No walkthrough yet/);
+    assert.match(tab, /name="s_add-to-basket"/, 'a shop gets the shop list');
+    const first = await act('walkthrough-save', slug, { done_on: '2026-10-01', 's_add-to-basket': 'fix', 'n_add-to-basket': 'Below the fold on an iPhone', s_returns: 'fix', s_reviews: 'working', extra: 'Gift wrap option hidden' });
+    assert.equal(first.ok, true, first.error);
+    const second = await act('walkthrough-save', slug, { done_on: '2026-11-20', 's_add-to-basket': 'working', s_returns: 'fix', s_reviews: 'fix', 's_x-gift-wrap-option-hidden': 'fix' });
+    assert.equal(second.ok, true, second.error);
+    const page = await get(second.go).then((x) => x.text());
+    assert.match(page, /Site checks/);
+    assert.match(page, /fixed since 1 Oct 2026/);
+    assert.match(page, /Fixed since last time[\s\S]*Add to basket is in view/);
+    assert.match(page, /To fix, new/);
+    assert.match(page, /Gift wrap option hidden/);
+    const client = await get(`/admin/brands/${slug}/client/checks/`).then((x) => x.text());
+    assert.match(client, /Site checks/);
+    assert.doesNotMatch(client, /<form|Save walkthrough/);
+    const ov = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(ov, /from the site checks/);
+    const exported = await get(`/admin/brands/${slug}/export/`).then((x) => x.json());
+    assert.equal(exported.clients[0].walkthroughs.length, 2);
+  });
+
   await test('log out ends the session', async () => {
     const r = await post('/admin/logout', {});
     assert.equal(r.status, 200);

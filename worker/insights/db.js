@@ -242,6 +242,19 @@ export const STEPS = [
   // 12: the client view (client.js): the tabs this client doesn't see, set in Settings (JSON list
   // of client paths, for example ["behaviour"]). Empty: every tab with data behind it.
   [`ALTER TABLE brands ADD COLUMN client_hidden TEXT NOT NULL DEFAULT '[]'`],
+  // 13: the site walkthrough (walkthrough.js): a dated checklist per client, each check working,
+  // to fix or doesn't apply, with a note. items is a JSON list of { key, label, status, note }.
+  [
+    `CREATE TABLE IF NOT EXISTS walkthroughs (
+      id INTEGER PRIMARY KEY,
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      done_on TEXT NOT NULL,
+      items TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS walkthroughs_brand ON walkthroughs (brand_id, done_on)`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
