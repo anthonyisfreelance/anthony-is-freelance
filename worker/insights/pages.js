@@ -13,6 +13,7 @@ import { TONE_CSS } from './tone.js';
 import { QA_TAG, QA_CSS } from './qa.js';
 import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { WALK_CSS } from './walkthrough.js';
+import { ASK_CSS } from './chat.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -184,10 +185,38 @@ export const INSIGHTS_SCRIPT = `
     timer = setInterval(step, 8000);
     setTimeout(step, 1500);
   }
+  // Questions about the report (chat.js): at the private link they post to the link; in the
+  // preview they go through the admin actions.
+  // The box is added after the page script, so it starts once the page has loaded.
+  function startAsk() {
+  var ask = document.getElementById('ask');
+  if (!ask) return;
+    var open = ask.querySelector('.ask-open'), panel = ask.querySelector('.ask-panel'), form = ask.querySelector('.ask-form'), log = ask.querySelector('.ask-log'), q = ask.querySelector('textarea');
+    var left = ask.querySelector('.ask-left');
+    open.addEventListener('click', function () { panel.hidden = !panel.hidden; open.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) q.focus(); });
+    function line(cls, text) { var p = document.createElement('p'); p.className = cls; p.textContent = text; log.appendChild(p); return p; }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var text = q.value.trim(); if (!text) return;
+      var target = ask.getAttribute('data-post');
+      var b = form.querySelector('button'); b.disabled = true;
+      line('q', text); var a = line('a', 'Thinking…'); q.value = '';
+      var req = target.indexOf('preview:') === 0
+        ? post({ action: 'ask', token: target.slice(8), fields: { question: text } })
+        : fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: text }) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Could not reach the server.' }; });
+      req.then(function (r) {
+        b.disabled = false;
+        a.textContent = r.ok ? r.answer : (r.error || 'Something went wrong.');
+        if (r.ok && r.left != null && left) left.textContent = String(r.left);
+        a.scrollIntoView({ block: 'nearest' });
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAsk); else startAsk();
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.
@@ -243,7 +272,7 @@ export function brandsPage({ base, brands, sample = false }) {
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
 const lines = (list) => esc((list || []).join('\n'));
 
-export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null }) {
+export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null }) {
   const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
@@ -294,6 +323,10 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
       : `<p class="sec-note">A private link that opens ${esc(b.name)}'s report with no login: the tabs as View as client shows them, read-only. Make it when the report is ready to share.</p>
         <p><button type="button" class="ghost primary" data-action="client-link" data-token="${esc(b.slug)}" data-label="Make the client link" data-wait="Making it…">Make the client link</button></p>`}
   </section>
+  ${questions ? `<section class="sec full" id="questions"><h2>Client questions</h2>
+    <p class="sec-note">What the client asked through "Ask about this report", and the answer they got. ${questions.left} of ${questions.monthly} left this month. Your own questions from View as client are marked and don't count.</p>
+    ${questions.list.length ? `<div class="adm brand-list"><div>${questions.list.map((q) => `<div class="adm-row qa-row"><div class="c-name"><b>${esc(q.question)}</b><span>${esc(q.answer)}</span></div><div class="c-meta">${esc(fmtDateTime(q.asked_at))}<span>${q.source === 'preview' ? 'Your preview' : 'Client'}${q.answerable ? '' : ', not answered from the report'}${q.note ? ` (${esc(q.note)})` : ''}</span></div></div>`).join('')}</div></div>` : '<p class="empty">No questions yet.</p>'}
+  </section>` : ''}
   <section class="sec full"><h2>Download</h2>
     <p class="sec-note">One file with everything insights holds for ${esc(b.name)}: settings, prompts, every run with each answer in full and its score, the GA4 audits, Clarity, competitors and QA notes. Screenshots are left out. Attach it to a chat with Claude to go through it.</p>
     <p><a class="ghost" href="/admin/brands/${esc(b.slug)}/export/" download>Download everything for ${esc(b.name)}</a></p>

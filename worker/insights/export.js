@@ -17,6 +17,7 @@ const ABOUT = [
   'audits: each GA4 and Search Console audit with its numbers (data). clarity_days: one Clarity snapshot a day.',
   'rivals: the last check of each competitor\'s site. reports: the reports made, without their copies of the numbers.',
   'walkthroughs: each walk through the site on a phone, every check working, to fix or doesn\'t apply, with a note.',
+  'questions: what the client asked about the report, and the answer they got.',
   'qa_notes: notes left on the pages while checking them.',
   'Times are UTC. AI answers vary from run to run: read the trend, not one answer.',
 ];
@@ -73,7 +74,7 @@ async function runAnswers(env, runId) {
 // One client, written piece by piece. `overview` works out the Overview's numbers (from index.js).
 async function writeBrand(env, brand, put, { overview }) {
   const id = brand.id;
-  const [prompts, runs, audits, clarity, rivals, reports, headlines, notes, walks] = await Promise.all([
+  const [prompts, runs, audits, clarity, rivals, reports, headlines, notes, walks, questions] = await Promise.all([
     all(env, `SELECT id, grp AS "group", position, text, active, created_at FROM prompts WHERE brand_id = ? ORDER BY grp, position`, id),
     all(env, `SELECT id, kind, week, engine, country, attempts, total, status, started_at, completed_at FROM runs WHERE brand_id = ? ORDER BY started_at DESC`, id),
     all(env, `SELECT id, start_date, end_date, data, created_at FROM audits WHERE brand_id = ? ORDER BY created_at DESC`, id),
@@ -83,6 +84,7 @@ async function writeBrand(env, brand, put, { overview }) {
     all(env, `SELECT ikey, title, standfirst, source, created_at FROM headlines WHERE brand_id = ? ORDER BY created_at DESC`, id),
     notesFor(env, { slug: brand.slug }),
     all(env, `SELECT done_on, items, created_at FROM walkthroughs WHERE brand_id = ? ORDER BY done_on DESC`, id),
+    all(env, `SELECT asked_at, question, answer, answerable, source FROM questions WHERE brand_id = ? ORDER BY asked_at DESC`, id).catch(() => []),
   ]);
   let o = null;
   try {
@@ -106,6 +108,7 @@ async function writeBrand(env, brand, put, { overview }) {
   await put(`,"rivals":${JSON.stringify(rivals.map((r) => ({ ...r, checks: parse(r.checks, {}), has_screenshot: !!r.has_screenshot })))}`);
   await put(`,"reports":${JSON.stringify(reports)}`);
   await put(`,"walkthroughs":${JSON.stringify(walks.map((w) => ({ ...w, items: parse(w.items, []) })))}`);
+  await put(`,"questions":${JSON.stringify(questions.map((q) => ({ ...q, answerable: !!q.answerable })))}`);
   await put(`,"qa_notes":${JSON.stringify(notes)}}`);
 }
 

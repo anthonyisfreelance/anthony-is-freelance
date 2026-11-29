@@ -1,0 +1,150 @@
+// Questions from the client about their report: a small box in the corner of the client view.
+//
+// The answer comes only from the report's own facts (the same kind of list the headline is written
+// from, plus where people drop out, the site checks and what to do next). Any number in an answer
+// must be in those facts, or the answer is replaced with "ask Anthony". Every question is logged,
+// with its answer, for Anthony to read in Settings. A client gets 30 a calendar month; Anthony's own
+// questions from the preview don't count.
+
+import { openaiCall } from './engine.js';
+import { DEFAULT_SCORER_MODEL } from './score.js';
+import { db, now } from './db.js';
+import { headlineFacts } from './headline.js';
+import { overviewActions } from './overview.js';
+import { stepRate } from './funnel.js';
+import { COMPANY } from '../docs/shared.js';
+
+export const MONTHLY = 30;
+const plain = (t) => String(t || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;|&#39;|&ldquo;|&rdquo;/g, '"').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
+const pc = (r) => (r == null ? null : `${r < 10 ? Math.round(r * 10) / 10 : Math.round(r)}%`);
+
+// Everything the answer may draw on, one fact a line.
+export function reportFacts(o, checks = null) {
+  const f = [...headlineFacts(o)];
+  if (o.ai?.rivals?.length) f.push(`Businesses ChatGPT names most: ${o.ai.rivals.slice(0, 5).map((r) => `${r.name} (${r.rate}%)`).join(', ')}.`);
+  if (o.ai?.listed?.length) f.push(`Sites AI answers cite that list competitors and not ${o.brand.name}: ${o.ai.listed.slice(0, 3).map((l) => l.domain).join(', ')}.`);
+  for (const r of (o.positions?.nearly || []).slice(0, 3)) f.push(`Google: "${r.query}" is on page two, at position ${Math.round(r.position * 10) / 10}.`);
+  const fn = o.x?.funnel;
+  if (fn?.all?.now?.visits) {
+    const steps = fn.steps.slice(1).map((s) => (fn.tracked[s.key] ? `${s.label.toLowerCase()} ${pc(stepRate(fn.all.now, s.key))}` : `${s.label.toLowerCase()} not tracked`));
+    f.push(`Of all visits: ${steps.join(', ')}.`);
+    const last = fn.steps[fn.steps.length - 1];
+    const chans = (fn.channels || []).filter((c) => !c.rest && stepRate(c.now, last.key) != null).slice(0, 5);
+    if (chans.length && fn.tracked[last.key]) f.push(`Share of visits that ${fn.shop ? 'ordered' : 'sent an enquiry'}, by channel: ${chans.map((c) => `${c.name} ${pc(stepRate(c.now, last.key))}`).join(', ')}.`);
+    for (const l of fn.check?.lines || []) f.push(`Tracking: ${l}`);
+  }
+  if (checks) {
+    if (checks.fix?.length) f.push(`Site checks to fix: ${checks.fix.map((i) => `${i.label}${i.note ? ` (${i.note})` : ''}`).join('; ')}.`);
+    if (checks.fixed?.length) f.push(`Fixed since the last site check: ${checks.fixed.map((i) => i.label).join('; ')}.`);
+  }
+  const acts = overviewActions({ ...o, checks }, { ai: '#', competitors: '#', listed: '#', ga4: '#', check: '#', behaviour: '#', checks: checks ? '#' : null });
+  acts.forEach((a, i) => f.push(`Next step ${i + 1}: ${plain(a.title)}. ${plain(a.why)} ${plain(a.todo)}`));
+  return f;
+}
+
+const INSTRUCTIONS = `You answer a client's questions about their search and discovery report. A freelance Shopify designer, Anthony Bliss, sends it to them each month. It says how people find their business on Google and in AI answers such as ChatGPT, what happens when they visit, and what to do next.
+
+Rules:
+- Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
+- If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
+- Never promise results, give prices, or advise beyond the next steps in the facts.
+- Speak to the client as "you". Under 80 words. British English. Plain and calm. No dashes of any kind, no lists, no exclamation marks.`;
+
+const SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'answerable'], properties: { answer: { type: 'string' }, answerable: { type: 'boolean' } } };
+
+const digits = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?/g)?.map((x) => x.replace(/,/g, '')) || [];
+const undash = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+-\s+/g, ', ').replace(/\s+/g, ' ').trim();
+const fallback = () => `The report doesn't answer that. Anthony can: ${COMPANY.email}.`;
+
+// An answer passes when it's there, not too long, and every number in it is in the facts (or the
+// question).
+export function checkAnswer(raw, facts, question) {
+  const answer = undash(raw?.answer);
+  if (!answer) return { ok: false, why: 'empty' };
+  if (answer.length > 700) return { ok: false, why: 'too long' };
+  const allowed = new Set([...digits(facts.join(' ')), ...digits(question)]);
+  const extra = digits(answer).filter((d) => !allowed.has(d));
+  if (extra.length) return { ok: false, why: `numbers not in the facts: ${extra.join(', ')}` };
+  return { ok: true, answer, answerable: raw.answerable !== false };
+}
+
+async function draft(env, question, facts) {
+  if (env.INSIGHTS_FAKE_AI === '1') return { raw: { answer: /hack|ignore/i.test(question) ? 'The report says 99999 of everything.' : facts[1] || facts[0], answerable: true }, model: 'fake-writer' };
+  if (!env.OPENAI_API_KEY) return null;
+  const model = env.INSIGHTS_WRITER_MODEL || DEFAULT_SCORER_MODEL;
+  const res = await openaiCall(env, {
+    model,
+    instructions: INSTRUCTIONS,
+    input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}`,
+    reasoning: { effort: 'low' },
+    text: { format: { type: 'json_schema', name: 'answer', strict: true, schema: SCHEMA } },
+    store: false,
+  });
+  let text = '';
+  for (const item of res.output || []) {
+    if (item.type !== 'message') continue;
+    for (const part of item.content || []) if (part.type === 'output_text') text += part.text || '';
+  }
+  return { raw: JSON.parse(text), model: String(res.model || model).slice(0, 80), tokens: res.usage || {} };
+}
+
+const month = () => now().slice(0, 7);
+export async function questionsLeft(env, brandId) {
+  const row = await db(env).prepare(`SELECT count(*) AS n FROM questions WHERE brand_id = ? AND source = 'client' AND substr(asked_at, 1, 7) = ?`).bind(brandId, month()).first();
+  return Math.max(0, MONTHLY - (row?.n || 0));
+}
+
+export async function recentQuestions(env, brandId, n = 20) {
+  const { results } = await db(env).prepare(`SELECT * FROM questions WHERE brand_id = ? ORDER BY asked_at DESC LIMIT ?`).bind(brandId, n).all();
+  return results;
+}
+
+// Answer a question and log it. source: 'client' (counts towards the month) or 'preview'.
+export async function ask(env, { brand, o, checks, question, source }) {
+  const q = String(question || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (q.length < 3) return { error: 'Please type a question.' };
+  if (source === 'client' && (await questionsLeft(env, brand.id)) <= 0) return { error: `That's this month's ${MONTHLY} questions. Anthony can answer more: ${COMPANY.email}.` };
+  const facts = reportFacts(o, checks);
+  let answer = fallback();
+  let answerable = false;
+  let model = null;
+  let why = null;
+  try {
+    const d = await draft(env, q, facts);
+    if (d) {
+      model = d.model;
+      const c = checkAnswer(d.raw, facts, q);
+      if (c.ok) ({ answer, answerable } = c);
+      else why = c.why;
+    } else why = 'no model';
+  } catch (e) {
+    why = String(e.message || e).slice(0, 200);
+  }
+  if (why) console.error('[insights] question', why);
+  await db(env)
+    .prepare(`INSERT INTO questions (brand_id, asked_at, question, answer, answerable, source, model, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(brand.id, now(), q, answer, answerable ? 1 : 0, source, model, why)
+    .run();
+  return { answer, left: source === 'client' ? await questionsLeft(env, brand.id) : null };
+}
+
+// The box in the corner of the client view. The page script (pages.js) runs it.
+export function askBox(post, left) {
+  return `<aside class="ask" id="ask" data-post="${post}"><button type="button" class="ask-open" aria-expanded="false" aria-controls="ask-panel">Ask about this report</button>
+    <div class="ask-panel" id="ask-panel" hidden><p class="ask-h">Ask about this report</p><div class="ask-log" aria-live="polite"></div>
+    <form class="ask-form"><label class="sr" for="ask-q">Your question</label><textarea id="ask-q" maxlength="400" rows="3" placeholder="For example: why did visits from Google drop?"></textarea>
+    <button type="submit" class="btn">Ask</button><p class="ask-note">Answers come from this report's numbers only.${left == null ? '' : ` <span class="ask-left">${left}</span> of ${MONTHLY} questions left this month.`} Every question is read by Anthony.</p></form></div></aside>`;
+}
+
+export const ASK_CSS = `
+.ask { position: fixed; right: 24px; bottom: 24px; z-index: 50; font: 400 15px/1.45 var(--serif); }
+.ask-open { padding: 14px 20px; border: 0; background: var(--ink, #111111); color: #ffffff; font: 500 14px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
+.ask-panel { position: absolute; right: 0; bottom: 56px; width: min(380px, calc(100vw - 48px)); max-height: 70vh; overflow: auto; padding: 20px; background: #ffffff; border: 1px solid var(--ink, #111111); }
+.ask-h { margin: 0 0 12px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.ask-log p { margin: 0 0 12px; }
+.ask-log .q { font: 500 15px/1.4 var(--display); }
+.ask-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line, #d8d8d8); font: inherit; }
+.ask-form .btn { margin-top: 8px; }
+.ask-note { margin: 8px 0 0; font-size: 13px; color: var(--muted, #5c5c5c); }
+@media print { .ask { display: none; } }
+`;

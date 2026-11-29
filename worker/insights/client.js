@@ -101,7 +101,7 @@ const STRIP = [
 
 // token: the page goes out at the private link, so the QA tool comes off and images and links
 // point at the link. barExtra: more for the top bar (the PDF).
-export function clientPage(response, { brand, tabs, current, adminHref, token = null, barExtra = '' }) {
+export function clientPage(response, { brand, tabs, current, adminHref, token = null, barExtra = '', ask = '' }) {
   const root = clientRoot(brand, token);
   let index = false;
   let rewriter = new HTMLRewriter();
@@ -118,7 +118,12 @@ export function clientPage(response, { brand, tabs, current, adminHref, token = 
   return rewriter
     .on('body > div.bar', { element: (el) => el.replace(clientBar(brand, adminHref, token, barExtra), { html: true }) })
     .on('nav.doc-tabs', { element: (el) => el.replace(clientNav(brand, tabs, current, root), { html: true }) })
-    .on('body', { element: (el) => el.setAttribute('class', `${el.getAttribute('class') || ''} client-view`.trim()) })
+    .on('body', {
+      element: (el) => {
+        el.setAttribute('class', `${el.getAttribute('class') || ''} client-view`.trim());
+        if (ask) el.append(ask, { html: true });
+      },
+    })
     .on('nav.ov-index', { element: (el) => { index = true; el.onEndTag(() => { index = false; }); } })
     .on('a[href]', {
       element: (el) => {
@@ -163,7 +168,7 @@ html, body { background: #ffffff !important; }
 export async function printPage(response, { brand, origin, token = null, image }) {
   const pre = `/admin/brands/${brand.slug}/client/`;
   const html = await new HTMLRewriter()
-    .on('script', { element: (el) => el.remove() })
+    .on('script, aside.ask', { element: (el) => el.remove() })
     .on('body > div.bar', { element: (el) => el.remove() })
     .on('nav.doc-tabs, .tabs-row .aside', { element: (el) => el.remove() })
     .on('head', { element: (el) => el.append(`<style>${PRINT_CSS}</style>`, { html: true }) })
