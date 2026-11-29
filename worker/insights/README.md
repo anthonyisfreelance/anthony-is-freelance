@@ -266,6 +266,22 @@ browser's own popover, so there is no script. The words live in `INFO`, one entr
 page shell adds one panel for each button on the page. The page itself still says what each number
 means, because the panels aren't in the PDF.
 
+## The goal, and "Since last issue"
+
+Two things kept by hand in Settings (`work.js`), both shown on the Overview:
+
+- **The goal.** One target agreed with the client: the goal in words, which number it is measured
+  by (named by ChatGPT, Google page-one searches, or orders or enquiries from search and AI), the
+  target, a date, and where they started. The Overview shows it after At a glance: "Started at 48%
+  on 5 August 2026. Now 62%. The target is 67% by 31 March 2027. 5 points to go.", with one bar from
+  start to target. "Now" is read from the latest run or audit, never typed in. No "Measured by"
+  means no goal is shown.
+- **Work done.** Dated lines of what was done. Lines from the last 35 days show above What to do
+  next as "Since last issue", together with anything marked fixed on Site checks in that time.
+
+The cover also names the first thing to do, under the standfirst; the full plan stays further down.
+The question box can answer from the goal and the work log, and both are in the download.
+
 ## Shop or service, and where people drop out
 
 - **Shop or service** is worked out by each audit (`detectGoal` in `audit.js`), from a first GA4 call listing every event in the period: purchases mean a shop; otherwise the site's key event (enquiry-like names first, such as `generate_lead`) means a service, counted as enquiries. Shop steps with no purchases still read as a shop, with the purchase tracking flagged. No key event at all reads as a service with no enquiry tracked. The audit saves the answer and why (`goal.reason`, shown above the data check). "Shop or service" in Settings only overrides it.

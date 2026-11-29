@@ -274,7 +274,7 @@ export async function samples(request, env, url, parts, ctx) {
     const audit = await sampleAudit();
     const o = overviewOf({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03' });
     const footer = overviewFooter(o, hrefs, { next: '2026-11-10', days });
-    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03', hrefs, media, days }) })));
+    return html(withFeedback(brandShell({ base, brand, active: 'overview', sample: true, href: tabHref, settingsHref: `${P}ai-settings/`, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand: { ...brand, goal_text: 'Be named in two thirds of ChatGPT answers by spring', goal_metric: 'named', goal_target: 67, goal_by: '2027-03-31', goal_start: 48, goal_start_on: '2026-08-05' }, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, audit, today: '2026-11-03', hrefs, media, days, work: [{ done_on: '2026-10-28', text: 'Rewrote the delivery page so it answers costs and times for the UK and Europe' }, { done_on: '2026-10-15', text: 'New site went live' }, { done_on: '2026-10-09', text: 'Asked two review sites to add the shop to their sailing clothing lists' }] }) })));
   }
   if (slug === 'ai-ga4') {
     const a = await sampleAudit();

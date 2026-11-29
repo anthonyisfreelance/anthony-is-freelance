@@ -10,7 +10,7 @@ import { openaiCall } from './engine.js';
 import { DEFAULT_SCORER_MODEL } from './score.js';
 import { db, now } from './db.js';
 import { headlineFacts } from './headline.js';
-import { overviewActions } from './overview.js';
+import { overviewActions, goalOfOverview, sinceItems } from './overview.js';
 import { stepRate } from './funnel.js';
 import { money } from './ga4view.js';
 import { COMPANY } from '../docs/shared.js';
@@ -29,6 +29,10 @@ export function reportFacts(o, checks = null) {
     const n = (o.google?.conv || 0) + (o.x.ai?.now?.conv || 0);
     f.push(`Enquiries from Google search and AI assistants: ${n}. Each is worth about ${money(o.brand.enquiry_value)} to the business, so about ${money(n * o.brand.enquiry_value)} in all.`);
   }
+  const goal = goalOfOverview(o);
+  if (goal) f.push(`The goal agreed: ${goal.title}. ${goal.line}`);
+  const done = sinceItems(o);
+  if (done.length) f.push(`Work done in the last five weeks: ${done.map((i) => `${i.text} (${i.on})`).join('; ')}.`);
   const fn = o.x?.funnel;
   if (fn?.all?.now?.visits) {
     const steps = fn.steps.slice(1).map((s) => (fn.tracked[s.key] ? `${s.label.toLowerCase()} ${pc(stepRate(fn.all.now, s.key))}` : `${s.label.toLowerCase()} not tracked`));

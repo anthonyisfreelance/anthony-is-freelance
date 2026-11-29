@@ -278,6 +278,20 @@ export const STEPS = [
   // 16: what an enquiry is worth to a service business, in whole pounds, set by Anthony from what
   // the client tells him. 0 means not set: no value is shown anywhere.
   [`ALTER TABLE brands ADD COLUMN enquiry_value INTEGER NOT NULL DEFAULT 0`],
+  // 17: the work log: dated lines of what was done for a client, for "Since last issue".
+  [
+    `CREATE TABLE IF NOT EXISTS work_log (id INTEGER PRIMARY KEY AUTOINCREMENT, brand_id INTEGER NOT NULL, done_on TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS work_log_brand ON work_log (brand_id, done_on)`,
+  ],
+  // 18: one goal per client, measured by one of the Overview's numbers (work.js).
+  [
+    `ALTER TABLE brands ADD COLUMN goal_text TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE brands ADD COLUMN goal_metric TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE brands ADD COLUMN goal_target INTEGER`,
+    `ALTER TABLE brands ADD COLUMN goal_by TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE brands ADD COLUMN goal_start INTEGER`,
+    `ALTER TABLE brands ADD COLUMN goal_start_on TEXT NOT NULL DEFAULT ''`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

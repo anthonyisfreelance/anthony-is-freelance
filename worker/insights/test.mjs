@@ -1532,6 +1532,35 @@ if (BASE) {
     }
   });
 
+  await test('the goal and the work log: saved in Settings, shown on the Overview', async () => {
+    const bad = await act('goal-save', slug, { goal_text: 'More answers', goal_metric: 'named', goal_target: 'lots' });
+    assert.equal(bad.ok, false);
+    const goal = await act('goal-save', slug, { goal_text: 'Be named in <b>most</b> answers', goal_metric: 'named', goal_target: '90%', goal_by: '2027-03-31', goal_start: '0', goal_start_on: '2026-11-01' });
+    assert.equal(goal.ok, true, goal.error);
+    assert.equal((await act('work-add', slug, { text: '' })).ok, false);
+    assert.equal((await act('work-add', slug, { text: 'x', done_on: '2999-01-01' })).ok, false, 'no future dates');
+    const added = await act('work-add', slug, { text: 'Rewrote the <i>delivery</i> page' });
+    assert.equal(added.ok, true, added.error);
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(settings, /name="goal_target"[^>]*value="90"/);
+    assert.match(settings, /Rewrote the &lt;i&gt;delivery&lt;\/i&gt; page/);
+    const ov = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(ov, /class="ov-sec ov-goal"/);
+    assert.match(ov, /Be named in &lt;b&gt;most&lt;\/b&gt; answers/);
+    assert.match(ov, /Started at 0% on 1 November 2026\. Now \d+%\. The target is 90% by 31 March 2027\./);
+    assert.match(ov, /Since last issue/);
+    assert.match(ov, /class="tx">Rewrote the &lt;i&gt;delivery&lt;\/i&gt; page/);
+    assert.match(ov, /class="ov-first"><span>First thing to do<\/span>/);
+    const client = await get(`/admin/brands/${slug}/client/`).then((x) => x.text());
+    assert.match(client, /Since last issue/);
+    assert.doesNotMatch(client, /data-action="work-delete"/);
+    const id = settings.match(new RegExp(`data-token="${slug}:(\\d+)"`))[1];
+    assert.equal((await act('work-delete', `${slug}:${id}`)).ok, true);
+    assert.doesNotMatch(await get(`/admin/brands/${slug}/overview/`).then((x) => x.text()), /Rewrote the &lt;i&gt;delivery/, 'a removed line is gone');
+    await act('goal-save', slug, { goal_metric: '' });
+    assert.doesNotMatch(await get(`/admin/brands/${slug}/overview/`).then((x) => x.text()), /class="ov-sec ov-goal"/);
+  });
+
   await test('questions about the report: answered from its numbers, checked, logged and counted', async () => {
     const pre = await act('ask', slug, { question: 'How many visits came from Google?' });
     assert.equal(pre.ok, true, pre.error);
