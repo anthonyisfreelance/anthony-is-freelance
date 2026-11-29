@@ -17,6 +17,8 @@ export const money = (n, cur = 'GBP') => {
     return `${num(n)} ${cur}`;
   }
 };
+// What enquiries are worth, when Anthony has set a value for a service business. '' when not set.
+export const worthOf = (n, value) => (value > 0 && n > 0 ? `Worth about ${money(n * value)} at ${money(value)} an enquiry.` : '');
 const rate = (conv, sessions) => (sessions ? (conv / sessions) * 100 : 0);
 const rateText = (r) => `${r.toFixed(2)}%`;
 const LEVEL = { ok: ['OK', ''], care: ['Use with care', 'care'], bad: ['Not reliable', 'bad'] };
@@ -159,7 +161,7 @@ const sizeCls = (v) => {
   return n >= 9 ? ' xlong' : n >= 7 ? ' long' : '';
 };
 
-function summary(x, { report = false, checkHref = '#check' } = {}) {
+function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   const t = x.totals;
   const shop = x.goal.shop;
   const w = words(shop);
@@ -190,7 +192,7 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
     const perWeek = t.now.conv / weeks;
     const ai = x.ai;
     cards = [
-      card({ label: 'Enquiries', value: num(t.now.conv), chg: changeWords(t.now.conv, t.before?.conv, x), means: `Enquiries sent from your forms. ${perWeek >= 1 ? `About ${Math.round(perWeek)} a week.` : 'Fewer than one a week.'}`, key: 'leads', lead: true }),
+      card({ label: 'Enquiries', value: num(t.now.conv), chg: changeWords(t.now.conv, t.before?.conv, x), means: `Enquiries sent from your forms. ${perWeek >= 1 ? `About ${Math.round(perWeek)} a week.` : 'Fewer than one a week.'}${worthOf(t.now.conv, value) ? ` ${worthOf(t.now.conv, value)}` : ''}`, key: 'leads', lead: true }),
       rateCard,
       visitsCard,
       card({ label: 'Enquiries from AI', value: num(ai.now.conv), chg: changeWords(ai.now.conv, ai.before?.conv, x), means: ai.now.conv && t.now.conv ? `${fraction(ai.now.conv / t.now.conv)} of all enquiries, from ${Math.round((ai.now.sessions / (t.now.sessions || 1)) * 100)}% of visits.` : `None yet, from ${num(ai.now.sessions)} visits.`, key: 'sources' }),
@@ -641,7 +643,7 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     })
     .join('');
   const shown = audit
-    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check` })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data)}</details>`
+    ? `${auditTop(audit.data, { checkHref: `${href(audit.id)}#check`, value: brand.enquiry_value })}<details class="ga-more" id="detail"><summary><span class="when-closed">Show the detail</span><span class="when-open">Hide the detail</span><small>Data check, AI assistants, Google search, devices and landing pages</small></summary>${auditDetail(audit.data)}</details>`
     : '<p class="empty">Choose a period and run the first audit.</p>';
   return `${bar}
   ${shown}

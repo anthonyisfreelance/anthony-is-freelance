@@ -674,6 +674,7 @@ function brandFields(f, { isNew }) {
     ga4_property: clip(f.ga4_property, 20).replace(/[^0-9]/g, ''),
     gsc_site: gscSite(f.gsc_site),
     ga4_goal: /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(clip(f.ga4_goal, 40)) ? clip(f.ga4_goal, 40) : '',
+    enquiry_value: Math.min(Math.max(parseInt(String(f.enquiry_value ?? '').replace(/[£,\s]/g, ''), 10) || 0, 0), 1000000),
     cover_url: /^https:\/\/[^\s"'<>]+$/.test(clip(f.cover_url, 1000)) ? clip(f.cover_url, 1000) : '',
     clarity_project: /^[A-Za-z0-9]{1,40}$/.test(clip(f.clarity_project, 40)) ? clip(f.clarity_project, 40) : '',
     ignore_list: String(f.ignore_list || '').split(/\r?\n/).map((l) => l.trim().toLowerCase()).map((t) => (/\s/.test(t) ? t : t.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''))).filter(Boolean).slice(0, 100).join('\n').slice(0, 4000),
@@ -699,9 +700,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, clarity_project, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
   }
@@ -806,8 +807,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {

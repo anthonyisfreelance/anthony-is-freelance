@@ -12,6 +12,7 @@ import { db, now } from './db.js';
 import { headlineFacts } from './headline.js';
 import { overviewActions } from './overview.js';
 import { stepRate } from './funnel.js';
+import { money } from './ga4view.js';
 import { COMPANY } from '../docs/shared.js';
 
 export const MONTHLY = 30;
@@ -24,6 +25,10 @@ export function reportFacts(o, checks = null) {
   if (o.ai?.rivals?.length) f.push(`Businesses ChatGPT names most: ${o.ai.rivals.slice(0, 5).map((r) => `${r.name} (${r.rate}%)`).join(', ')}.`);
   if (o.ai?.listed?.length) f.push(`Sites AI answers cite that list competitors and not ${o.brand.name}: ${o.ai.listed.slice(0, 3).map((l) => l.domain).join(', ')}.`);
   for (const r of (o.positions?.nearly || []).slice(0, 3)) f.push(`Google: "${r.query}" is on page two, at position ${Math.round(r.position * 10) / 10}.`);
+  if (o.x && !o.x.goal?.shop && o.brand.enquiry_value > 0) {
+    const n = (o.google?.conv || 0) + (o.x.ai?.now?.conv || 0);
+    f.push(`Enquiries from Google search and AI assistants: ${n}. Each is worth about ${money(o.brand.enquiry_value)} to the business, so about ${money(n * o.brand.enquiry_value)} in all.`);
+  }
   const fn = o.x?.funnel;
   if (fn?.all?.now?.visits) {
     const steps = fn.steps.slice(1).map((s) => (fn.tracked[s.key] ? `${s.label.toLowerCase()} ${pc(stepRate(fn.all.now, s.key))}` : `${s.label.toLowerCase()} not tracked`));

@@ -9,7 +9,7 @@ import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
-import { rangeCaps, changeWords, num, money, funnelBlock } from './ga4view.js';
+import { rangeCaps, changeWords, num, money, funnelBlock, worthOf } from './ga4view.js';
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
@@ -283,7 +283,7 @@ function numbersBlock(o, h) {
   }
   if (o.x) {
     const total = o.x.totals.now.conv;
-    const worth = o.x.goal?.shop ? ` Worth ${money((o.google?.revenue || 0) + (o.x.ai?.now?.revenue || 0), o.x.currency)}.` : '';
+    const worth = o.x.goal?.shop ? ` Worth ${money((o.google?.revenue || 0) + (o.x.ai?.now?.revenue || 0), o.x.currency)}.` : worthOf(found(o), o.brand.enquiry_value) ? ` ${worthOf(found(o), o.brand.enquiry_value)}` : '';
     items.push(stat({ value: num(found(o)), label: `${Sales(o)} from search and AI`, chg: changeWords(found(o), o.x.compare ? found(o, 'before') : null, o.x), caption: total ? `${num(o.google?.conv || 0)} from Google, ${num(o.x.ai?.now?.conv || 0)} from AI assistants, of ${num(total)} in all.${worth}` : 'None recorded in the period.' }));
   } else {
     items.push(stat({ value: '–', label: 'Orders from search and AI', caption: 'No GA4 audit yet.', href: h.ga4, linkText: 'GA4' }));
