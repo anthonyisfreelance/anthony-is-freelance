@@ -49,6 +49,7 @@ import { ga4Tab } from './ga4view.js';
 import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
 import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
+import { exportResponse } from './export.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
 const CODE_MINUTES = 10;
@@ -127,10 +128,16 @@ async function admin(request, env, url, parts, ctx) {
     if (action === 'samples') return samples(request, env, url, parts.slice(1), ctx);
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env) }));
+    // Download everything: every client, or one (below, under its brand).
+    if (action === 'export' && parts.length === 1) {
+      const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
+      return download(env, ctx, brands, { all: true });
+    }
     if (action === 'brands' && parts[1] === 'new' && parts.length === 2) return html(brandSettings({ base, isNew: true }));
     if (action === 'brands' && parts[1]) {
       const brand = await getBrand(env, parts[1]);
       if (!brand) return message(base, 'Brand not found', 'There is no brand at this address.');
+      if (parts[2] === 'export' && parts.length === 3) return download(env, ctx, [brand]);
       return brandPages(env, url, brand, parts.slice(2));
     }
     return message(base, 'Not found', 'There is no page here.');
@@ -382,27 +389,16 @@ async function brandPages(env, url, brand, rest) {
     return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
   }
   if (tab === 'overview' && rest.length === 1) {
-    const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
-    const done = trend.filter((r) => r.status === 'complete' && r.n);
-    const [run, prev] = done;
-    const today = ukClock().day;
-    const [rows, prevRows, audit, cover, shot, days] = await Promise.all([
-      run ? competitorRows(env, run.id) : [],
-      prev ? competitorRows(env, prev.id) : null,
-      latestAudit(env, brand.id),
-      coverInfo(env, brand.id),
-      homepageOf(brand) ? screenInfo(env, brand.id) : null,
-      clarityDays(env, brand.id, today),
-    ]);
+    const { run, rows, prevRows, audit, cover, shot, days, today } = await overviewData(env, brand);
     const media = {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
       coverAction: homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${esc(brand.slug)}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : '<p>Add a domain or a cover image in Settings.</p>',
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
-    const o = overviewOf({ brand, run: run || null, rows, prevRows, audit, today });
+    const o = overviewOf({ brand, run, rows, prevRows, audit, today });
     media.headline = await headlineFor(env, o);
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run: run || null, rows, prevRows, audit, today, media, days }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -417,6 +413,35 @@ async function brandPages(env, url, brand, rest) {
   if (tab === 'schedule') return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab) return message(base, 'Not found', 'There is no page here.');
   return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand) }));
+}
+
+// What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
+// cover, the phone screenshot and the Clarity days.
+async function overviewData(env, brand) {
+  const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all();
+  const done = trend.filter((r) => r.status === 'complete' && r.n);
+  const [run = null, prev = null] = done;
+  const today = ukClock().day;
+  const [rows, prevRows, audit, cover, shot, days] = await Promise.all([
+    run ? competitorRows(env, run.id) : [],
+    prev ? competitorRows(env, prev.id) : null,
+    latestAudit(env, brand.id),
+    coverInfo(env, brand.id),
+    homepageOf(brand) ? screenInfo(env, brand.id) : null,
+    clarityDays(env, brand.id, today),
+  ]);
+  return { run, prev, rows, prevRows, audit, cover, shot, days, today };
+}
+
+// The download (export.js), with the Overview's numbers worked out as the tab does.
+function download(env, ctx, brands, { all = false } = {}) {
+  const overview = async (brand) => {
+    const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
+    return overviewOf({ brand, run, rows, prevRows, audit, today });
+  };
+  const { response, done } = exportResponse(env, brands, { overview, all, headers: headers(), day: ukClock().day });
+  if (ctx?.waitUntil) ctx.waitUntil(done);
+  return response;
 }
 
 function nextRunDay(brand) {

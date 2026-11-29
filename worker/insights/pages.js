@@ -33,6 +33,7 @@ const PAGE_CSS = `
 .aio-note b { font-family: var(--display); font-weight: 500; }
 .sheet > .doc-tabs { margin-top: 32px; overflow-x: auto; scrollbar-width: none; }
 .brand-list .c-name a { color: var(--ink); }
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .c-name { flex: 0 0 260px; min-width: 0; }
 .c-name b { display: block; font-weight: 500; font-size: 18px; text-transform: uppercase; }
 .c-name span, .c-meta span { display: block; font-size: 12px; color: var(--muted); }
@@ -219,7 +220,7 @@ export function brandsPage({ base, brands, sample = false }) {
   ${masthead('Insights', 'Admin')}
   <h1>${eyebrow('Anthony is Freelance')}Brands</h1>
   <div class="adm brand-list"><div>${rows || '<p class="empty">No brands yet. Add the first one.</p>'}</div></div>
-  <p><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a brand</a></p>
+  <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a brand</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
   ${sample ? '' : tools()}`;
   return insightsShell({ base, title: 'Insights: brands', body });
 }
@@ -266,6 +267,10 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>
   <section class="sec full"><h2>Brand</h2>${settings}</section>
   ${promptForm}
+  ${isNew || sample ? '' : `<section class="sec full"><h2>Download</h2>
+    <p class="sec-note">One file with everything insights holds for ${esc(b.name)}: settings, prompts, every run with each answer in full and its score, the GA4 audits, Clarity, competitors and QA notes. Screenshots are left out. Attach it to a chat with Claude to go through it.</p>
+    <p><a class="ghost" href="/admin/brands/${esc(b.slug)}/export/" download>Download everything for ${esc(b.name)}</a></p>
+  </section>`}
   ${sample ? '' : tools()}`;
   const bar = topBar(backLink(back || (isNew ? '/admin/' : `/admin/brands/${b.slug}/`), isNew ? 'Brands' : b.name));
   return insightsShell({ base, title: isNew ? 'New brand' : `${b.name}: settings`, body, bar });

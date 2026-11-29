@@ -1251,6 +1251,34 @@ if (BASE) {
     assert.match(page, /Comparing ChatGPT/);
   });
 
+  await test('download everything: one client and all clients, as JSON, admin only', async () => {
+    const one = await get(`/admin/brands/${slug}/export/`);
+    assert.equal(one.status, 200);
+    assert.match(one.headers.get('content-disposition') || '', new RegExp(`attachment; filename="insights-${slug}-\\d{4}-\\d{2}-\\d{2}\\.json"`));
+    const data = await one.json();
+    assert.equal(data.clients.length, 1);
+    const c = data.clients[0];
+    assert.equal(c.slug, slug);
+    assert.ok(c.prompts.length > 0);
+    assert.ok(c.runs.length > 0, 'has runs');
+    const done = c.runs.find((r) => r.status === 'complete');
+    assert.ok(done && done.answers.length > 0, 'a finished run has its answers');
+    const a = done.answers.find((x) => x.score);
+    assert.equal(typeof a.text, 'string');
+    assert.equal(typeof a.score.brand_named, 'boolean');
+    assert.ok(Array.isArray(a.score.recommended));
+    assert.ok(c.overview && !c.overview.error, c.overview?.error);
+    assert.ok(Array.isArray(c.audits) && Array.isArray(c.qa_notes));
+    assert.doesNotMatch(JSON.stringify(c), /"image"/);
+    const everyone = await get('/admin/export/');
+    assert.match(everyone.headers.get('content-disposition') || '', /insights-all-clients-/);
+    assert.ok((await everyone.json()).clients.some((x) => x.slug === slug));
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(settings, new RegExp(`href="/admin/brands/${slug}/export/" download`));
+    const out = await fetch(`${BASE}/admin/brands/${slug}/export/`, { redirect: 'manual' });
+    assert.doesNotMatch(await out.text(), /"clients"/);
+  });
+
   await test('log out ends the session', async () => {
     const r = await post('/admin/logout', {});
     assert.equal(r.status, 200);
