@@ -10,6 +10,7 @@
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { tabHero } from './hero.js';
 import { info } from './info.js';
+import { describedBlock } from './described.js';
 import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
@@ -604,7 +605,7 @@ export function methodNote(run, m, model) {
 /* ---------- The tab ---------- */
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
-export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt' }) {
+export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map() }) {
   if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No runs yet. ${promptCount ? 'Press Run now for a first baseline.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand);
   const model = rows.find((r) => r.model)?.model;
@@ -619,6 +620,7 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
     summaryBlock(m, prev, screen, brand, engine),
+    describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
     gapBlock(m),

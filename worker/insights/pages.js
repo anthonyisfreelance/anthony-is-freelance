@@ -16,6 +16,7 @@ import { WALK_CSS } from './walkthrough.js';
 import { ASK_CSS } from './chat.js';
 import { INFO_CSS, infoPanels } from './info.js';
 import { workSettings } from './work.js';
+import { DESCRIBED_CSS } from './described.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -218,7 +219,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DESCRIBED_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.

@@ -282,6 +282,15 @@ Two things kept by hand in Settings (`work.js`), both shown on the Overview:
 The cover also names the first thing to do, under the standfirst; the full plan stays further down.
 The question box can answer from the goal and the work log, and both are in the download.
 
+## How the AI describes you
+
+On the AI visibility tab, under the summary (`described.js`): the commonest ways the run's answers
+describe the business, in the answers' words, with how many answers used each. They come from the
+scorer's short description of the brand in each answer. Anthony marks each one right, or wrong with
+what is actually true (wrong needs the truth filled in), and the client sees the mark, the date it
+was checked and "What's true". No model judges accuracy and nothing is scored. Checks are kept per
+description (`desc_checks`, DB step 19), so they carry over to later runs that say the same thing.
+
 ## Shop or service, and where people drop out
 
 - **Shop or service** is worked out by each audit (`detectGoal` in `audit.js`), from a first GA4 call listing every event in the period: purchases mean a shop; otherwise the site's key event (enquiry-like names first, such as `generate_lead`) means a service, counted as enquiries. Shop steps with no purchases still read as a shop, with the purchase tracking flagged. No key event at all reads as a service with no enquiry tracked. The audit saves the answer and why (`goal.reason`, shown above the data check). "Shop or service" in Settings only overrides it.

@@ -18,6 +18,7 @@ const ABOUT = [
   'rivals: the last check of each competitor\'s site. reports: the reports made, without their copies of the numbers.',
   'walkthroughs: each walk through the site on a phone, every check working, to fix or doesn\'t apply, with a note.',
   'questions: what the client asked about the report, and the answer they got.',
+  'description_checks: how the AI describes the client, each marked right or wrong by hand, with what is true.',
   'work_log: dated lines of work done for the client. The goal is on the client itself (goal_text, goal_metric, goal_target, goal_by, goal_start).',
   'qa_notes: notes left on the pages while checking them.',
   'Times are UTC. AI answers vary from run to run: read the trend, not one answer.',
@@ -75,7 +76,7 @@ async function runAnswers(env, runId) {
 // One client, written piece by piece. `overview` works out the Overview's numbers (from index.js).
 async function writeBrand(env, brand, put, { overview }) {
   const id = brand.id;
-  const [prompts, runs, audits, clarity, rivals, reports, headlines, notes, walks, questions, work] = await Promise.all([
+  const [prompts, runs, audits, clarity, rivals, reports, headlines, notes, walks, questions, work, descs] = await Promise.all([
     all(env, `SELECT id, grp AS "group", position, text, active, created_at FROM prompts WHERE brand_id = ? ORDER BY grp, position`, id),
     all(env, `SELECT id, kind, week, engine, country, attempts, total, status, started_at, completed_at FROM runs WHERE brand_id = ? ORDER BY started_at DESC`, id),
     all(env, `SELECT id, start_date, end_date, data, created_at FROM audits WHERE brand_id = ? ORDER BY created_at DESC`, id),
@@ -87,6 +88,7 @@ async function writeBrand(env, brand, put, { overview }) {
     all(env, `SELECT done_on, items, created_at FROM walkthroughs WHERE brand_id = ? ORDER BY done_on DESC`, id),
     all(env, `SELECT asked_at, question, answer, answerable, source FROM questions WHERE brand_id = ? ORDER BY asked_at DESC`, id).catch(() => []),
     all(env, `SELECT done_on, text FROM work_log WHERE brand_id = ? ORDER BY done_on DESC`, id).catch(() => []),
+    all(env, `SELECT key AS description, status, note, checked_on FROM desc_checks WHERE brand_id = ?`, id).catch(() => []),
   ]);
   let o = null;
   try {
@@ -112,6 +114,7 @@ async function writeBrand(env, brand, put, { overview }) {
   await put(`,"walkthroughs":${JSON.stringify(walks.map((w) => ({ ...w, items: parse(w.items, []) })))}`);
   await put(`,"questions":${JSON.stringify(questions.map((q) => ({ ...q, answerable: !!q.answerable })))}`);
   await put(`,"work_log":${JSON.stringify(work)}`);
+  await put(`,"description_checks":${JSON.stringify(descs)}`);
   await put(`,"qa_notes":${JSON.stringify(notes)}}`);
 }
 

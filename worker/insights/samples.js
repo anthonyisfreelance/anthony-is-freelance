@@ -12,6 +12,7 @@ import { fakeAnswer } from './engine.js';
 import { hash } from './text.js';
 import { ruleScore, placeBrand, fakeModelScore, SCORER_VERSION } from './score.js';
 import { visibilityContent, answerBody } from './dashboard.js';
+import { describedOf, descKey } from './described.js';
 import { brandsPage, brandSettings, brandShell, scheduleTab, insightsShell } from './pages.js';
 import { runAudit, periodFrom, trafficOf } from './audit.js';
 import { ga4Tab } from './ga4view.js';
@@ -231,7 +232,7 @@ export async function samples(request, env, url, parts, ctx) {
     const prompt = Number(url.searchParams.get('prompt')) || null;
     const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
     const screen = { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, url: 'https://saltwatersupply.example/', tint: '#ffffff', taken_at: '2026-11-02T06:05:00Z', action: '<button type="button" data-action="screen-take" data-token="SAMPLE" data-label="Take a new screenshot">Take a new screenshot</button>' };
-    return html(shellOf('', visibilityContent({ brand, trend, run: chosen.run, rows: chosen.rows, group, prompt, link: sampleLink('ai-visibility'), answerHref, promptCount, sample: true, screen })));
+    return html(shellOf('', visibilityContent({ brand, trend, run: chosen.run, rows: chosen.rows, group, prompt, link: sampleLink('ai-visibility'), answerHref, promptCount, sample: true, screen, descChecks: sampleDescChecks(chosen.rows) })));
   }
   if (slug === 'ai-running') {
     const run = { ...latest.run, id: 99, status: 'running', started_at: new Date(Date.now() - 4 * 60 * 1000).toISOString(), completed_at: null };
@@ -321,4 +322,13 @@ function index(base) {
 
 function notFound(base) {
   return insightsShell({ base, title: 'Not found', body: `${masthead('Insights', 'Samples')}<h1>${eyebrow('Samples')}Not found</h1><p>There is no sample with that name. <a href="${P}">All samples</a></p>` });
+}
+
+// The sample's description checks: the commonest marked right, the next marked wrong with the truth.
+function sampleDescChecks(rows) {
+  const [a, b] = describedOf(rows);
+  const m = new Map();
+  if (a) m.set(descKey(a.text), { status: 'right', note: '', checked_on: '2026-11-02' });
+  if (b) m.set(descKey(b.text), { status: 'wrong', note: 'Made-up example: it is a clothing shop that sells online, not an agency, and has no developers.', checked_on: '2026-11-02' });
+  return m;
 }
