@@ -629,7 +629,7 @@ async function visibilityTab(env, url, brand, view = {}) {
   const shot = homepageOf(brand) ? await screenInfo(env, brand.id) : null;
   const action = `<button type="button" data-action="screen-take" data-token="${esc(brand.slug)}" data-label="${shot ? 'Take a new screenshot' : 'Take a screenshot'}" data-wait="Taking a screenshot of the homepage…">${shot ? 'Take a new screenshot' : 'Take a screenshot'}</button>`;
   const screen = homepageOf(brand)
-    ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
+    ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
   return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: await descChecks(env, brand.id) });
 }

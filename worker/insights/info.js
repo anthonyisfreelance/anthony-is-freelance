@@ -6,7 +6,7 @@
 // up from the bottom on a phone.
 import { esc } from '../docs/shared.js';
 
-const AI_FROM = 'ChatGPT, asked through its API with web search on and the location set to the UK. The answers are a sample: they change from one ask to the next, and can differ from what one person sees in the app.';
+const AI_FROM = 'The AI assistant this page is about, asked the same set of questions from the UK, several times each. The answers are a sample: they change from one ask to the next, and can differ from what one person sees in the app.';
 const GA4_FROM = 'Google Analytics (GA4) on your site, after the data check.';
 
 export const INFO = {
@@ -29,9 +29,15 @@ export const INFO = {
     from: AI_FROM,
   },
   groupB: {
-    title: 'When they ask for your kind of business',
+    title: 'When they add the words that describe you',
     what: 'How often you are named when the question adds the words that describe you.',
     how: 'The same count as "Named by ChatGPT", for this group of questions only. A big gap between this and the plain question means you are found mostly by people who already know what to ask for.',
+    from: AI_FROM,
+  },
+  cited: {
+    title: 'Answers that cite your site',
+    what: 'How often an answer used one of your own pages as a source.',
+    how: 'Each answer lists the pages it read. This counts the answers where at least one of those pages is on your site. It includes questions that already name you.',
     from: AI_FROM,
   },
   share: {
