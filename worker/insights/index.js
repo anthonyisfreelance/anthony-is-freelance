@@ -55,6 +55,7 @@ import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
+import { topShots } from './topshot.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -410,8 +411,9 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const pick = Number(url.searchParams.get('run')) || null;
     const run = (pick && done.find((r) => r.id === pick)) || done[0] || null;
     const prev = run ? done[done.indexOf(run) + 1] || null : null;
-    const [rows, prevRows, sites] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id)]) : [[], null, new Map()];
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
+    const [rows, prevRows, sites, shot] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id), screenInfo(env, brand.id)]) : [[], null, new Map(), null];
+    const screen = shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, taken_at: shot.taken_at } : null;
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
   }
   if (tab === 'overview' && rest.length === 1) {
     const { run, rows, prevRows, audit, cover, shot, days, today } = await overviewData(env, brand);
@@ -433,7 +435,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
   if (tab === 'rival' && rest.length === 2) {
-    const img = await rivalImage(env, brand.id, decodeURIComponent(rest[1]).slice(0, 120));
+    const img = await rivalImage(env, brand.id, decodeURIComponent(rest[1]).slice(0, 120), { tall: url.searchParams.get('tall') === '1' });
     if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
@@ -631,7 +633,8 @@ async function visibilityTab(env, url, brand, view = {}) {
   const screen = homepageOf(brand)
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
-  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: await descChecks(env, brand.id) });
+  const [checks, sites] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id)]);
+  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites });
 }
 
 // ChatGPT | Google AI Mode, shown once there is more than one engine to look at.
@@ -949,5 +952,7 @@ export async function insightsCron(env, when) {
   if (!env.INSIGHTS_DB) return;
   await ensureSchema(env);
   const out = await cron(env, when);
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored) console.log('[insights] cron', JSON.stringify(out));
+  // When a run has just finished, photograph the homepage of whoever it names most.
+  out.topShots = await topShots(env, 1).catch((e) => (console.error('[insights] top shots', e.message), []));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length) console.log('[insights] cron', JSON.stringify(out));
 }

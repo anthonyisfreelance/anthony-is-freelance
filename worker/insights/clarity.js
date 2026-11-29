@@ -15,7 +15,7 @@ import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { db, now, parse } from './db.js';
 import { capture, cleanColour } from './screen.js';
-import { phoneFrame } from './dashboard.js';
+import { phoneTile } from './parts.js';
 import { num } from './ga4view.js';
 
 const API = 'https://www.clarity.ms/export-data/api/v1/project-live-insights';
@@ -327,7 +327,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
         .map(([l, v]) => `<li><b>${pct(v)}</b> ${esc(l)}</li>`)
         .join('');
       return `<li class="bh-page${shot ? '' : ' no-shot'}">
-        ${shot ? `<figure class="phone">${phoneFrame({ src: shotSrc(p.url), url: p.url, tint: shot.tint, alt: `${pathOf(p.url)} on a phone in Safari` })}<figcaption>${esc(fmtDate(shot.taken_at))}</figcaption></figure>` : ''}
+        ${shot ? `<div class="bh-shot">${phoneTile(pathOf(p.url), { src: shotSrc(p.url), taken_at: shot.taken_at, alt: `${pathOf(p.url)} on a phone` })}<p class="bh-when">${esc(pathOf(p.url))} on a phone, ${esc(fmtDate(shot.taken_at))}</p></div>` : ''}
         <div class="bh-body">
           <span class="n">${String(i + 1).padStart(2, '0')}</span>
           <h3>${esc(pathOf(p.url))}</h3>
@@ -371,7 +371,9 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
 export const CLARITY_CSS = `
 .bh-more { margin-top: 24px; font: 400 15px/1.5 var(--serif); color: #bdbdbd; }
 .bh-pages { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 40px; }
-.bh-page { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 48px; align-items: start; padding-top: 32px; border-top: 1px solid var(--line, #d9d9d9); }
+.bh-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 48px; align-items: start; padding-top: 32px; border-top: 1px solid var(--line, #d9d9d9); }
+.bh-shot .ov-phone { margin: 0; }
+.bh-when { margin: 12px 0 0; font: 500 12px/1.4 var(--display); color: var(--muted); }
 .bh-page.no-shot { grid-template-columns: minmax(0, 1fr); }
 .bh-page .phone { margin: 0; }
 .bh-page .phone figcaption { margin-top: 10px; font: 500 12px/1.4 var(--display); color: var(--muted); text-align: center; }

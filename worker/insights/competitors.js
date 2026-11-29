@@ -13,6 +13,8 @@ import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
 import { leaderboard, safeLink, groupKeys, nameList, ordWord } from './dashboard.js';
 import { tabHero } from './hero.js';
+import { info } from './info.js';
+import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
@@ -124,7 +126,10 @@ export function competitorsOf(rows, brand, prevRows = null) {
     .slice(0, 15)
     .map((p) => ({ url: p.url, title: p.title, domain: p.domain, without: p.without, with: p.with, names: top(p.names, 3) }));
 
-  return { n: board.n, run: null, me, rivals, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
+  // Whoever is named most: first in the list (most answers; the one placed higher on a tie).
+  const first = board.list[0];
+  const leader = first ? (first.isBrand ? me : rivals[0] || null) : null;
+  return { n: board.n, run: null, me, rivals, top: leader, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
 }
 
 /* ---------- Site checks ---------- */
@@ -190,26 +195,28 @@ export async function checkRival(env, brand, key, name, domain) {
   }
   let shot = null;
   try {
-    shot = await capture(env, `${base}/`, name);
+    shot = await capture(env, `${base}/`, name, { tall: true });
   } catch (e) {
     checks.shotError = String(e.message || e).slice(0, 160);
   }
   await db(env)
-    .prepare(`INSERT INTO rivals (brand_id, rkey, name, domain, checks, type, image, tint, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    .prepare(`INSERT INTO rivals (brand_id, rkey, name, domain, checks, type, image, tint, checked_at, tall, tall_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(brand_id, rkey) DO UPDATE SET name = excluded.name, domain = excluded.domain, checks = excluded.checks,
-      type = coalesce(excluded.type, rivals.type), image = coalesce(excluded.image, rivals.image), tint = coalesce(excluded.tint, rivals.tint), checked_at = excluded.checked_at`)
-    .bind(brand.id, key, name.slice(0, 120), site, JSON.stringify(checks), shot?.type || null, shot?.bytes || null, shot ? cleanColour(shot.tint) : null, now())
+      type = coalesce(excluded.type, rivals.type), image = coalesce(excluded.image, rivals.image), tint = coalesce(excluded.tint, rivals.tint), checked_at = excluded.checked_at,
+      tall = CASE WHEN excluded.image IS NOT NULL THEN excluded.tall ELSE rivals.tall END, tall_type = CASE WHEN excluded.image IS NOT NULL THEN excluded.tall_type ELSE rivals.tall_type END`)
+    .bind(brand.id, key, name.slice(0, 120), site, JSON.stringify(checks), shot?.type || null, shot?.bytes || null, shot ? cleanColour(shot.tint) : null, now(), shot?.tall || null, shot?.tallType || null)
     .run();
   return { ok: true };
 }
 
 export async function rivalSites(env, brandId) {
-  const { results } = await db(env).prepare(`SELECT rkey, name, domain, checks, tint, checked_at, image IS NOT NULL AS has_image FROM rivals WHERE brand_id = ?`).bind(brandId).all();
+  const { results } = await db(env).prepare(`SELECT rkey, name, domain, checks, tint, checked_at, image IS NOT NULL AS has_image, tall IS NOT NULL AS has_tall FROM rivals WHERE brand_id = ?`).bind(brandId).all();
   return new Map(results.map((r) => [r.rkey, { ...r, checks: parse(r.checks, {}) }]));
 }
 
-export async function rivalImage(env, brandId, key) {
-  const r = await db(env).prepare(`SELECT type, image FROM rivals WHERE brand_id = ? AND rkey = ?`).bind(brandId, key).first();
+export async function rivalImage(env, brandId, key, { tall = false } = {}) {
+  const r = await db(env).prepare(`SELECT type, image, tall, tall_type FROM rivals WHERE brand_id = ? AND rkey = ?`).bind(brandId, key).first();
+  if (tall) return r?.tall ? { type: r.tall_type || 'image/jpeg', bytes: new Uint8Array(r.tall) } : null;
   return r?.image ? { type: r.type, bytes: new Uint8Array(r.image) } : null;
 }
 
@@ -222,7 +229,7 @@ function change(now, before) {
   return { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} pts since last run` : 'Same as last run', dir: Math.sign(d), cls: d > 0 ? 'bad' : d < 0 ? 'good' : '' };
 }
 
-function fieldPanel(c) {
+function fieldPanel(c, { brand, screen = null, sites = new Map() } = {}) {
   // By how many answers name each business. Level on answers, the one placed higher goes first.
   const all = [c.me, ...c.rivals].sort((a, b) => b.answers - a.answers || b.score - a.score);
   const place = (e) => 1 + all.filter((x) => x.answers > e.answers).length;
@@ -241,11 +248,16 @@ function fieldPanel(c) {
         ? `You're named in ${of(c.me)} answers (${c.me.rate}%), level with ${nameList(level)} as the most named.`
         : `You're named in ${of(c.me)} answers (${c.me.rate}%), more than any other business.${top ? ` ${esc(top.name)} is next, in ${of(top)}.` : ''}`;
   const title = !c.me.answers ? 'Not in the field yet' : ahead.length ? `${ahead.length === 1 ? 'One business' : `${ahead.length} businesses`} ahead of you` : level.length ? 'Level at the top' : 'Ahead of the field';
+  const phone = topPhone(c.top, { brand, screen, sites });
   return `${tabHero({ eyebrow: 'Competitors', title, copy: lead })}
-  <section class="summary cmp-field" aria-label="The field">
-    <p class="eyebrow-d">The field, from ${c.n} answers to questions that don't name you</p>
-    <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
-    <p class="field-how">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
+  <section class="ov-floor ai-field cmp-field" aria-label="The field">
+    ${phone ? phoneTile(phone.name, phone) : ''}
+    <div class="ov-copy">
+      <h2 class="ov-h2"><span class="ov-eyebrow">The field, from ${c.n} answers to questions that don't name you<span class="sr">. </span></span>Who is named most${info('place')}</h2>
+      <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
+      <p class="ov-body">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
+      ${c.top ? `<p class="field-shot">${topCaption(phone, c.top)}</p>` : ''}
+    </div>
   </section>`;
 }
 
@@ -257,7 +269,7 @@ function rivalCards(c) {
       const chg = r.before ? change(r.rate, r.before.rate) : null;
       return `<div class="rcard">
       <p class="lbl">${esc(r.name)}</p>
-      <p class="big">${r.rate}<small>%</small>${bigArrow(chg)}</p>
+      <p class="big">${bigArrow(chg)}${r.rate}<small>%</small></p>
       ${chg ? `<p class="chg-line">${words(chg)}</p>` : ''}
       <p class="ln">Named in ${r.answers} of ${c.n} answers${r.position == null ? '' : `, usually ${ordWord(Math.round(r.position))} in the list`}.</p>
       <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
@@ -314,7 +326,8 @@ function sitesSection(c, sites, slug, sample) {
     .map((r) => {
       const s = sites.get(r.key);
       const ch = s?.checks || {};
-      const img = s?.has_image ? `<img src="/admin/brands/${esc(slug)}/rival/${encodeURIComponent(r.key)}/?t=${encodeURIComponent(s.checked_at)}" alt="${esc(r.name)} homepage on a phone" loading="lazy">` : '<div class="noshot">No screenshot yet</div>';
+      const p = topPhone({ key: r.key, name: r.name, isBrand: false }, { brand: { slug }, sites });
+      const img = p ? phoneTile(r.name, p) : '<div class="noshot">No screenshot yet</div>';
       const facts = s
         ? `<ul class="checks">
           <li class="${ch.schema?.length ? 'ok' : 'no'}">${ch.schema?.length ? `Schema: ${esc(ch.schema.slice(0, 4).join(', '))}` : 'No schema found on the homepage'}</li>
@@ -339,7 +352,7 @@ function sitesSection(c, sites, slug, sample) {
     <div class="sites">${cards}</div></section>`;
 }
 
-export function competitorsTab({ brand, run, rows, prevRows = null, sites = new Map(), sample = false, runLink = null }) {
+export function competitorsTab({ brand, run, rows, prevRows = null, sites = new Map(), sample = false, runLink = null, screen = null }) {
   if (!run) return '<p class="empty">No finished runs yet. Competitors show here once the first run on the AI visibility tab finishes.</p>';
   const c = competitorsOf(rows, brand, prevRows);
   if (!c.n) return '<p class="empty">This run has no scored answers yet.</p>';
@@ -347,7 +360,7 @@ export function competitorsTab({ brand, run, rows, prevRows = null, sites = new 
     <a class="ghost small" href="${sample ? '/admin/samples/ai-competitors/' : `/admin/brands/${esc(brand.slug)}/competitors/`}#listed">Where to get listed</a>${runLink ? `<a class="ghost small" href="${esc(runLink)}">See the answers</a>` : ''}</div>`;
   return [
     bar,
-    fieldPanel(c),
+    fieldPanel(c, { brand, screen, sites }),
     c.rivals.length ? `<section class="sec full"><h2>The closest competitors</h2><div class="rcards">${rivalCards(c)}</div></section>` : '',
     headToHead(c),
     listedSection(c),
@@ -360,11 +373,11 @@ export const COMPETITOR_CSS = `
 .cmp-field .eyebrow-d { margin-bottom: 12px; }
 .field-how { margin-top: 20px; max-width: 760px; font: 500 12px/1.45 var(--display); letter-spacing: 0.02em; color: var(--d-mute, #9a9a9a); }
 .cmp-lead { max-width: 900px; font: 500 26px/1.35 var(--display); color: var(--on-desk); }
-.field { list-style: none; margin: 28px 0 0; padding: 0; }
-.field li { display: grid; grid-template-columns: 32px minmax(0, 240px) minmax(0, 1fr) 88px 96px; gap: 16px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--d-track, #2a2a2a); font: 500 17px/1.25 var(--display); color: var(--d-soft, #cfcfcf); }
-.field li.hd { padding-top: 0; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
-.field li.me { color: var(--on-desk); }
-.field li.me .nm small { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--blue); font-size: 11px; text-transform: uppercase; color: var(--on-desk); }
+.field { list-style: none; margin: 40px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
+.field li { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 0.8fr) 72px 64px; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); font: 500 17px/1.25 var(--display); color: var(--muted); }
+.field li.hd { padding-top: 0; border-top: 0; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
+.field li.me { color: var(--ink); }
+.field li.me .nm small { margin-left: 6px; padding: 2px 6px; border: 1px solid var(--blue); font-size: 11px; text-transform: uppercase; color: var(--ink); }
 .field .rk { color: var(--d-mute, #9a9a9a); }
 .field .sc, .field .rt { text-align: right; }
 .sbar2 { display: block; height: 10px; background: var(--d-track, #2a2a2a); }
@@ -385,8 +398,9 @@ export const COMPETITOR_CSS = `
 .desc-card .lbl { font: 500 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .desc-card ul { margin: 8px 0 0; padding-left: 18px; font: 400 14px/1.5 var(--serif); }
 .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.site-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 16px; background: var(--box); }
-.site-card .shot img, .site-card .noshot { display: block; width: 150px; aspect-ratio: 390 / 714; object-fit: cover; object-position: top; border: 6px solid #111; border-radius: 18px; background: #fff; }
+.site-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 16px; background: var(--box); }
+.site-card .ov-phone { margin: 0; }
+.site-card .noshot { display: block; width: 100%; aspect-ratio: 1 / 1; background: var(--box); }
 .site-card .noshot { display: flex; align-items: center; justify-content: center; padding: 12px; font: 500 12px/1.3 var(--display); text-align: center; color: var(--muted); }
 .site-card .lbl { font: 500 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .checks { margin: 10px 0 0; padding: 0; list-style: none; font: 400 14px/1.5 var(--serif); }
@@ -403,9 +417,8 @@ export const COMPETITOR_CSS = `
 @media (max-width: 700px) {
   .rcards, .desc-grid { grid-template-columns: 1fr; }
   .cmp-lead { font-size: 20px; }
-  .field li { grid-template-columns: 28px minmax(0, 1fr) 72px 56px; }
+  .field li { grid-template-columns: 28px minmax(0, 1fr) 72px 56px; font-size: 16px; }
   .field .sbar2, .field li.hd span:nth-child(3) { display: none; }
-  .site-card { grid-template-columns: 100px minmax(0, 1fr); }
-  .site-card .shot img, .site-card .noshot { width: 100px; }
+  .site-card { grid-template-columns: 1fr; }
 }
 `;

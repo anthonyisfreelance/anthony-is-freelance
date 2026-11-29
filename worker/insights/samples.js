@@ -262,7 +262,7 @@ export async function samples(request, env, url, parts, ctx) {
   if (slug === 'ai-competitors') {
     const prev = runs[runs.length - 2];
     const sites = new Map();
-    return html(shellOf('competitors', competitorsTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, sites, sample: true, runLink: `${P}ai-visibility/` })));
+    return html(shellOf('competitors', competitorsTab({ brand, run: latest.run, rows: latest.rows, prevRows: prev?.rows || null, sites, sample: true, runLink: `${P}ai-visibility/`, screen: { src: `data:image/svg+xml;base64,${btoa(placeholderSvg(brand.name))}`, tall: `data:image/svg+xml;base64,${btoa(placeholderTallSvg(brand.name))}`, url: 'https://saltwatersupply.example/', taken_at: '2026-11-02T06:05:00Z' } })));
   }
   if (slug === 'ai-overview') {
     const prev = runs[runs.length - 2];

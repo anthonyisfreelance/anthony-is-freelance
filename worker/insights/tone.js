@@ -39,7 +39,8 @@ export const words = (c, text = c?.text) => (c ? `<span class="chg ${tone(c)}">$
 export const TONE_CSS = `
 .g, .big-arr { flex: none; overflow: visible; fill: none; stroke: currentColor; }
 .g { width: 0.9em; height: 0.9em; stroke-width: 1.5px; }
-.big-arr { display: inline-block; width: 0.4em; height: 0.4em; margin-left: 0.12em; vertical-align: baseline; stroke-width: 2.5px; }
+/* In front of the number, so the number can count up without the arrow moving. */
+.big-arr { display: inline-block; width: 0.4em; height: 0.4em; margin-right: 0.12em; vertical-align: baseline; stroke-width: 2.5px; }
 :has(> .big-arr) { white-space: nowrap; }
 .tag { display: inline-flex; align-items: baseline; gap: 6px; font: 500 14px/1.35 var(--display); letter-spacing: 0.01em; text-transform: none; vertical-align: baseline; color: var(--tag-ink, var(--ink, #111111)); }
 .tag.plain { color: var(--tag-muted, var(--muted, #5c5c5c)); }

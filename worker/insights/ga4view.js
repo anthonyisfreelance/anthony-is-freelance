@@ -172,7 +172,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const ABOUT = { Revenue: 'revenue', Orders: 'orders', Enquiries: 'enquiries', Visits: 'visits', 'Conversion rate': x.goal.shop ? 'rate-shop' : 'rate-service' };
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}${report ? '' : info(ABOUT[label] || '')}</p><p class="big${sizeCls(value)}">${value}${bigArrow(chg)}</p>
+    <p class="lbl">${esc(label)}${report ? '' : info(ABOUT[label] || '')}</p><p class="big${sizeCls(value)}">${bigArrow(chg)}${value}</p>
     ${chg ? `<p class="chg-line">${chgWords(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
@@ -248,7 +248,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${num(b.now)}${bigArrow(c)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${bigArrow(c)}${num(b.now)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
