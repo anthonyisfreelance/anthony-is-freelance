@@ -256,9 +256,11 @@ filled block, and the words say which.
 ## How a change shows
 
 One thin 45-degree arrow (`tone.js`), the same style for good and bad news; the words say which.
-Next to a big number the arrow sits in front of it (`bigArrow`), so the number can count up without
-the arrow moving. In a table or a sentence it sits in front of the words. No arrow when nothing
-changed. No green or red.
+The arrow never sits next to a number, because "↘ 36%" reads as "down 36%". Above every big number
+is a change badge (`badge`): a small pill with the arrow and the words ("Down 7 points on the run
+before"), or no arrow when nothing changed ("Same as last year"). The badge line is kept even when
+empty, so numbers in a row line up, and the number can count up without anything moving. In a table
+or a sentence the arrow sits in front of the words. No green or red.
 
 ## The homepage of whoever is named most
 

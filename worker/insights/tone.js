@@ -4,9 +4,10 @@
 // - Up or down: a thin 45-degree arrow, in the colour of what it sits beside.
 // - No change, or nothing to compare with: no arrow (the words say "Same as last year").
 //
-// The arrow is an icon next to the text, never a character in it: after a big number with its
-// bottom on the number's baseline, at about 40% of the number's height; in a table or sentence
-// before the words, its bottom on their baseline.
+// The arrow is an icon next to words, never next to a number: beside a number it read as part of
+// it ("↘ 36%" looked like "down 36%"). Above a big number sits a change badge: a small pill with
+// the arrow and the words ("Down 7 points on the run before"). In a table or sentence the arrow
+// sits before the words, its bottom on their baseline.
 import { esc } from '../docs/shared.js';
 
 const ARROW = {
@@ -32,8 +33,15 @@ export function tag(c, { text = c?.text, sm = false, arrow = true } = {}) {
   return `<span class="tag ${tone(c)}${sm ? ' sm' : ''}">${arrow ? glyph(c) : ''}<span>${esc(text)}</span></span>`;
 }
 
-// The arrow for beside a big number, and the words for under it (no arrow, it's already there).
-export const bigArrow = (c) => (c ? glyph(c, 'big-arr') : '');
+// Big numbers carry no arrow (see the top); kept so older callers still work.
+export const bigArrow = () => '';
+
+// The change badge above a big number: the arrow and the words, in a small pill. `text` overrides
+// the words. The line is always there, empty when there is no change, so numbers in a row line up.
+export function badge(c, text = c?.text) {
+  if (!c || !text) return '<p class="chg-badge-line" aria-hidden="true"></p>';
+  return `<p class="chg-badge-line"><span class="chg-badge ${tone(c)}">${glyph(c)}<span>${esc(text)}</span></span></p>`;
+}
 export const words = (c, text = c?.text) => (c ? `<span class="chg ${tone(c)}">${esc(text)}</span>` : '');
 
 export const TONE_CSS = `
@@ -50,4 +58,8 @@ td .tag { margin-left: 8px; }
 .chg.good, .chg.bad { color: var(--tag-ink, var(--ink, #111111)); }
 .chg.plain { color: var(--tag-muted, var(--muted, #5c5c5c)); }
 .vl.good, .vl.bad { color: var(--ink, #111111); }
+.chg-badge-line { display: flex; min-height: 28px; margin: 0 0 12px; }
+.chg-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); font: 500 13px/1.2 var(--display); letter-spacing: 0.01em; text-transform: none; color: var(--ink, #111111); }
+.chg-badge.plain { color: var(--muted, #5c5c5c); }
+.chg-badge .g { width: 0.85em; height: 0.85em; }
 `;

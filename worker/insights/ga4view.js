@@ -7,7 +7,7 @@ import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBa
 import { tabHero, splitLead } from './hero.js';
 import { info } from './info.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
-import { ARROWS, tag, bigArrow, words as chgWords } from './tone.js';
+import { ARROWS, tag, bigArrow, words as chgWords, badge } from './tone.js';
 import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
 
 const isShared = (r) => r.status !== 'draft' && !r.withdrawn_at;
@@ -172,8 +172,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const ABOUT = { Revenue: 'revenue', Orders: 'orders', Enquiries: 'enquiries', Visits: 'visits', 'Conversion rate': x.goal.shop ? 'rate-shop' : 'rate-service' };
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}${report ? '' : info(ABOUT[label] || '')}</p><p class="big${sizeCls(value)}">${bigArrow(chg)}${value}</p>
-    ${chg ? `<p class="chg-line">${chgWords(chg)}</p>` : ''}
+    <p class="lbl">${esc(label)}${report ? '' : info(ABOUT[label] || '')}</p>${badge(chg)}<p class="big${sizeCls(value)}">${value}</p>
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
   const rNow = rate(t.now.conv, t.now.sessions);
@@ -203,7 +202,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   }
   const r = x.check.rating;
   const vs = x.compare ? `<p class="ga-vs">Compared with ${rangeCaps(x.compare.start, x.compare.end)}${x.compare.kind === 'year' ? ', the year before' : ''}</p>` : '';
-  const badge = `<a class="ga-badge ${r}" href="${esc(checkHref)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a>`;
+  const checkBadge = `<a class="ga-badge ${r}" href="${esc(checkHref)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a>`;
   if (!report) {
     // On the tab: the same opening as the Overview, then the dates, the data check and the cards.
     const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
@@ -211,7 +210,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   <section class="summary ga2" aria-label="Summary">
     <div class="ga-head">
       <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
-      ${badge}
+      ${checkBadge}
     </div>
     <div class="ga-cards">${cards.join('')}</div>
   </section>`;
@@ -219,7 +218,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   return `<section class="rp ga2" aria-label="Summary">
     <div class="ga-head">
       <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
-      ${badge}
+      ${checkBadge}
     </div>
     <p class="ga-headline">${esc(headline(x))}</p>
     <div class="ga-cards">${cards.join('')}</div>
@@ -248,7 +247,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${bigArrow(c)}${num(b.now)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p>${badge(c)}<p class="big">${num(b.now)}</p><p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
