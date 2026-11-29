@@ -9,11 +9,16 @@
 // result is clean, use with care, or not reliable, with the reasons and which numbers are still
 // safe to use. Step 2 is the numbers.
 //
-// A shop is judged on purchases. A brand with a lead event set (ga4_goal, for example
-// generate_lead) is judged on that event instead, as "leads".
+// Shop or service is worked out from GA4 itself (detectGoal): purchases mean a shop; otherwise the
+// key event the site records (a form sent, for example generate_lead) means a service, judged on
+// enquiries. A lead event set in Settings (ga4_goal) overrides it.
+//
+// The funnel (funnel.js) follows each visit through the shop's steps, or a service's enquiry steps,
+// by channel and by country, from the same events.
 
 import { ga4Batch, gscQuery, GoogleError } from './google.js';
 import { db, now, parse } from './db.js';
+import { funnelOf, stepsFor } from './funnel.js';
 
 /* ---------- The data check ---------- */
 
@@ -54,8 +59,8 @@ function median(list) {
 // The numbers each problem makes unsafe, by key. Labels depend on shop or leads.
 export function numberLabels(shop) {
   return shop
-    ? { sessions: 'Sessions', rate: 'Conversion rate', purchasers: 'Purchasers', transactions: 'Transactions', revenue: 'Revenue', devices: 'Device split', landing: 'Landing pages', sources: 'Traffic sources and AI traffic' }
-    : { sessions: 'Sessions', rate: 'Conversion rate', leads: 'Leads', devices: 'Device split', landing: 'Landing pages', sources: 'Traffic sources and AI traffic' };
+    ? { sessions: 'Sessions', rate: 'Conversion rate', purchasers: 'Purchasers', transactions: 'Transactions', revenue: 'Revenue', devices: 'Device split', landing: 'Landing pages', sources: 'Traffic sources and AI traffic', funnel: 'Shop steps' }
+    : { sessions: 'Sessions', rate: 'Conversion rate', leads: 'Enquiries', devices: 'Device split', landing: 'Landing pages', sources: 'Traffic sources and AI traffic', funnel: 'Enquiry steps' };
 }
 
 // Pure: the check from the raw rows. `x` holds totals { sessions, engagedSessions, conv },
@@ -165,11 +170,11 @@ export function dataCheck(x) {
     const none = conv === 0 && total >= T.tracking.minSessions;
     checks.push({
       key: 'tracking',
-      title: 'Lead tracking',
+      title: 'Enquiry tracking',
       level: none ? 'care' : 'ok',
-      value: none ? 'No leads recorded' : `${conv} recorded`,
+      value: none ? 'No enquiries recorded' : `${conv} recorded`,
       lines: [],
-      rule: 'No leads at all in the period is use with care: check the form still sends its event.',
+      rule: 'No enquiries at all in the period is use with care: check the form still sends its event.',
       affects: ['leads', 'rate'],
     });
   }
@@ -246,13 +251,64 @@ const and = (...list) => {
 export const AI_SOURCES = ['gpt', 'perplexity', 'gemini', 'claude', 'copilot', 'openai'];
 const DEFAULT_CAMPAIGNS = new Set(['(direct)', '(organic)', '(referral)', '(not set)', '(none)', '(cross-network)', '(data not available)']);
 
+// The goal as Settings has it: a lead event set there, else a shop. The audit works it out from
+// GA4 (detectGoal) and saves it, so read an audit's own goal where there is one (goalFor).
 export function goalOf(brand) {
   const ev = String(brand.ga4_goal || '').trim();
   return ev && ev !== 'purchase' ? { shop: false, event: ev, metric: `keyEvents:${ev}` } : { shop: true, event: 'purchase', metric: 'transactions' };
 }
+export const goalFor = (brand, audit) => audit?.data?.goal || goalOf(brand);
 
-export function ga4Requests(brand, p) {
-  const goal = goalOf(brand);
+// Events GA4 sends by itself, never a site's goal.
+const AUTO_EVENTS = new Set(['page_view', 'session_start', 'first_visit', 'user_engagement', 'scroll', 'click', 'view_search_results', 'file_download', 'video_start', 'video_progress', 'video_complete', 'form_start']);
+const LEADISH = /lead|form_submit|submit|contact|enquir|inquir|quote|book|appointment|call/i;
+
+// Shop or service, from the period's events: `rows` are { eventName, eventCount, keyEvents }.
+// Purchases recorded: a shop. Otherwise the site's own key event (the likeliest enquiry first):
+// a service. Shop steps but no purchases: a shop whose purchase tracking is broken (the data check
+// says so). Nothing at all: a service with no enquiry tracked yet.
+export function detectGoal(rows, setting = '') {
+  const ev = String(setting || '').trim();
+  if (ev) return { ...goalOf({ ga4_goal: ev }), how: 'settings', reason: ev === 'purchase' ? 'Set as a shop in Settings.' : `Set in Settings: enquiries are the "${ev}" event.` };
+  const count = (name) => (rows || []).filter((r) => r.eventName === name).reduce((n, r) => n + (r.eventCount || 0), 0);
+  const shop = { shop: true, event: 'purchase', metric: 'transactions', how: 'detected' };
+  if (count('purchase') > 0) return { ...shop, reason: 'GA4 records purchases, so this is read as a shop.' };
+  const keys = (rows || [])
+    .filter((r) => r.keyEvents > 0 && r.eventName !== 'purchase' && !AUTO_EVENTS.has(r.eventName))
+    .sort((a, b) => Number(LEADISH.test(b.eventName)) - Number(LEADISH.test(a.eventName)) || b.keyEvents - a.keyEvents);
+  if (keys[0]) return { shop: false, event: keys[0].eventName, metric: `keyEvents:${keys[0].eventName}`, how: 'detected', reason: `No purchases, and "${keys[0].eventName}" is a key event, so this is read as a service and that event as an enquiry.` };
+  if (['view_item', 'add_to_cart', 'begin_checkout'].some((e) => count(e) > 0)) return { ...shop, reason: 'GA4 records shop steps but no purchases, so this is read as a shop whose purchase tracking needs fixing.' };
+  return { shop: false, event: '', metric: 'keyEvents', how: 'detected', reason: 'No purchases and no key event, so this is read as a service with no enquiry tracked yet.' };
+}
+
+// The first call of an audit: every event in the period, with its key events and the visits it was
+// in. It decides shop or service, and gives the whole-site funnel.
+export function eventsRequest(brand, p) {
+  const uk = brand.uk_only ? str('country', 'United Kingdom') : null;
+  const ranges = [{ startDate: p.start, endDate: p.end, name: 'now' }, ...(p.compare ? [{ startDate: p.compare.start, endDate: p.compare.end, name: 'before' }] : [])];
+  return { dateRanges: ranges, dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }, { name: 'keyEvents' }, { name: 'sessions' }], dimensionFilter: and(uk), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 500 };
+}
+
+// The funnel by channel and by country (not for a UK-only brand): visits, and visits with each step.
+export function funnelRequests(brand, p, steps) {
+  const uk = brand.uk_only ? str('country', 'United Kingdom') : null;
+  const ranges = [{ startDate: p.start, endDate: p.end, name: 'now' }, ...(p.compare ? [{ startDate: p.compare.start, endDate: p.compare.end, name: 'before' }] : [])];
+  const events = steps.map((s) => s.event).filter(Boolean);
+  const inSteps = events.length ? { filter: { fieldName: 'eventName', inListFilter: { values: events } } } : null;
+  const bySessions = [{ metric: { metricName: 'sessions' }, desc: true }];
+  const list = [
+    { dateRanges: ranges, dimensions: [{ name: 'sessionDefaultChannelGroup' }], metrics: [{ name: 'sessions' }], dimensionFilter: and(uk), orderBys: bySessions, limit: 60 },
+    inSteps ? { dateRanges: ranges, dimensions: [{ name: 'sessionDefaultChannelGroup' }, { name: 'eventName' }], metrics: [{ name: 'sessions' }], dimensionFilter: and(uk, inSteps), limit: 400 } : null,
+  ];
+  if (!brand.uk_only) {
+    list.push({ dateRanges: ranges, dimensions: [{ name: 'country' }], metrics: [{ name: 'sessions' }], orderBys: bySessions, limit: 30 });
+    if (inSteps) list.push({ dateRanges: ranges, dimensions: [{ name: 'country' }, { name: 'eventName' }], metrics: [{ name: 'sessions' }], dimensionFilter: inSteps, limit: 1000 });
+  }
+  return list;
+}
+
+export function ga4Requests(brand, p, detected = null) {
+  const goal = detected || goalOf(brand);
   const uk = brand.uk_only ? str('country', 'United Kingdom') : null;
   const domain = (brand.match_domains || [])[0] || '';
   const ranges = [{ startDate: p.start, endDate: p.end, name: 'now' }, ...(p.compare ? [{ startDate: p.compare.start, endDate: p.compare.end, name: 'before' }] : [])];
@@ -385,8 +441,12 @@ export function positionsOf(nowRows, beforeRows) {
 
 // Runs the audit and returns what is stored (or throws GoogleError).
 export async function runAudit(env, brand, p) {
-  const q = ga4Requests(brand, p);
   const property = String(brand.ga4_property);
+  // First, every event in the period: it decides shop or service, and gives the site's funnel.
+  const [eventRows = []] = await ga4Batch(env, property, [eventsRequest(brand, p)]);
+  const detected = detectGoal(eventRows.filter((r) => r.range !== 'before'), brand.ga4_goal);
+  const q = ga4Requests(brand, p, detected);
+  const fq = funnelRequests(brand, p, stepsFor(detected));
   const site = String(brand.gsc_site || '').trim();
   const gscBase = { type: 'web', ...(brand.uk_only ? { dimensionFilterGroups: [{ filters: [{ dimension: 'country', operator: 'equals', expression: 'gbr' }] }] } : {}) };
   const gscCall = (start, end, dims = [], rowLimit = 1) => gscQuery(env, site, { ...gscBase, startDate: start, endDate: end, dimensions: dims, rowLimit });
@@ -395,10 +455,11 @@ export async function runAudit(env, brand, p) {
   const ukFilter = (extra = []) => ({ dimensionFilterGroups: [{ filters: [{ dimension: 'country', operator: 'equals', expression: 'gbr' }, ...extra] }] });
   const gscUk = (start, end, extra) => gscQuery(env, site, { type: 'web', ...ukFilter(extra), startDate: start, endDate: end, dimensions: [], rowLimit: 1 });
   const names = [...new Set([brand.name, ...(brand.match_names || [])].map((n) => String(n || '').trim().toLowerCase()).filter((n) => n.length >= 3))].slice(0, 2);
-  const [a, b, c, gsc] = await Promise.all([
+  const [a, b, c, fr, gsc] = await Promise.all([
     ga4Batch(env, property, q.first),
     q.second.length ? ga4Batch(env, property, q.second) : [],
     ga4Batch(env, property, q.third),
+    ga4Batch(env, property, fq),
     site
       ? Promise.all([
           gscCall(p.start, p.end),
@@ -435,6 +496,17 @@ export async function runAudit(env, brand, p) {
     dups: dupRows.map((r) => ({ id: r.transactionId, eventCount: r.eventCount })),
     internal: sum(internalRows.filter((r) => !DEFAULT_CAMPAIGNS.has(r.sessionCampaignName)), 'eventCount'),
   });
+
+  // The funnel, and its tracking check: a step that isn't recorded makes the steps "use with care",
+  // like the landing pages, without changing the rating of the totals.
+  const [channelTotals, channelEvents, countryTotals = null, countryEvents = null] = fr;
+  const funnel = funnelOf({ goal, events: eventRows, totals, channelTotals, channelEvents, countryTotals: brand.uk_only ? null : countryTotals, countryEvents: brand.uk_only ? null : countryEvents, compare: Boolean(p.compare) });
+  check.funnel = funnel.check;
+  if (funnel.check.level !== 'ok') {
+    const label = numberLabels(goal.shop).funnel;
+    check.safe = check.safe.filter((l) => l !== label);
+    if (!check.unsafe.includes(label)) check.unsafe.push(label);
+  }
 
   const dv = byRange(deviceRows || []);
   const devices = dv.now
@@ -524,7 +596,8 @@ export async function runAudit(env, brand, p) {
     period: { start: p.start, end: p.end, days: p.days },
     compare: p.compare,
     uk_only: Boolean(brand.uk_only),
-    goal: { shop: goal.shop, event: goal.event },
+    goal: { shop: goal.shop, event: goal.event, how: goal.how, reason: goal.reason },
+    funnel,
     totals,
     devices,
     landing,

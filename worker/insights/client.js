@@ -21,7 +21,8 @@ export const CLIENT_TABS = [
 // The switches in Settings, by client path ('' is the Overview, always on).
 export const SWITCHABLE = CLIENT_TABS.filter(([k]) => k).map(([k, , label]) => [k, label]);
 
-const label = (brand, k, l) => (k === 'visits' ? `Visits and ${goalOf(brand).shop ? 'orders' : 'enquiries'}` : l);
+// Shop or service: from the latest audit (brand.shop, set by index.js), else Settings.
+const label = (brand, k, l) => (k === 'visits' ? `Visits and ${(brand.shop ?? goalOf(brand).shop) ? 'orders' : 'enquiries'}` : l);
 
 export const hiddenOf = (brand) => {
   try {

@@ -6,6 +6,7 @@
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
 import { ARROWS, tag, bigArrow, words as chgWords } from './tone.js';
+import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
 
 const isShared = (r) => r.status !== 'draft' && !r.withdrawn_at;
 export const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-GB');
@@ -104,7 +105,7 @@ const fraction = (p) => {
 };
 const oneIn = (sessions, conv) => (conv ? Math.max(1, Math.round(sessions / conv)) : 0);
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
-const words = (shop) => (shop ? { noun: 'orders', one: 'order', act: 'bought', did: 'placed an order' } : { noun: 'leads', one: 'lead', act: 'got in touch', did: 'sent an enquiry' });
+const words = (shop) => (shop ? { noun: 'orders', one: 'order', act: 'bought', did: 'placed an order' } : { noun: 'enquiries', one: 'enquiry', act: 'got in touch', did: 'sent an enquiry' });
 
 // The best source: at least 20 visits and 3 leads (or orders), and at least twice the site's rate.
 function bestSource(x) {
@@ -189,10 +190,10 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
     const perWeek = t.now.conv / weeks;
     const ai = x.ai;
     cards = [
-      card({ label: 'Leads', value: num(t.now.conv), chg: changeWords(t.now.conv, t.before?.conv, x), means: `Enquiries sent from your forms. ${perWeek >= 1 ? `About ${Math.round(perWeek)} a week.` : 'Fewer than one a week.'}`, key: 'leads', lead: true }),
+      card({ label: 'Enquiries', value: num(t.now.conv), chg: changeWords(t.now.conv, t.before?.conv, x), means: `Enquiries sent from your forms. ${perWeek >= 1 ? `About ${Math.round(perWeek)} a week.` : 'Fewer than one a week.'}`, key: 'leads', lead: true }),
       rateCard,
       visitsCard,
-      card({ label: 'Leads from AI', value: num(ai.now.conv), chg: changeWords(ai.now.conv, ai.before?.conv, x), means: ai.now.conv && t.now.conv ? `${fraction(ai.now.conv / t.now.conv)} of all leads, from ${Math.round((ai.now.sessions / (t.now.sessions || 1)) * 100)}% of visits.` : `None yet, from ${num(ai.now.sessions)} visits.`, key: 'sources' }),
+      card({ label: 'Enquiries from AI', value: num(ai.now.conv), chg: changeWords(ai.now.conv, ai.before?.conv, x), means: ai.now.conv && t.now.conv ? `${fraction(ai.now.conv / t.now.conv)} of all enquiries, from ${Math.round((ai.now.sessions / (t.now.sessions || 1)) * 100)}% of visits.` : `None yet, from ${num(ai.now.sessions)} visits.`, key: 'sources' }),
     ];
   }
   const r = x.check.rating;
@@ -298,7 +299,7 @@ function changedBlock(x) {
     rate: (v) => (v >= 0 ? 'A better conversion rate' : 'A lower conversion rate'),
     order: (v) => (v >= 0 ? 'Bigger orders' : 'Smaller orders'),
   };
-  const noun = shop ? '' : ' leads';
+  const noun = shop ? '' : ' enquiries';
   const max = Math.max(1, ...c.parts.map((p) => Math.abs(p.value)));
   const rows = c.parts
     .filter((p) => (shop ? Math.abs(p.value) >= 1 : Math.abs(p.value) >= 0.5))
@@ -308,16 +309,16 @@ function changedBlock(x) {
       return `<li><span class="nm">${esc(label[p.key](p.value))}</span><span class="div"><span class="neg">${pos ? '' : `<span style="width:${w}%"></span>`}</span><span class="pos">${pos ? `<span style="width:${w}%"></span>` : ''}</span></span><span class="vl ${pos ? 'good' : 'bad'}">${pos ? '+' : '−'}${fmt(p.value)}${noun}</span></li>`;
     })
     .join('');
-  const total = shop ? `Revenue ${c.total >= 0 ? 'up' : 'down'} ${money(Math.abs(c.total), x.currency)}` : c.total === 0 ? 'Leads held steady' : `${Math.abs(c.total)} ${c.total > 0 ? 'more' : 'fewer'} leads`;
+  const total = shop ? `Revenue ${c.total >= 0 ? 'up' : 'down'} ${money(Math.abs(c.total), x.currency)}` : c.total === 0 ? 'Enquiries held steady' : `${Math.abs(c.total)} ${c.total > 0 ? 'more' : 'fewer'} ${Math.abs(c.total) === 1 ? 'enquiry' : 'enquiries'}`;
   const movers = (x.movers || [])
     .slice(0, 5)
-    .map((m) => `<li><span class="nm">${esc(m.name)}</span><span class="vl ${m.change > 0 ? 'good' : 'bad'}">${m.change > 0 ? '+' : '−'}${Math.abs(m.change)} ${Math.abs(m.change) === 1 ? (shop ? 'order' : 'lead') : shop ? 'orders' : 'leads'}</span></li>`)
+    .map((m) => `<li><span class="nm">${esc(m.name)}</span><span class="vl ${m.change > 0 ? 'good' : 'bad'}">${m.change > 0 ? '+' : '−'}${Math.abs(m.change)} ${Math.abs(m.change) === 1 ? (shop ? 'order' : 'enquiry') : shop ? 'orders' : 'enquiries'}</span></li>`)
     .join('');
   return `<section class="sec full ga-changed"><h2>What changed</h2>
     <div class="changed-2">
       <div><p class="ch-total">${esc(total)} ${esc(since(x))}. Where that came from:</p><ul class="parts">${rows}</ul>
-      <p class="sec-note">${shop ? 'Revenue is visits × conversion rate × average order, so each part is what one of them moved on its own.' : 'Leads are visits × conversion rate, so each part is what one of them moved on its own.'} The parts are rounded, so may not add up exactly.</p></div>
-      ${movers ? `<div><p class="ch-total">By source</p><ul class="movers-src">${movers}</ul><p class="sec-note">The sources whose ${shop ? 'orders' : 'leads'} changed most.</p></div>` : ''}
+      <p class="sec-note">${shop ? 'Revenue is visits × conversion rate × average order, so each part is what one of them moved on its own.' : 'Enquiries are visits × conversion rate, so each part is what one of them moved on its own.'} The parts are rounded, so may not add up exactly.</p></div>
+      ${movers ? `<div><p class="ch-total">By source</p><ul class="movers-src">${movers}</ul><p class="sec-note">The sources whose ${shop ? 'orders' : 'enquiries'} changed most.</p></div>` : ''}
     </div></section>`;
 }
 
@@ -359,7 +360,7 @@ function trendBlock(x) {
   const visits = lineChart(now.map((w) => w.sessions), before?.map((w) => w.sessions), { title: 'Visits per week', fmt: num });
   const second = shop
     ? lineChart(now.map((w) => w.revenue), before?.map((w) => w.revenue), { title: 'Revenue per week', fmt: (v) => money(v, x.currency) })
-    : lineChart(now.map((w) => w.conv), before?.map((w) => w.conv), { title: 'Leads per week', fmt: num });
+    : lineChart(now.map((w) => w.conv), before?.map((w) => w.conv), { title: 'Enquiries per week', fmt: num });
   return `<section class="sec full ga-trend"><h2>Week by week</h2>
     <p class="sec-note">This period in blue${before ? `, ${x.compare.kind === 'year' ? 'the same weeks last year' : 'the period before'} in grey behind it` : ''}. Whole weeks only.</p>
     <div class="tcharts">${visits}${second}</div></section>`;
@@ -385,7 +386,7 @@ function sourcesBlock(x) {
     return `<li><span class="nm">${esc(name)}</span><span class="ibar"><span style="width:${Math.round((conv / max) * 100)}%"></span></span><span class="ct">${num(conv)}</span><span class="rt${hi ? ' hi' : ''}">${rt == null ? '' : `${rt.toFixed(1)}%`}</span></li>`;
   };
   return `<section class="sec full ga-src"><h2>Where your ${w.noun} came from</h2>
-    <ol class="src-list"><li class="hd"><span>Source</span><span></span><span class="ct">${shop ? 'Orders' : 'Leads'}</span><span class="rt">Rate</span></li>
+    <ol class="src-list"><li class="hd"><span>Source</span><span></span><span class="ct">${shop ? 'Orders' : 'Enquiries'}</span><span class="rt">Rate</span></li>
     ${top.map((e) => row(e.name, e.conv, e.sessions)).join('')}${rest > 0 ? row('Everything else', rest, null) : ''}</ol>
     <p class="sec-note">Rate is the share of that source's visits that ${w.did === 'placed an order' ? 'ended in an order' : 'ended in an enquiry'}, shown once a source has ${MIN_RATE_VISITS} visits. The site as a whole is ${site.toFixed(1)}%; anything twice that is shown in blue.</p></section>`;
 }
@@ -425,9 +426,12 @@ function checkSection(x, report) {
     .join('');
   const ns = x.check.landing;
   const nsRow = `<tr><td>"(not set)" landing pages<span class="rule">Affects the landing page table only. Over ${Math.round(THRESHOLDS.notSet.care * 100)}% is use with care, over ${Math.round(THRESHOLDS.notSet.bad * 100)}% not reliable.</span></td><td>${(ns.share * 100).toFixed(1)}% of sessions</td><td class="r"><span class="lvl ${LEVEL[ns.level][1]}">${LEVEL[ns.level][0]}</span></td></tr>`;
+  const fc = x.check.funnel;
+  const fnRow = fc ? `<tr><td>${x.goal.shop ? 'Shop steps' : 'Enquiry steps'}${fc.lines.length ? `<ul class="lines">${fc.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}<span class="rule">Affects "Where people drop out" only. Each step needs its GA4 event (${x.goal.shop ? 'view_item, add_to_cart, begin_checkout, purchase' : 'the enquiry\'s key event'}), and no step can be reached by more visits than the one before it.</span></td><td>${fc.lines.length ? `${fc.lines.length} to fix` : 'All tracked'}</td><td class="r"><span class="lvl ${LEVEL[fc.level][1]}">${LEVEL[fc.level][0]}</span></td></tr>` : '';
+  const how = x.goal.reason ? `<p class="sec-note">${esc(x.goal.reason)}</p>` : '';
   const also = x.check.also.length ? `<h3 class="sub-h">Also seen, below the line</h3><ul class="lines">${x.check.also.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
   return `<section class="sec full" id="check"><h2>Data check</h2>
-    ${tbl(report, '<th>Check</th><th>Found</th><th class="r">Result</th>', rows + nsRow, '', 3)}${also}</section>`;
+    ${how}${tbl(report, '<th>Check</th><th>Found</th><th class="r">Result</th>', rows + nsRow + fnRow, '', 3)}${also}</section>`;
 }
 
 function aiSection(x, report) {
@@ -440,7 +444,7 @@ function aiSection(x, report) {
   const share = x.totals.now.sessions ? ((ai.now.sessions / x.totals.now.sessions) * 100).toFixed(1) : '0';
   return `<section class="sec full"><h2>AI assistants in detail</h2>
     <p class="sec-note">${share}% of sessions. Counted by source name (gpt, perplexity, gemini, claude, copilot, openai), not GA4's own AI channel, which misses most of it.${ai.notSetMedium ? ` ${num(ai.notSetMedium)} of these arrived with a "(not set)" medium, which is normal for some genuine ChatGPT clicks.` : ''}</p>
-    ${tbl(report, `<th>Assistant</th><th class="r">Visits</th><th class="r">${shop ? 'Orders' : 'Leads'}</th>${shop ? '<th class="r">Revenue</th>' : ''}`, rows + total, 'No visits from AI assistants in this period.', shop ? 4 : 3)}</section>`;
+    ${tbl(report, `<th>Assistant</th><th class="r">Visits</th><th class="r">${shop ? 'Orders' : 'Enquiries'}</th>${shop ? '<th class="r">Revenue</th>' : ''}`, rows + total, 'No visits from AI assistants in this period.', shop ? 4 : 3)}</section>`;
 }
 
 function searchSection(x, report) {
@@ -492,12 +496,98 @@ function landingSection(x, report) {
 }
 
 function methodSection(x) {
-  const goal = x.goal.shop ? 'Purchasers and transactions are exact counts from GA4, not rounded.' : `Leads are the GA4 key event "${esc(x.goal.event)}".`;
+  const goal = x.goal.shop ? 'Purchasers and transactions are exact counts from GA4, not rounded.' : x.goal.event ? `Enquiries are the GA4 key event "${esc(x.goal.event)}".` : 'No enquiry event is tracked yet.';
   return `<section class="fine rmethod"><h2>Method</h2>
     <p>${esc(compareText(x))} GA4 property ${esc(x.property)}${x.uk_only ? ', UK visitors only' : ''}. ${goal} Only totals and top-ten lists are kept; no visitor-level data.</p>
     <p>The data check runs before any numbers are read: bot traffic, internal links with UTM tags, duplicate transactions, ${x.goal.shop ? 'purchase' : 'lead'} tracking, and "(not set)" landing pages. Each says what it found and the line it was judged against.</p>
   </section>`;
 }
+
+/* ---------- From visit to order: the funnel (funnel.js) ---------- */
+
+const pct1 = (r) => (r == null ? '–' : `${r < 10 ? r.toFixed(1) : Math.round(r)}%`);
+
+// Where people drop out: each step as a share of visits, then by channel and by country. Every
+// figure is a count of visits from GA4; a step that isn't tracked says so. Drawn in the site style
+// (ov- classes) for the Overview and the GA4 tab, and as plain tables on the report sheet.
+export function funnelBlock(x, { report = false, eyebrowText = null } = {}) {
+  const f = x.funnel;
+  if (!f || !f.all?.now?.visits) return '';
+  const shop = f.shop;
+  const later = f.steps.slice(1);
+  const drop = biggestDrop(f);
+  const doing = { visits: 'visiting', viewed: 'looking at a product', basket: 'adding to basket', checkout: 'reaching checkout', ordered: 'ordering', form: 'starting a form', sent: 'sending an enquiry' };
+  const who = { visits: 'visits', viewed: 'those who look at a product', basket: 'those who add to basket', checkout: 'those who reach checkout', form: 'those who start a form' };
+  const dropLine = drop && drop.lost > 0
+    ? `The biggest drop is between ${doing[drop.from.key]} and ${doing[drop.to.key]}: ${Math.round(drop.lost * 100)}% of ${who[drop.from.key]} go no further.`
+    : '';
+  const intro = `Of every visit, how many ${shop ? 'look at a product, add to basket, reach checkout and order' : 'start a form and send an enquiry'}. Counted from GA4, visit by visit.${dropLine ? ` ${dropLine}` : ''}`;
+  const note = f.check?.lines?.length
+    ? `<div class="fn-note" role="note"><p class="fn-note-h">${shop ? 'Shop tracking to fix' : 'Enquiry tracking to fix'}</p><ul>${f.check.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
+    : '';
+  const rateOf = (row, s) => (s.key === 'visits' ? null : stepRate(row, s.key, f.tracked[s.key]));
+  const head = `<th></th><th class="r">Visits</th>${later.map((s) => `<th class="r">${esc(s.label)}${f.tracked[s.key] ? '' : '<small>Not tracked</small>'}</th>`).join('')}`;
+  const rowHtml = (r) => `<tr${r.rest ? ' class="rest"' : ''}><th>${esc(r.name)}</th><td class="r">${num(r.now.visits)}</td>${later.map((s) => `<td class="r">${pct1(rateOf(r.now, s))}</td>`).join('')}</tr>`;
+  const table = (title, rows, sub) => (rows?.length ? `<div class="fn-by"><h3 class="ov-h3">${esc(title)}</h3><p class="fn-sub">${esc(sub)}</p><div class="ov-table fn-table"><table><thead><tr>${head}</tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody></table></div></div>` : '');
+  const subText = `Each step as a share of that row's visits. Under ${FUNNEL_RULES.minVisits} visits, too few to say.`;
+  if (report) {
+    const rows = f.steps.map((s) => `<tr><td>${esc(s.label)}</td><td class="r">${f.tracked[s.key] ? num(f.all.now[s.key]) : 'Not tracked'}</td><td class="r">${s.key === 'visits' ? '' : pct1(rateOf(f.all.now, s))}</td></tr>`).join('');
+    return `<section class="sec full" id="funnel"><h2>Where people drop out</h2><p class="sec-note">${esc(intro)}</p>${note}
+      ${tbl(true, '<th>Step</th><th class="r">Visits</th><th class="r">Of all visits</th>', rows, '', 3)}
+      ${f.channels?.length ? `<h3 class="sub-h">By channel</h3>${tbl(true, head.replace('<th></th>', '<th>Channel</th>'), f.channels.map(rowHtml).join(''), '', later.length + 2)}` : ''}
+      ${f.countries?.length ? `<h3 class="sub-h">By country</h3>${tbl(true, head.replace('<th></th>', '<th>Country</th>'), f.countries.map(rowHtml).join(''), '', later.length + 2)}` : ''}</section>`;
+  }
+  const steps = f.steps
+    .map((s) => {
+      const tracked = f.tracked[s.key];
+      const now = f.all.now;
+      const before = f.all.before;
+      if (s.key === 'visits') {
+        const chg = before ? changeWords(now.visits, before.visits, x) : null;
+        return `<li class="fn-step"><p class="fn-big">${num(now.visits)}${bigArrow(chg)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:100%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}Every visit in the period.</p></li>`;
+      }
+      if (!tracked) return `<li class="fn-step off"><p class="fn-big">–</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"></span><p class="fn-cap">Not tracked in GA4.</p></li>`;
+      const r = rateOf(now, s);
+      const rb = before ? rateOf(before, s) : null;
+      const chg = r != null && rb != null ? changeWords(r, rb, x, { kind: 'rate' }) : null;
+      return `<li class="fn-step"><p class="fn-big">${pct1(r)}${bigArrow(chg)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:${Math.max(0.5, Math.min(100, r || 0)).toFixed(1)}%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}${num(now[s.key])} visits.</p></li>`;
+    })
+    .join('');
+  return `<section class="ov-sec fn" id="funnel">
+    <h2 class="ov-h2"><span class="ov-eyebrow">${esc(eyebrowText || (shop ? 'From visit to order' : 'From visit to enquiry'))}<span class="sr">. </span></span>Where people drop out</h2>
+    <p class="ov-body">${esc(intro)}</p>
+    ${note}
+    <ol class="fn-steps">${steps}</ol>
+    ${table('By channel', f.channels, subText)}
+    ${table('By country', f.countries, subText)}
+  </section>`;
+}
+
+export const FUNNEL_CSS = `
+.fn-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 40px; margin: 64px 0 0; padding: 0; list-style: none; }
+.fn-step { display: flex; flex-direction: column; gap: 12px; }
+.fn-big { margin: 0; font: 500 64px/1 var(--display); letter-spacing: -0.02em; color: var(--blue); white-space: nowrap; }
+.fn-step.off .fn-big { color: var(--muted); }
+.fn-lbl { margin: 0; font: 500 18px/1.3 var(--display); }
+.fn-bar { display: block; height: 4px; background: var(--line); }
+.fn-bar > span { display: block; height: 100%; background: var(--ink); }
+.fn-cap { margin: 0; font: 400 14px/1.45 var(--serif); color: var(--muted); }
+.fn-cap .chg { font: 500 14px/1.35 var(--display); }
+.fn-note { margin: 40px 0 0; padding: 20px 24px; border: 1px solid var(--ink); max-width: 676px; }
+.fn-note-h { margin: 0 0 8px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.fn-note ul { margin: 0; padding-left: 18px; font: 400 15px/1.5 var(--serif); }
+.fn-by { margin-top: 64px; }
+.fn-by .ov-h3 { margin: 0; font: 500 26px/1.1 var(--display); text-transform: uppercase; }
+.fn-sub { margin: 8px 0 0; font: 400 14px/1.45 var(--serif); color: var(--muted); }
+.fn-table { margin-top: 24px; }
+.fn-table thead th { vertical-align: bottom; }
+.fn-table thead th small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); text-transform: none; }
+.fn-table tbody th { width: auto; padding: 16px 24px 16px 0; font: 500 16px/1.3 var(--display); text-transform: none; }
+.fn-table td { padding: 16px 24px 16px 0; font: 500 16px/1.3 var(--display); }
+.fn-table .r { text-align: right; }
+.fn-table tr.rest th, .fn-table tr.rest td { color: var(--muted); }
+@media (max-width: 900px) { .fn-big { font-size: 40px; } .fn-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; } }
+`;
 
 export function auditDetail(x, { report = false } = {}) {
   return [checkSection(x, report), aiSection(x, report), searchSection(x, report), devicesSection(x, report), landingSection(x, report)].join('\n');
@@ -505,7 +595,7 @@ export function auditDetail(x, { report = false } = {}) {
 
 // Everything above the detail: the summary, then where the leads came from and being found.
 export function auditTop(x, opts = {}) {
-  return [summary(x, opts), changedBlock(x), trendBlock(x), sourcesBlock(x), foundBlock(x), positionsBlock(x, opts.report)].join('\n');
+  return [summary(x, opts), changedBlock(x), trendBlock(x), funnelBlock(x, { report: opts.report }), sourcesBlock(x), foundBlock(x), positionsBlock(x, opts.report)].join('\n');
 }
 
 /* ---------- The GA4 tab ---------- */
@@ -593,7 +683,7 @@ export function trafficSection(tr) {
   const row = (label, now, before) => `<tr><td>${label}</td><td class="r">${num(now)}${chip(change(now, tr.compare ? before : null))}</td></tr>`;
   const rows = [
     row('Visits from AI assistants', tr.ai.now.sessions, tr.ai.before?.sessions),
-    row(shop ? 'Orders from AI assistants' : 'Leads from AI assistants', tr.ai.now.conv, tr.ai.before?.conv),
+    row(shop ? 'Orders from AI assistants' : 'Enquiries from AI assistants', tr.ai.now.conv, tr.ai.before?.conv),
     ...(tr.search && !tr.search.error ? [row('Clicks from Google search', tr.search.now.clicks, tr.search.before?.clicks), row('Times shown in Google search', tr.search.now.impressions, tr.search.before?.impressions)] : []),
   ].join('');
   const care = tr.rating && tr.rating !== 'clean' ? ` The GA4 data check rated this period "${RATINGS[tr.rating]}", so read the GA4 numbers with that in mind.` : '';

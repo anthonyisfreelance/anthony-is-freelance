@@ -188,7 +188,21 @@ export function fakeGoogle(url, body) {
       rows = each([[['google', 'organic'], { sessions: 6100, transactions: 150, purchaseRevenue: 11800 }], [['(direct)', '(none)'], { sessions: 3300, transactions: 90, purchaseRevenue: 7400 }], [['instagram.com', 'referral'], { sessions: 1100, transactions: 20, purchaseRevenue: 1500 }], [['l.instagram.com', 'referral'], { sessions: 400, transactions: 6, purchaseRevenue: 480 }], [['klaviyo', 'email'], { sessions: 600, transactions: 31, purchaseRevenue: 2600 }], [['chatgpt.com', 'referral'], { sessions: 186, transactions: 7, purchaseRevenue: 612 }], [['chatgpt.com', '(not set)'], { sessions: 24, transactions: 1, purchaseRevenue: 88 }], [['perplexity', 'referral'], { sessions: 31, transactions: 1, purchaseRevenue: 74 }]]);
     else if (first === 'sessionSource' && dims[1] === 'sessionMedium') rows = each([[['chatgpt.com', 'referral'], { sessions: 186, transactions: 7, purchaseRevenue: 612 }], [['chatgpt.com', '(not set)'], { sessions: 24, transactions: 1, purchaseRevenue: 88 }], [['perplexity', 'referral'], { sessions: 31, transactions: 1, purchaseRevenue: 74 }], [['gemini.google.com', 'referral'], { sessions: 12, transactions: 0, purchaseRevenue: 0 }]]);
     else if (first === 'sessionSource') rows = each([[['google'], { sessions: 6100, engagedSessions: 3900 }], [['(direct)'], { sessions: 3300, engagedSessions: 1700 }], [['instagram.com'], { sessions: 1500, engagedSessions: 900 }], [['chatgpt.com'], { sessions: 210, engagedSessions: 140 }]]);
-    else if (first === 'city') rows = each([[['London'], { sessions: 2400, engagedSessions: 1500 }], [['Falmouth'], { sessions: 1100, engagedSessions: 700 }], [['Botsville'], { sessions: 620, engagedSessions: 12 }], [['Bristol'], { sessions: 800, engagedSessions: 500 }]]);
+    else if (first === 'eventName') {
+      // Every event in the period: a shop, with the usual steps. A filter on "purchase" in the
+      // request (the duplicate check) is handled above by transactionId.
+      rows = each([[['page_view'], { eventCount: 41000, keyEvents: 0, sessions: 12400 }], [['session_start'], { eventCount: 12400, keyEvents: 0, sessions: 12400 }], [['view_item'], { eventCount: 15800, keyEvents: 0, sessions: 6200 }], [['add_to_cart'], { eventCount: 2100, keyEvents: 0, sessions: 1520 }], [['begin_checkout'], { eventCount: 960, keyEvents: 0, sessions: 820 }], [['purchase'], { eventCount: 312, keyEvents: 312, sessions: 300 }]]);
+    } else if (first === 'sessionDefaultChannelGroup' || first === 'country') {
+      // Visits by channel or country, and with each shop step (shares differ by row, so the
+      // funnel has something to show).
+      const base = first === 'country'
+        ? [['United Kingdom', 11000, 1], ['United States', 600, 0.3], ['Ireland', 300, 0.9], ['Germany', 200, 0.5], ['France', 150, 0.5], ['Netherlands', 90, 0.6], ['Spain', 60, 0.4]]
+        : [['Organic Search', 6100, 1.4], ['Direct', 3300, 1.1], ['Organic Social', 1500, 0.35], ['Referral', 900, 0.8], ['Email', 600, 1.9]];
+      const share = { view_item: 0.5, add_to_cart: 0.123, begin_checkout: 0.066, purchase: 0.024 };
+      rows = dims[1] === 'eventName'
+        ? each(base.flatMap(([n, v, k]) => Object.entries(share).map(([e, sh]) => [[n, e], { sessions: Math.round(v * Math.min(0.95, sh * (e === 'view_item' ? 1 : k))) }])))
+        : each(base.map(([n, v]) => [[n], { sessions: v }]));
+    } else if (first === 'city') rows = each([[['London'], { sessions: 2400, engagedSessions: 1500 }], [['Falmouth'], { sessions: 1100, engagedSessions: 700 }], [['Botsville'], { sessions: 620, engagedSessions: 12 }], [['Bristol'], { sessions: 800, engagedSessions: 500 }]]);
     else if (first === 'date') {
       const start = Date.parse(`${ranges[0].startDate}T12:00:00Z`);
       const end = Date.parse(`${ranges[0].endDate}T12:00:00Z`);

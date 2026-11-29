@@ -234,6 +234,13 @@ it costs no extra API calls: tracking more competitors doesn't mean asking more 
   brought in": visits and orders (or leads) from AI assistants and Google search clicks from the
   latest audit.
 
+## Shop or service, and where people drop out
+
+- **Shop or service** is worked out by each audit (`detectGoal` in `audit.js`), from a first GA4 call listing every event in the period: purchases mean a shop; otherwise the site's key event (enquiry-like names first, such as `generate_lead`) means a service, counted as enquiries. Shop steps with no purchases still read as a shop, with the purchase tracking flagged. No key event at all reads as a service with no enquiry tracked. The audit saves the answer and why (`goal.reason`, shown above the data check). "Shop or service" in Settings only overrides it.
+- **Where people drop out** (`funnel.js`, drawn by `funnelBlock` in `ga4view.js`): visits, then visits that looked at a product (`view_item`), added to basket (`add_to_cart`), reached checkout (`begin_checkout`) and ordered (`purchase`); for a service, visits, started a form (`form_start`, only when recorded) and sent an enquiry. Every figure is a count of GA4 sessions with that event, for the site, by channel (GA4's channel groups in plain words) and by country (not for UK-only brands), in both periods so the arrows compare. Rows under 50 visits show no rates. No scores, no estimates.
+- **The tracking check** (`funnelCheck`): a step whose event never fires, or a step reached by more visits than the one before it, is listed in plain words. It marks the steps "use with care" without changing the rating of the totals, shows as "Shop tracking to fix" above the steps, as a row in the data check, and as "Fix the shop tracking" in What to do next.
+- On the Overview the block sits after Week by week. What to do next also names a channel with at least 10% of visits whose basket (or enquiry) rate is under half the site's.
+
 ## Settings
 
 Worker (Cloudflare dashboard > Worker > Settings > Variables and secrets). Add secrets as secrets:
