@@ -600,7 +600,8 @@ async function visibilityTab(env, url, brand, view = {}) {
   const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
   const engineLink = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-  const switcher = engineSwitch(engines, engine, engineLink) + (on.length < 2 && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
+  const geminiOff = !on.includes('gemini') && !view.client ? `<p class="aio-note" data-admin>Gemini is off: this worker can't see GEMINI_API_KEY. Make a key in Google AI Studio on a Google Cloud project with billing on (search grounding isn't on the free tier), then add it in Cloudflare as a Secret named GEMINI_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).</p>` : '';
+  const switcher = engineSwitch(engines, engine, engineLink) + geminiOff + (!on.includes('google_ai_mode') && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
   if (!run) return switcher + visibilityContent({ brand, trend, run: null, promptCount, engine });
   const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
   const prompt = Number(url.searchParams.get('prompt')) || null;
@@ -896,8 +897,9 @@ async function act(env, body, ctx, request, base) {
       homepageOf(brand) && !only ? takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', e.message)) : null,
     ]);
     if (only) return json({ ok: true, message: `${engineName(only)} run started: ${run.total} ${only === 'google_aio' ? (run.total === 1 ? 'search' : 'searches') : (run.total === 1 ? 'question' : 'questions')}. ${first.asked} done so far.` });
-    const google = enginesOn(env).includes('google_ai_mode') ? ` Google AI Mode${brand.gsc_site ? ' and AI Overviews run' : ' runs'} alongside, in the background.` : '';
-    return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${google}` });
+    const others = enginesOn(env).filter((e) => e !== 'chatgpt' && (e !== 'google_aio' || brand.gsc_site)).map(engineName);
+    const along = others.length ? ` ${others.length === 1 ? others[0] : `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`} ${others.length === 1 ? 'runs' : 'run'} alongside, in the background.` : '';
+    return json({ ok: true, message: `Run started: ${run.total} questions. ${first.asked} answered so far.${along}` });
   }
 
   if (String(body.action || '').startsWith('report-')) return reportAction(env, body, base);

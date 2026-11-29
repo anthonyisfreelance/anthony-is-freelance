@@ -996,8 +996,13 @@ if (BASE) {
   });
 
   await test('Run now: one engine on its own, from its view', async () => {
-    for (let i = 0; i < 12; i++) await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
-    const page = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
+    // Step every engine's run until the AI Mode one has finished (more engines, more steps).
+    let page = '';
+    for (let i = 0; i < 40; i++) {
+      page = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
+      if (!page.includes('data-action="run-stop"')) break;
+      await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
+    }
     assert.match(page, /data-value="google_ai_mode"[^>]*>Run Google AI Mode only/);
   });
 
@@ -1043,6 +1048,35 @@ if (BASE) {
     // The ChatGPT view and the competitors stay on ChatGPT.
     assert.match(page, /aria-current="page">ChatGPT<\/a>/);
     assert.ok(!page.includes('Google AI Mode through DataForSEO'));
+  });
+
+  await test('Gemini: its own run alongside, sources kept as sites, thinking left out', async () => {
+    const { readGemini } = await import('./engine.js');
+    const r = readGemini({
+      candidates: [{ content: { parts: [{ text: 'secret plan', thought: true }, { text: 'Try Example Studio.' }] }, finishReason: 'STOP', groundingMetadata: { webSearchQueries: ['a', 'b'], groundingChunks: [{ web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/AbC', title: 'www.Lists.example' } }, { web: { uri: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/XyZ', title: 'not a domain' } }, { web: { uri: 'https://direct.example/page/?utm_source=x', title: 'Direct' } }] } }],
+      usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20, thoughtsTokenCount: 5 },
+      modelVersion: 'gemini-3.5-flash-001',
+    }, 'gemini-3.5-flash');
+    assert.equal(r.text, 'Try Example Studio.');
+    assert.deepEqual(r.citations.map((c) => c.url), ['https://lists.example/', 'https://direct.example/page/']);
+    assert.equal(r.searches, 2);
+    assert.deepEqual(r.usage, { input: 10, output: 25 });
+    assert.throws(() => readGemini({ candidates: [{ content: { parts: [] }, finishReason: 'SAFETY' }] }, 'm'), /stopped early \(SAFETY\)/);
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    if (!page.includes('?engine=gemini')) return console.log('     (skipped: set INSIGHTS_FAKE_GEMINI=1 in .dev.vars to test it)');
+    for (let i = 0; i < 12; i++) await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6,7,8', turn: i });
+    const started = await post('/admin/action', { action: 'run-now', token: slug, value: 'gemini' }).then((x) => x.json());
+    // Plain Run now already started Gemini alongside, so it may still be going: either is fine.
+    assert.ok(started.ok ? /^Gemini run started/.test(started.message) : /Gemini run for this brand is still going/.test(started.error), started.error || started.message);
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    for (let i = 0; i < 10; i++) await fetch(cronUrl);
+    const g = await get(`/admin/brands/${slug}/?engine=gemini`).then((x) => x.text());
+    assert.match(g, /aria-current="page">Gemini<\/a>/);
+    assert.match(g, /Gemini through Google's Gemini API with Google Search on/);
+    assert.match(g, /can differ a good deal from what one person sees in the Gemini app/);
+    assert.match(g, /Searches are free for the first 5,000 answers a month/);
+    assert.match(g, /class="ov-stand">Gemini (named you in|didn't name you)/);
+    assert.doesNotMatch(g, /vertexaisearch/);
   });
 
   await test('dashboard: filter by group and by prompt', async () => {

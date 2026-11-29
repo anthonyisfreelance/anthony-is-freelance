@@ -23,13 +23,15 @@ const OPENAI = 'https://api.openai.com/v1/responses';
 export const DEFAULT_ENGINE_MODEL = 'chat-latest';
 const TIMEOUT_MS = 120 * 1000;
 
-// The engines, by the id saved on runs and answers. ChatGPT always runs; Google AI Mode runs once
-// the DataForSEO login is set in Cloudflare (or INSIGHTS_FAKE_GOOGLE_AI=1 for local tests).
-export const ENGINES = { chatgpt: 'ChatGPT', google_ai_mode: 'Google AI Mode', google_aio: 'Google AI Overviews' };
+// The engines, by the id saved on runs and answers. ChatGPT always runs; Gemini runs once
+// GEMINI_API_KEY is set in Cloudflare (or INSIGHTS_FAKE_GEMINI=1 for local tests); Google AI Mode
+// and AI Overviews once the DataForSEO login is set (or INSIGHTS_FAKE_GOOGLE_AI=1).
+export const ENGINES = { chatgpt: 'ChatGPT', gemini: 'Gemini', google_ai_mode: 'Google AI Mode', google_aio: 'Google AI Overviews' };
 export const engineName = (id) => ENGINES[id] || ENGINES.chatgpt;
 
 export function enginesOn(env) {
   const on = ['chatgpt'];
+  if (env.GEMINI_API_KEY || env.INSIGHTS_FAKE_GEMINI === '1') on.push('gemini');
   // AI Overviews also needs Search Console on the brand, for the searches to check; the run
   // start skips it when there isn't one.
   if ((env.DATAFORSEO_LOGIN && env.DATAFORSEO_PASSWORD) || env.INSIGHTS_FAKE_GOOGLE_AI === '1') on.push('google_ai_mode', 'google_aio');
@@ -40,6 +42,7 @@ export function engineFor(env, id = 'chatgpt') {
   const fake = env.INSIGHTS_FAKE_AI === '1' || env.INSIGHTS_FAKE_GOOGLE_AI === '1';
   if (id === 'google_ai_mode') return fake ? fakeGoogleEngine : dataforseoEngine(env);
   if (id === 'google_aio') return fake ? fakeAioEngine : aioEngine(env);
+  if (id === 'gemini') return env.INSIGHTS_FAKE_AI === '1' || env.INSIGHTS_FAKE_GEMINI === '1' ? fakeGeminiEngine : geminiEngine(env);
   if (env.INSIGHTS_FAKE_AI === '1') return fakeEngine;
   return openaiEngine(env);
 }
@@ -127,6 +130,105 @@ export function readResponse(res, model) {
 }
 
 const int = (n) => Math.max(0, Math.round(Number(n) || 0));
+
+/* ---------- Gemini, through Google's Gemini API ---------- */
+
+// The Gemini API with Grounding with Google Search on, so Gemini searches the web before it answers,
+// as the app does. The API has no location setting, so one line of system instruction says the
+// person asking is in the UK. GEMINI_MODEL picks the model (default below, Google's fast model,
+// closest to the app's default); GEMINI_THINKING sets how much it thinks before answering ("low"
+// keeps the cost down; empty sends nothing).
+// Cost (Google's list price, checked 29 Nov 2026): tokens at the model's rate, plus searches: the
+// first 5,000 grounded answers a month are free across all Gemini 3 models on the account, then
+// $14 per 1,000 searches. Grounding is not available on the free tier, so the key's Google Cloud
+// project needs billing on.
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash';
+export const GEMINI_PRICE = { 'gemini-3.5-flash': { input: 1.5, output: 9 } };
+const GEMINI_SYSTEM = 'The person asking is in the United Kingdom.';
+
+export function geminiEngine(env) {
+  const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  const thinking = env.GEMINI_THINKING ?? 'low';
+  return {
+    id: 'gemini',
+    async ask({ prompt }) {
+      if (!env.GEMINI_API_KEY) throw new EngineError('GEMINI_API_KEY is not set in Cloudflare.', { retry: false });
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: String(prompt).slice(0, 4000) }] }],
+        systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
+        tools: [{ google_search: {} }],
+        ...(thinking ? { generationConfig: { thinkingConfig: { thinkingLevel: thinking } } } : {}),
+      };
+      let json;
+      try {
+        json = await geminiCall(env, model, body);
+      } catch (e) {
+        // A model that doesn't take the thinking setting: ask again without it.
+        if (thinking && e instanceof EngineError && /thinking/i.test(e.message)) {
+          delete body.generationConfig;
+          json = await geminiCall(env, model, body);
+        } else throw e;
+      }
+      return readGemini(json, model);
+    },
+  };
+}
+
+async function geminiCall(env, model, body) {
+  let res;
+  try {
+    res = await fetch(`${env.GEMINI_URL || GEMINI}/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.GEMINI_API_KEY, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (e) {
+    throw new EngineError(e?.name === 'TimeoutError' ? 'Gemini took too long to answer.' : 'Could not reach Gemini.');
+  }
+  if (res.status === 429) throw new EngineError('Gemini rate limit or daily search cap. Will try again later.', { rateLimited: true });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    let detail = '';
+    try {
+      detail = JSON.parse(text)?.error?.message || '';
+    } catch {}
+    throw new EngineError(`Gemini said ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`, { retry: res.status >= 500 || res.status === 408 });
+  }
+  return res.json();
+}
+
+// Gemini's cited sources come as Google redirect links, titled with the site's domain, so a
+// citation is kept as the site (https://domain/), not the page. Thought parts are left out.
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i;
+export function readGemini(json, model) {
+  const c = json?.candidates?.[0];
+  if (!c) throw new EngineError(json?.promptFeedback?.blockReason ? `Gemini blocked the question (${json.promptFeedback.blockReason}).` : 'Gemini returned no answer.');
+  const text = (c.content?.parts || []).filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('').trim();
+  if (!text) throw new EngineError(c.finishReason && c.finishReason !== 'STOP' ? `Gemini stopped early (${c.finishReason}).` : 'Gemini returned an empty answer.');
+  const g = c.groundingMetadata || {};
+  const seen = new Map();
+  for (const ch of g.groundingChunks || []) {
+    const w = ch?.web;
+    if (!w) continue;
+    const title = String(w.title || '').trim().toLowerCase().replace(/^www\./, '');
+    let url = '';
+    try {
+      const u = new URL(w.uri);
+      url = /(^|\.)vertexaisearch\.cloud\.google\.com$|(^|\.)googleusercontent\.com$/.test(u.hostname) ? (DOMAIN.test(title) ? `https://${title}/` : '') : cleanUrl(w.uri);
+    } catch {}
+    if (url && !seen.has(url)) seen.set(url, { url, title: String(w.title || '').slice(0, 300) });
+  }
+  const u = json.usageMetadata || {};
+  return {
+    text: text.slice(0, 60000),
+    citations: [...seen.values()].slice(0, 60),
+    searches: (g.webSearchQueries || []).length,
+    usage: { input: int(u.promptTokenCount), output: int(u.candidatesTokenCount) + int(u.thoughtsTokenCount) },
+    model: String(json.modelVersion || model).slice(0, 80),
+  };
+}
 
 /* ---------- Google AI Mode, through DataForSEO ---------- */
 
@@ -245,6 +347,22 @@ export const fakeGoogleEngine = {
   async ask({ prompt, brand, attempt }) {
     if (/\bfail-always\b/i.test(prompt)) throw new EngineError('Canned failure for testing.');
     return { ...fakeAnswer(prompt, brand, (attempt || 0) + 100), searches: 0, usage: { input: 0, output: 0 }, model: 'fake-ai-mode' };
+  },
+};
+
+// Gemini for local tests: a made-up answer shaped like the Gemini API's, read the same way as a
+// real one, so the redirect links and the thought parts are handled as they will be.
+export const fakeGeminiEngine = {
+  id: 'gemini',
+  async ask({ prompt, brand, attempt }) {
+    if (/\bfail-always\b/i.test(prompt)) throw new EngineError('Canned failure for testing.');
+    const a = fakeAnswer(prompt, brand, (attempt || 0) + 300);
+    const chunks = a.citations.map((c, i) => ({ web: { uri: `https://vertexaisearch.cloud.google.com/grounding-api-redirect/fake${i}`, title: new URL(c.url).hostname.replace(/^www\./, '') } }));
+    return readGemini({
+      candidates: [{ content: { parts: [{ text: 'Thinking it over.', thought: true }, { text: a.text }] }, finishReason: 'STOP', groundingMetadata: { webSearchQueries: [String(prompt)], groundingChunks: chunks } }],
+      usageMetadata: { promptTokenCount: 40, candidatesTokenCount: 420, thoughtsTokenCount: 120 },
+      modelVersion: 'fake-gemini',
+    }, 'fake-gemini');
   },
 };
 

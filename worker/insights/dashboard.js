@@ -14,7 +14,7 @@ import { describedBlock } from './described.js';
 import { parse } from './db.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { isDark, cleanColour } from './screen.js';
-import { engineName } from './engine.js';
+import { engineName, GEMINI_PRICE } from './engine.js';
 import { bigArrow, words } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
@@ -592,13 +592,21 @@ export function answersList(m, { group, prompt, link, answerHref, named = null }
   </section>`;
 }
 
+// Gemini's cost: the tokens at Google's list price for the model, when the price is known, and the
+// searches, which are free up to 5,000 grounded answers a month across the account.
+function geminiCost(m, model) {
+  const p = GEMINI_PRICE[model] || GEMINI_PRICE[Object.keys(GEMINI_PRICE).find((k) => String(model || '').startsWith(k))];
+  const tokens = p ? (m.tokens.input * p.input + m.tokens.output * p.output) / 1e6 : null;
+  return `Usage this run: ${num(m.tokens.searches)} Google searches, ${num(m.tokens.input)} input and ${num(m.tokens.output)} output tokens (output includes thinking).${tokens != null ? ` Tokens cost about $${tokens.toFixed(2)} at Google's list price.` : ''} Searches are free for the first 5,000 answers a month across all clients, then $14 per 1,000 searches. Scoring is extra, on a cheaper model.`;
+}
+
 export function methodNote(run, m, model) {
   return `<section class="fine method"><h2>Method</h2><div class="cols">
     <p>Run started ${esc(fmtDateTime(run.started_at))}${run.completed_at ? `, finished ${esc(fmtDateTime(run.completed_at))}` : ''}. ${run.engine === 'google_aio'
       ? `Engine: Google search through DataForSEO, location United Kingdom, desktop, in English, with the AI Overview loaded. The searches are the brand's ${m.total} most seen UK searches in Search Console over the 28 days before the run, leaving out its own name, each checked once. An AI Overview showed on ${m.done}${m.none ? `, none on ${m.none}` : ''}${m.failed ? `, ${m.failed} failed` : ''}.`
-      : `Engine: ${run.engine === 'google_ai_mode' ? 'Google AI Mode through DataForSEO, location United Kingdom, desktop, in English' : `ChatGPT through the OpenAI API with web search on, location United Kingdom${model ? `, model ${esc(model)}` : ''}`}. Each prompt asked ${plural(run.attempts, 'time')}, ${plural(m.total, 'answer')} in all, ${m.done} answered${m.failed ? `, ${m.failed} failed` : ''}.`}</p>
-    <p>${(run.engine !== 'chatgpt' && run.engine ? ['Answers come from a real Google search in the UK, signed out, so they can differ from what a signed-in person sees.', LIMITS[1]] : LIMITS).map(esc).join(' ')}</p>
-    <p>${run.engine === 'google_aio' ? `Cost this run: about $${((m.done + m.none) * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring the Overviews on a cheaper model.` : run.engine === 'google_ai_mode' ? `Cost this run: about $${(m.done * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring on a cheaper model.` : `Usage this run: ${num(m.tokens.searches)} web searches, ${num(m.tokens.input)} input and ${num(m.tokens.output)} output tokens for the answers (scoring is extra, on a cheaper model).`}</p>
+      : `Engine: ${run.engine === 'google_ai_mode' ? 'Google AI Mode through DataForSEO, location United Kingdom, desktop, in English' : run.engine === 'gemini' ? `Gemini through Google's Gemini API with Google Search on${model ? `, model ${esc(model)}` : ''}. The API has no location setting, so each question is sent with one line saying the person asking is in the United Kingdom. Gemini names the sites it read, not the pages, so its cited pages show as sites` : `ChatGPT through the OpenAI API with web search on, location United Kingdom${model ? `, model ${esc(model)}` : ''}`}. Each prompt asked ${plural(run.attempts, 'time')}, ${plural(m.total, 'answer')} in all, ${m.done} answered${m.failed ? `, ${m.failed} failed` : ''}.`}</p>
+    <p>${(run.engine === 'gemini' ? [LIMITS[0].replace('ChatGPT', 'Gemini'), LIMITS[1]] : run.engine !== 'chatgpt' && run.engine ? ['Answers come from a real Google search in the UK, signed out, so they can differ from what a signed-in person sees.', LIMITS[1]] : LIMITS).map(esc).join(' ')}</p>
+    <p>${run.engine === 'google_aio' ? `Cost this run: about $${((m.done + m.none) * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring the Overviews on a cheaper model.` : run.engine === 'google_ai_mode' ? `Cost this run: about $${(m.done * 0.004).toFixed(2)} at DataForSEO's live price, plus scoring on a cheaper model.` : run.engine === 'gemini' ? geminiCost(m, model) : `Usage this run: ${num(m.tokens.searches)} web searches, ${num(m.tokens.input)} input and ${num(m.tokens.output)} output tokens for the answers (scoring is extra, on a cheaper model).`}</p>
   </div></section>`;
 }
 
@@ -670,7 +678,7 @@ function runBar({ brand, run, promptCount, progress, sample = false, engine = 'c
   const buttons = running
     ? `<button type="button" class="ghost small" data-action="run-stop" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Stop run" data-confirm="Stop this run?">Stop run</button>`
     : `<button type="button" class="ghost small primary" data-action="run-now" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-label="Run now" data-confirm="${esc(`Ask ${promptCount * (Number(brand.asks_per_week) || 3)} questions now?`)}" data-wait="Starting the run and asking the first questions…"${promptCount ? '' : ' disabled'}>Run now</button>
-       ${engine !== 'chatgpt' ? `<button type="button" class="ghost small" data-action="run-now" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-value="${esc(engine)}" data-label="Run ${esc(engineName(engine))} only" data-confirm="${esc(engine === 'google_aio' ? 'Check your top 30 Google searches for an AI Overview now?' : `Ask ${promptCount * (Number(brand.asks_per_week) || 3)} questions in Google AI Mode now?`)}" data-wait="Starting…">Run ${esc(engineName(engine))} only</button>` : ''}
+       ${engine !== 'chatgpt' ? `<button type="button" class="ghost small" data-action="run-now" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-value="${esc(engine)}" data-label="Run ${esc(engineName(engine))} only" data-confirm="${esc(engine === 'google_aio' ? 'Check your top 30 Google searches for an AI Overview now?' : `Ask ${promptCount * (Number(brand.asks_per_week) || 3)} questions in ${engineName(engine)} now?`)}" data-wait="Starting…">Run ${esc(engineName(engine))} only</button>` : ''}
        ${run ? `<button type="button" class="ghost small" data-action="rescore" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Re-score this run" data-confirm="Score every answer again?" data-wait="Queuing the answers for scoring…">Re-score this run</button>` : ''}`;
   const status = running && g
     ? `<div class="grow" ${sample ? '' : 'id="progress" '}data-run="${run.id}"><p data-text>${esc(g.label)}</p><span class="meter"><span style="width:${g.percent}%"></span></span></div>`
