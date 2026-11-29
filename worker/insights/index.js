@@ -52,7 +52,7 @@ import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitor
 import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
-import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
+import { qaApi, qaNotes, qaPage, qaSet, qaExport, QA_TAG } from './qa.js';
 import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from './client.js';
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
@@ -95,6 +95,23 @@ export async function insightsSession(request, env) {
   return Boolean(s && s.app === 'insights');
 }
 
+// QA notes (qa.js) on every page Anthony opens while logged in: the admin, the client view, the
+// client's private link and reports, error pages included (not the PDF's HTML). Added on the way out, with the page's
+// own nonce, so no page can be missed. Never for anyone else: a client has no session. Samples
+// keep their own comment tool.
+async function withQa(request, env, res) {
+  // The PDF's HTML (?html=1, for checking) is left as it prints.
+  if (!res || request.method !== 'GET' || new URL(request.url).pathname.endsWith('.pdf') || !(res.headers.get('content-type') || '').startsWith('text/html')) return res;
+  const nonce = (res.headers.get('content-security-policy') || '').match(/'nonce-([^']+)'/)?.[1];
+  if (!nonce || !(await insightsSession(request, env))) return res;
+  let has = false;
+  const tag = QA_TAG.replaceAll('<script', `<script nonce="${nonce}"`);
+  return new HTMLRewriter()
+    .on('script[data-qa], script[src="/feedback.js"]', { element: () => { has = true; } })
+    .on('body', { element: (el) => el.onEndTag((end) => { if (!has) end.before(tag, { html: true }); }) })
+    .transform(res);
+}
+
 async function readJson(request) {
   if (!(request.headers.get('content-type') || '').includes('application/json')) return null;
   try {
@@ -112,9 +129,9 @@ export async function insights(request, env, ctx) {
   try {
     // The bare address opens the admin (the login page until logged in).
     if (!parts.length) return Response.redirect(`${base}/admin/`, 302);
-    if (parts[0] === 'admin') return await admin(request, env, url, parts.slice(1), ctx);
-    if (parts[0] === 'report') return await reportRoute(request, env, url, parts.slice(1), ctx);
-    if (parts[0] === 'c') return await clientLink(request, env, url, parts.slice(1), ctx);
+    if (parts[0] === 'admin') return await withQa(request, env, await admin(request, env, url, parts.slice(1), ctx));
+    if (parts[0] === 'report') return await withQa(request, env, await reportRoute(request, env, url, parts.slice(1), ctx));
+    if (parts[0] === 'c') return await withQa(request, env, await clientLink(request, env, url, parts.slice(1), ctx));
     return null;
   } catch (e) {
     if (!(e instanceof RunError)) console.error('[insights]', e);
