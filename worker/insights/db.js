@@ -258,6 +258,23 @@ export const STEPS = [
   // 14: the client's private link (client.js): /c/<client_token>/ opens the client view with no
   // login. Empty until Anthony makes one; a new one replaces it, and off empties it.
   [`ALTER TABLE brands ADD COLUMN client_token TEXT NOT NULL DEFAULT ''`, `CREATE INDEX IF NOT EXISTS brands_client_token ON brands (client_token)`],
+  // 15: questions the client asks about their report (chat.js), with the answer given. source:
+  // 'client' (counts towards the month) or 'preview' (Anthony's own). note: why an answer was
+  // replaced with "ask Anthony", if it was.
+  [
+    `CREATE TABLE IF NOT EXISTS questions (
+      id INTEGER PRIMARY KEY,
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      asked_at TEXT NOT NULL,
+      question TEXT NOT NULL,
+      answer TEXT NOT NULL,
+      answerable INTEGER NOT NULL DEFAULT 1,
+      source TEXT NOT NULL,
+      model TEXT,
+      note TEXT
+    )`,
+    `CREATE INDEX IF NOT EXISTS questions_brand ON questions (brand_id, asked_at)`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

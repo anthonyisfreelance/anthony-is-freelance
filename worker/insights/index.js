@@ -53,6 +53,7 @@ import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
 import { clientTabs, adminRest, clientPage, printPage, SWITCHABLE, IMAGES } from './client.js';
 import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
+import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
@@ -358,7 +359,8 @@ async function brandPages(env, url, brand, rest, view = {}) {
   const base = url.origin;
   const tab = rest[0] || '';
   if (tab === 'settings' && rest.length === 1) {
-    return html(brandSettings({ base, brand, prompts: await getPrompts(env, brand.id) }));
+    const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
+    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list } }));
   }
   if (tab === 'answers' && rest[1] && rest.length === 2) {
     const a = await db(env)
@@ -449,7 +451,19 @@ async function brandPages(env, url, brand, rest, view = {}) {
 async function clientLink(request, env, url, parts, ctx) {
   const base = url.origin;
   const token = parts[0] || '';
-  if (request.method !== 'GET' || !/^[A-Za-z0-9_-]{24,48}$/.test(token)) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
+  const isAsk = request.method === 'POST' && parts[1] === 'ask' && parts.length === 2;
+  if ((request.method !== 'GET' && !isAsk) || !/^[A-Za-z0-9_-]{24,48}$/.test(token)) return message(base, 'Not found', 'This link isn\'t working. Please ask Anthony for a new one.');
+  if (isAsk) {
+    // A question from the client: from this page only, limited like any post.
+    if (!fromHere(request, url)) return json({ ok: false, error: 'Not allowed.' }, 403);
+    if (!(await allowed(env, 'DOCS_RL_POST', request, RL))) return json({ ok: false, error: 'Too many questions in a short time. Please wait a minute.' }, 429);
+    await ensureSchema(env);
+    const brand = brandOf(await db(env).prepare(`SELECT * FROM brands WHERE client_token = ? AND client_token != ''`).bind(token).first());
+    if (!brand) return json({ ok: false, error: 'This link isn\'t working.' }, 404);
+    const body = await readJson(request);
+    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: body?.question, source: 'client' });
+    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer, left: r.left }, r.error ? 400 : 200);
+  }
   if (!(await allowed(env, 'DOCS_RL_READ', request, RL))) return tooMany(request, base);
   if (!url.pathname.endsWith('/') && !url.pathname.endsWith('.pdf')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
   await ensureSchema(env);
@@ -479,7 +493,8 @@ async function clientView(env, url, brand, rest, { token = null, ctx = null, req
   const res = await brandPages(env, url, brand, admin, { client: true });
   const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
   const pdf = `<a class="up" href="${token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`}report.pdf">Download PDF</a>`;
-  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token, barExtra: pdf });
+  const box = askBox(token ? `/c/${token}/ask` : `preview:${brand.slug}`, token ? await questionsLeft(env, brand.id) : null);
+  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token, barExtra: pdf, ask: box });
 }
 
 // The Overview as a PDF, in the site design (client.js printPage), cached by its content.
@@ -498,6 +513,13 @@ async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
   if (!bytes) return tooMany(request, url.origin);
   const safe = (t) => String(t).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
   return new Response(bytes, { headers: { ...headers(), 'content-type': 'application/pdf', 'content-disposition': `inline; filename="${safe(brand.name)}_search_and_discovery_${ukClock().day}.pdf"` } });
+}
+
+// The report as a question sees it: the Overview's numbers and the latest site checks.
+async function reportOf(env, brand) {
+  const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
+  const walks = await walkthroughs(env, brand.id);
+  return { o: overviewOf({ brand, run, rows, prevRows, audit, today }), checks: walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null };
 }
 
 // What the Overview is worked out from: the last two finished ChatGPT runs, the latest audit, the
@@ -691,6 +713,14 @@ async function act(env, body, ctx, request, base) {
     const t = body.action === 'client-link' ? newToken(24) : '';
     await d.prepare(`UPDATE brands SET client_token = ?, updated_at = ? WHERE id = ?`).bind(t, now(), brand.id).run();
     return json({ ok: true, message: t ? (brand.client_token ? 'New link made. The old one no longer works.' : 'Link made.') : 'Link switched off.', go: `/admin/brands/${brand.slug}/settings/#client-link` });
+  }
+
+  // A question from the client view's preview: answered the same way, logged, not counted.
+  if (body.action === 'ask') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: f.question, source: 'preview' });
+    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer }, r.error ? 400 : 200);
   }
 
   if (body.action === 'walkthrough-save') {
