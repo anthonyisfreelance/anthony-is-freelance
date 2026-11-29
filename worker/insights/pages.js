@@ -15,6 +15,7 @@ import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { WALK_CSS } from './walkthrough.js';
 import { ASK_CSS } from './chat.js';
 import { INFO_CSS, infoPanels } from './info.js';
+import { sections, navParts, pageKey, NAV_CSS } from './nav.js';
 import { workSettings } from './work.js';
 import { DESCRIBED_CSS } from './described.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
@@ -33,10 +34,6 @@ export const TABS = [
 ];
 
 const PAGE_CSS = `
-.engine-switch { display: flex; gap: 8px; margin: 24px 0 0; }
-.engine-switch a { padding: 8px 14px; border: 1px solid var(--line, #d9d9d9); color: var(--ink); text-decoration: none; font: 500 14px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
-.engine-switch a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.engine-switch a:hover:not([aria-current]), .engine-switch a:focus-visible { border-color: var(--blue); }
 .aio-note { margin: 24px 0 0; padding: 16px 20px; background: var(--box); font: 400 17px/1.45 var(--serif); }
 .aio-note b { font-family: var(--display); font-weight: 500; }
 .sheet > .doc-tabs { margin-top: 32px; overflow-x: auto; scrollbar-width: none; }
@@ -219,7 +216,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DESCRIBED_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DESCRIBED_CSS + NAV_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.
@@ -341,10 +338,6 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   return insightsShell({ base, title: isNew ? 'New brand' : `${b.name}: settings`, body, bar, qa: !sample });
 }
 
-export function tabsNav(brand, active, href = (k) => `/admin/brands/${brand.slug}/${k ? `${k}/` : ''}`) {
-  return `<nav class="doc-tabs" aria-label="${esc(brand.name)}">${TABS.map(([k, label]) => `<a href="${esc(href(k))}"${active === k ? ' aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
-}
-
 // theme 'site': the anthonyis.uk look (dark, see SITE_CSS in overview.js), with the page's own
 // heading in place of the brand name; tabs move over to it one at a time.
 // While runs are going: a line per engine with a bar, the count and roughly how long is left.
@@ -363,11 +356,19 @@ export function runStrip(brand, runs = []) {
   </section>`;
 }
 
-export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = 'site', runs = [], aside = '', footer = '' }) {
+// engines: the AI assistants with a page here (Found in AI's second row); engine: the one shown.
+export function brandShell({ base, brand, active, content, sample = false, href, settingsHref, theme = 'site', runs = [], aside = '', footer = '', engines = ['chatgpt'], engine = 'chatgpt' }) {
+  const link = href || ((k) => `/admin/brands/${brand.slug}/${k ? `${k}/` : ''}`);
+  const nav = navParts(sections(brand, { engines }), pageKey(active, engine), {
+    label: brand.name,
+    href: (p) => (p.key === 'settings' ? settingsHref || `/admin/brands/${brand.slug}/settings/` : p.engine ? `${link('')}${p.engine === 'chatgpt' ? '' : `?engine=${p.engine}`}` : link(p.key)),
+  });
   const body = `
   ${masthead('Insights', brand.name)}
   ${theme === 'site' ? '' : `<h1>${eyebrow(TABS.find(([k]) => k === active)?.[1] || 'Brand')}${esc(brand.name)}</h1>`}
-  ${aside ? `<div class="tabs-row">${tabsNav(brand, active, href)}<div class="aside">${aside}</div></div>` : tabsNav(brand, active, href)}
+  ${aside ? `<div class="tabs-row">${nav.top}<div class="aside">${aside}</div></div>` : nav.top}
+  ${nav.sheet}
+  ${nav.sub}
   ${runStrip(brand, runs)}
   ${content}
   ${infoPanels(content)}

@@ -34,6 +34,12 @@ export const INFO = {
     how: 'The same count as "Named by ChatGPT", for this group of questions only. A big gap between this and the plain question means you are found mostly by people who already know what to ask for.',
     from: AI_FROM,
   },
+  assistant: {
+    title: 'Named by this assistant',
+    what: 'How often this AI assistant names your business when someone asks the kind of question a customer would ask.',
+    how: 'The same questions go to every assistant, several times each. Questions that already have your name in them are left out, because those always name you back. Each assistant is counted on its own.',
+    from: AI_FROM,
+  },
   cited: {
     title: 'Answers that cite your site',
     what: 'How often an answer used one of your own pages as a source.',

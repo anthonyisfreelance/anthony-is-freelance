@@ -285,6 +285,20 @@ the client, share of all business mentions, and answers that cite the client's s
 count underneath. Then What to do next. The detail starts with three more numbers in the same style.
 Prompt-list group names stay in the detail tables; the client-facing numbers use plain words.
 
+## The menu (`nav.js`)
+
+Pages are grouped by the client's questions, as Semrush and Ahrefs do, not by the tool behind them:
+
+- **Overview.**
+- **Found in AI**: All assistants (`ai-all/`, `found.js`) first, then one page per assistant (ChatGPT, Gemini, Google AI Mode, Google AI Overviews: the old AI visibility tab, picked by `?engine=`). All assistants shows each one's own number, how often it names the client, with its change since its run before, its place in the field and who it names most. The numbers are never added up or averaged across assistants: they're asked differently and answer differently.
+- **Found on Google** (`google/`, `ga4view.js` `googleTab`): Search Console from the latest audit: times shown, clicks, searches on page one and on page two, the position bands, top searches, climbs and drops. The Visits page no longer repeats it; reports still carry it.
+- **Competitors.**
+- **Visits and orders** (or enquiries): the GA4 audit.
+- **On your site**: Behaviour and Site checks.
+- **Admin** (Anthony only): Reports, Schedule, Settings.
+
+A section with more than one page gets a second row under the first. On a phone (900px and under) the top row folds into a Menu button that opens a panel with every section and page, dark like the menu on anthonyis.uk. It's the browser's own popover, so there's no script. The admin lists every assistant that's switched on or has runs; the client view only those with a finished run.
+
 ## The opening of each tab, and "About this number"
 
 Every tab opens the same way as the Overview, on white (`hero.js`, `tabHero`): the eyebrow and a
@@ -373,7 +387,7 @@ with Google Search on, so Gemini searches before it answers, as the app does. It
 the secret `GEMINI_API_KEY` is set on the worker. The key comes from Google AI Studio, on a Google
 Cloud project with billing on: search grounding is not on the free tier. Every run then starts a
 Gemini run alongside ChatGPT, with the same prompts and number of asks, scored the same way, and the
-AI visibility tab gets a Gemini view. The Overview, Competitors and reports stay on ChatGPT.
+AI menu gets a Gemini page. The Overview, Competitors and reports stay on ChatGPT.
 - The model is `gemini-3.5-flash` (Google's fast model, closest to the app's default); set
   `GEMINI_MODEL` to change it. `GEMINI_THINKING` (default `low`) keeps the thinking, and so the
   cost, down; empty sends no setting.
@@ -394,7 +408,7 @@ desktop, English). It switches on when two secrets are set on the worker, `DATAF
 `DATAFORSEO_PASSWORD` (the API login and password from the DataForSEO dashboard, under API Access).
 Every run then starts a Google run alongside the ChatGPT one, with the same prompts and number of
 asks, scored the same way. The Google answers are worked through by the cron in the background. The
-AI visibility tab gets a ChatGPT | Google AI Mode switch; the Overview, Competitors and reports stay
+AI menu gets Google AI Mode and Google AI Overviews pages; the Overview, Competitors and reports stay
 on ChatGPT for now. Each answer costs $0.004 at DataForSEO (checked 28 Nov 2026), so 90 answers is
 about 36 cents. Locally, `INSIGHTS_FAKE_GOOGLE_AI=1` turns on canned Google answers.
 
@@ -413,7 +427,7 @@ each run shows its searches and tokens, so the real cost per run can be read off
 ## Start screen, client view, QA notes and the download
 
 - **Start screen** (`/admin/`): every client, each with View as client, Admin and Settings, plus Add a client and Download everything.
-- **View as client** (`/admin/brands/<slug>/client/`, `client.js`): the tabs as the client sees them, read-only. The admin page is made as usual, then HTMLRewriter takes out every button, form, run strip and admin-only section (`[data-admin]`, Method, the GA4 data check, answer facts with tokens) from the HTML itself, points links at the client view and swaps in the client's tabs: Overview, AI visibility, Competitors, Visits and orders (or enquiries), Behaviour. A tab shows when there is data behind it, unless it's switched off under "The client sees" in Settings (`brands.client_hidden`). The client's own private link, when built, serves this view.
+- **View as client** (`/admin/brands/<slug>/client/`, `client.js`): the tabs as the client sees them, read-only. The admin page is made as usual, then HTMLRewriter takes out every button, form, run strip and admin-only section (`[data-admin]`, Method, the GA4 data check, answer facts with tokens) from the HTML itself, points links at the client view and swaps in the client's menu (the same sections as Anthony's, without Admin): Overview, Found in AI (`ai/`, with each assistant at `assistant/?engine=`), Found on Google (`google/`), Competitors, Visits and orders (or enquiries), On your site (`behaviour/`, `checks/`). A page shows when there is data behind it, unless it's switched off under "The client sees" in Settings (`brands.client_hidden`). The client's own private link, when built, serves this view.
 - **The client's private link** (`/c/<token>/`, `client.js`): the same client view with no login, made, replaced or switched off under "Client link" in Settings (`brands.client_token`). It drops the QA tool, points links at the link, and serves the page's images through `/c/<token>/img/` (the phone screenshot, competitors' sites, Clarity's pages, the cover). A wrong or switched-off token shows a plain "This link isn't working". `/c/*` is in `run_worker_first` in `wrangler.jsonc`.
 - **The PDF** (`report.pdf` in the client view and at the link, `printPage` in `client.js`): the Overview in the site design, 1440px wide on A4-shaped pages. The scripts, top bar and tabs come out, images go inline (the renderer has no login), links point at the private link or become plain text, phone and tablet rules are kept to screens, and sections aren't split across pages. Cached by content. `?html=1` (Anthony only) returns the HTML sent to the renderer.
 - **Ask about this report** (`chat.js`): a box in the corner of the client view and the private link. The question goes to the writer model with the report's facts only (`reportFacts`: the headline, rivals, listings, page one, the funnel, channels, tracking, site checks, actions). Its answer is checked: every number in it must be in those facts or the question, or the client gets "The report doesn't answer that" and Anthony's email instead. At the link a question must come from the page (origin check), posts are rate limited, and each client gets 30 a month (`MONTHLY`). Every question and answer goes in the `questions` table and shows under "Client questions" in Settings, with why one wasn't answered. Questions from View as client are marked as yours and don't count. Not in the PDF.

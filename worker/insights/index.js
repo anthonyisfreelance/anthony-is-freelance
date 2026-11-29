@@ -43,9 +43,11 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
+import { aiAllTab } from './found.js';
+import { pageKey } from './nav.js';
 import { periodFrom, runAudit, saveAudit, listAudits, getAudit, latestAudit, trafficOf } from './audit.js';
 import { googleReady, serviceEmail, GoogleError } from './google.js';
-import { ga4Tab } from './ga4view.js';
+import { ga4Tab, googleTab } from './ga4view.js';
 import { competitorsTab, checkRival, rivalSites, rivalImage } from './competitors.js';
 import { overviewTab, overviewOf, overviewAside, overviewFooter, overviewHrefs } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
@@ -361,6 +363,10 @@ async function reportAction(env, body, base) {
 async function brandPages(env, url, brand, rest, view = {}) {
   const base = url.origin;
   const tab = rest[0] || '';
+  // The menu lists one page per AI assistant, so the shell needs to know which there are.
+  let found;
+  const engines = () => (found ||= aiEngines(env, brand, view));
+  const shell = async (o) => brandShell({ engines: await engines(), ...o });
   if (tab === 'settings' && rest.length === 1) {
     const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
     return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
@@ -373,7 +379,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
       .first();
     if (!a) return message(base, 'Answer not found', 'There is no answer at this address.');
     const back = `/admin/brands/${brand.slug}/?run=${a.run_id}&prompt=${a.prompt_id}#answers`;
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: answerBody(a, brand, { back }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: '', content: answerBody(a, brand, { back }) }));
   }
   if (tab === 'screen' && rest.length === 1) {
     const img = await screenImage(env, brand.id, { tall: url.searchParams.get('tall') === '1' });
@@ -382,23 +388,23 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'reports' && rest.length === 1) {
     const [{ results: runs }, reports] = await Promise.all([db(env).prepare(TREND_SQL).bind(brand.id, 'chatgpt').all(), listReports(env, brand.id)]);
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: reportsTab({ brand, reports, runs }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: reportsTab({ brand, reports, runs }) }));
   }
   if (tab === 'reports' && rest.length === 2) {
     const report = await getReport(env, 'id', Number(rest[1]) || 0);
     if (!report || report.brand_id !== brand.id) return message(base, 'Not found', 'There is no report here.');
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: 'reports', content: reportEditor({ brand, report, base, emailOn: env.INSIGHTS_REPORT_EMAIL === 'approved' }) }));
   }
   if (tab === 'ga4' && rest.length === 1) {
     const audits = await listAudits(env, brand.id);
     const pick = Number(url.searchParams.get('audit')) || audits[0]?.id || 0;
     const audit = pick ? await getAudit(env, brand.id, pick) : null;
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: ga4Tab({ brand, audits, audit, ready: googleReady(env), email: serviceEmail(env) }) }));
   }
   if (tab === 'behaviour' && rest.length === 1) {
     const today = ukClock().day;
     const [days, shots] = await Promise.all([clarityDays(env, brand.id, today), pageShots(env, brand.id)]);
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days, shots, today, secret: claritySecret(brand.slug) }) }));
   }
   if (tab === 'page-shot' && rest.length === 1) {
     const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
@@ -413,7 +419,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const prev = run ? done[done.indexOf(run) + 1] || null : null;
     const [rows, prevRows, sites, shot] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id), screenInfo(env, brand.id)]) : [[], null, new Map(), null];
     const screen = shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, taken_at: shot.taken_at } : null;
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/${run.id === trend[0]?.id ? '' : `?run=${run.id}`}` : null }) }));
   }
   if (tab === 'overview' && rest.length === 1) {
     const { run, rows, prevRows, audit, cover, shot, days, today } = await overviewData(env, brand);
@@ -427,7 +433,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const walks = await walkthroughs(env, brand.id);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks, work: await workLog(env, brand.id) }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks, work: await workLog(env, brand.id) }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -442,11 +448,28 @@ async function brandPages(env, url, brand, rest, view = {}) {
   if (tab === 'walkthrough' && rest.length === 1) {
     const [list, audit] = await Promise.all([walkthroughs(env, brand.id), latestAudit(env, brand.id)]);
     const pick = Number(url.searchParams.get('w')) || null;
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: walkthroughTab({ brand, list, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }) }));
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: walkthroughTab({ brand, list, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }) }));
   }
-  if (tab === 'schedule') return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
+  if (tab === 'schedule') return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
+  if (tab === 'ai-all' && rest.length === 1) {
+    // Found in AI: the last two finished runs of each assistant, side by side.
+    const items = (await Promise.all((await engines()).map(async (engine) => {
+      const { results: trend } = await db(env).prepare(TREND_SQL).bind(brand.id, engine).all();
+      const [run = null, prev = null] = trend.filter((r) => r.status === 'complete' && r.n);
+      if (!run) return null;
+      const [rows, prevRows] = await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null]);
+      return { engine, run, rows, prevRows };
+    }))).filter(Boolean);
+    const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: aiAllTab({ brand, items, href }) }));
+  }
+  if (tab === 'google' && rest.length === 1) {
+    const audit = await latestAudit(env, brand.id);
+    return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: googleTab({ brand, audit, gaHref: view.client ? '' : `/admin/brands/${brand.slug}/ga4/` }) }));
+  }
   if (tab) return message(base, 'Not found', 'There is no page here.');
-  return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand, view) }));
+  const v = await visibilityTab(env, url, brand, view, await engines());
+  return html(await shell({ base, brand, runs: await runsGoing(env, brand), active: '', engine: v.engine, content: v.content }));
 }
 
 // View as client (client.js): the admin page for the same thing, made read-only on the way out.
@@ -490,21 +513,30 @@ async function clientView(env, url, brand, rest, { token = null, ctx = null, req
     d.prepare(`SELECT 1 AS y FROM walkthroughs WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
   ]);
   if (audit && audit.shop != null) brand = { ...brand, shop: Boolean(audit.shop) };
-  const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand), checks: !!walk });
+  const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, search: !!audit && !!brand.gsc_site, clarity: !!clarity && clarityReady(env, brand), checks: !!walk });
   if (rest[0] === 'report.pdf' && rest.length === 1) return overviewPdf(env, url, brand, tabs, { token, ctx, request });
   const admin = adminRest(tabs, rest);
   if (!admin) return message(url.origin, 'Not found', token ? 'There is no page here.' : `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
   const res = await brandPages(env, url, brand, admin, { client: true });
+  // Which page of the menu this is: an assistant's page (by the run or answer asked for, else
+  // ?engine=), or the admin page's own key.
+  const engines = await aiEngines(env, brand, { client: true });
+  let current = admin[0] || '';
+  if (current === '' || current === 'answers') {
+    const run = current === 'answers' ? (await d.prepare(`SELECT run_id FROM answers WHERE id = ? AND brand_id = ?`).bind(Number(admin[1]) || 0, brand.id).first())?.run_id : Number(url.searchParams.get('run')) || null;
+    const picked = run ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(run, brand.id).first())?.engine : null;
+    current = pageKey('', [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt');
+  }
   const adminHref = `/admin/brands/${brand.slug}/${admin.length ? `${admin.join('/')}/` : ''}${url.search}`;
   const pdf = `<a class="up" href="${token ? `/c/${token}/` : `/admin/brands/${brand.slug}/client/`}report.pdf">Download PDF</a>`;
   const box = askBox(token ? `/c/${token}/ask` : `preview:${brand.slug}`, token ? await questionsLeft(env, brand.id) : null);
-  return clientPage(res, { brand, tabs, current: rest[0] === 'answers' ? 'ai' : rest[0] || '', adminHref, token, barExtra: pdf, ask: box });
+  return clientPage(res, { brand, tabs, current, engines, adminHref, token, barExtra: pdf, ask: box });
 }
 
 // The Overview as a PDF, in the site design (client.js printPage), cached by its content.
 // ?html=1 (Anthony only) returns the HTML that goes to the renderer, for checking.
 async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
-  const res = clientPage(await brandPages(env, url, brand, ['overview'], { client: true }), { brand, tabs, current: '', adminHref: '' });
+  const res = clientPage(await brandPages(env, url, brand, ['overview'], { client: true }), { brand, tabs, current: 'overview', adminHref: '' });
   const image = async (src) => {
     const u = new URL(src, url.origin);
     const r = await brandPages(env, u, brand, u.pathname.split('/').filter(Boolean).slice(3));
@@ -585,15 +617,11 @@ async function competitorRows(env, runId) {
   return results;
 }
 
-async function visibilityTab(env, url, brand, view = {}) {
+async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt']) {
   const d = db(env);
   const pick = Number(url.searchParams.get('run')) || null;
   // The engine comes from the run asked for, else ?engine=, else ChatGPT.
-  const { results: has } = await d.prepare(`SELECT DISTINCT engine FROM runs WHERE brand_id = ?`).bind(brand.id).all();
-  // Every engine that's switched on, plus any with past runs, so a Google view can be opened (and
-  // run on its own) before its first run.
   const on = enginesOn(env);
-  const engines = Object.keys(ENGINES).filter((k) => (!view.client && on.includes(k)) || has.some((r) => r.engine === k));
   const picked = pick ? (await d.prepare(`SELECT engine FROM runs WHERE id = ? AND brand_id = ?`).bind(pick, brand.id).first())?.engine : null;
   const engine = [picked, url.searchParams.get('engine')].find((e) => engines.includes(e)) || 'chatgpt';
   const { results: trend } = await d.prepare(TREND_SQL).bind(brand.id, engine).all();
@@ -601,10 +629,9 @@ async function visibilityTab(env, url, brand, view = {}) {
   if (engine === 'google_aio') brand = { ...brand, groups: { S: 'Your top Google searches' } };
   const run = (pick && trend.find((r) => r.id === pick)) || trend.find((r) => r.status === 'running') || trend.find((r) => r.status === 'complete') || trend[0];
   const promptCount = (await d.prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first()).n;
-  const engineLink = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
   const geminiOff = !on.includes('gemini') && !view.client ? `<p class="aio-note" data-admin>Gemini is off: this worker can't see GEMINI_API_KEY. Make a key in Google AI Studio on a Google Cloud project with billing on (search grounding isn't on the free tier), then add it in Cloudflare as a Secret named GEMINI_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).</p>` : '';
-  const switcher = engineSwitch(engines, engine, engineLink) + geminiOff + (!on.includes('google_ai_mode') && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
-  if (!run) return switcher + visibilityContent({ brand, trend, run: null, promptCount, engine });
+  const switcher = geminiOff + (!on.includes('google_ai_mode') && !view.client ? `<p class="aio-note" data-admin>Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.</p>` : '');
+  if (!run) return { engine, content: switcher + visibilityContent({ brand, trend, run: null, promptCount, engine }) };
   const group = (url.searchParams.get('group') || '').slice(0, 1) || null;
   const prompt = Number(url.searchParams.get('prompt')) || null;
   const named = (url.searchParams.get('named') || '').slice(0, 80) || null;
@@ -634,15 +661,17 @@ async function visibilityTab(env, url, brand, view = {}) {
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
   const [checks, sites] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id)]);
-  return switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites });
+  return { engine, content: switcher + visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites }) };
 }
 
-// ChatGPT | Google AI Mode, shown once there is more than one engine to look at.
-function engineSwitch(engines, current, href) {
-  if (engines.length < 2) return '';
-  return `<nav class="engine-switch" aria-label="AI engine">${engines
-    .map((e) => `<a href="${esc(href(e))}"${e === current ? ' aria-current="page"' : ''}>${esc(engineName(e))}</a>`)
-    .join('')}</nav>`;
+// The AI assistants with a page in the menu. For Anthony: every one that's switched on, plus any
+// with past runs, so a page can be opened (and run on its own) before its first run. For the client:
+// only those with a finished run.
+async function aiEngines(env, brand, view = {}) {
+  const { results } = await db(env).prepare(`SELECT engine, max(status = 'complete') AS done FROM runs WHERE brand_id = ? GROUP BY engine`).bind(brand.id).all();
+  const on = enginesOn(env);
+  const list = Object.keys(ENGINES).filter((k) => (view.client ? results.some((r) => r.engine === k && r.done) : on.includes(k) || results.some((r) => r.engine === k)));
+  return list.length ? list : ['chatgpt'];
 }
 
 /* ---------- Actions ---------- */
