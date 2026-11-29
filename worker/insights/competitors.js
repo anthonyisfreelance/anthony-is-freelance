@@ -11,7 +11,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
-import { leaderboard, safeLink, groupKeys, nameList, ordWord } from './dashboard.js';
+import { leaderboard, safeLink, groupKeys, groupLabel, nameList, ordWord } from './dashboard.js';
 import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { phoneTile, topPhone, topCaption } from './parts.js';
@@ -43,7 +43,7 @@ export function competitorsOf(rows, brand, prevRows = null) {
   const open = openRows(rows, brand);
   const board = leaderboard(open, brand);
   const prevBoard = prevRows ? leaderboard(openRows(prevRows, brand), brand) : null;
-  const groups = groupKeys(brand, open).map((g) => ({ key: g, label: brand.groups?.[g] || `Group ${g}`, rows: open.filter((r) => r.grp === g) }));
+  const groups = groupKeys(brand, open).map((g) => ({ key: g, label: groupLabel(brand, g), rows: open.filter((r) => r.grp === g) }));
   const byGroup = groups.map((g) => ({ ...g, board: leaderboard(g.rows, brand) }));
 
   // Descriptions and websites, gathered per name.
@@ -249,14 +249,14 @@ function fieldPanel(c, { brand, screen = null, sites = new Map() } = {}) {
         : `You're named in ${of(c.me)} answers (${c.me.rate}%), more than any other business.${top ? ` ${esc(top.name)} is next, in ${of(top)}.` : ''}`;
   const title = !c.me.answers ? 'Not in the field yet' : ahead.length ? `${ahead.length === 1 ? 'One business' : `${ahead.length} businesses`} ahead of you` : level.length ? 'Level at the top' : 'Ahead of the field';
   const phone = topPhone(c.top, { brand, screen, sites });
-  return `${tabHero({ eyebrow: 'Competitors', title, copy: lead })}
+  return `${tabHero({ eyebrow: 'Who else gets named', title, copy: lead })}
   <section class="ov-floor ai-field cmp-field" aria-label="The field">
     ${phone ? phoneTile(phone.name, phone) : ''}
     <div class="ov-copy">
       <h2 class="ov-h2"><span class="ov-eyebrow">The field, from ${c.n} answers to questions that don't name you<span class="sr">. </span></span>Who is named most${info('place')}</h2>
       <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
       <p class="ov-body">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
-      ${c.top ? `<p class="field-shot">${topCaption(phone, c.top)}</p>` : ''}
+      ${c.top && !phone ? `<p class="field-shot" data-admin>${topCaption(phone, c.top)}</p>` : ''}
     </div>
   </section>`;
 }
@@ -267,12 +267,15 @@ function rivalCards(c) {
     .map((r) => {
       const wins = r.groups.filter((g) => g.rate != null && g.n && g.rate > (c.me.groups.find((x) => x.key === g.key)?.rate ?? 0));
       const chg = r.before ? change(r.rate, r.before.rate) : null;
+      // Like a headline number: the change, the figure, then whose it is, then the detail.
       return `<div class="rcard">
-      <p class="lbl">${esc(r.name)}</p>
       ${badge(chg)}<p class="big">${r.rate}<small>%</small></p>
-      <p class="ln">Named in ${r.answers} of ${c.n} answers${r.position == null ? '' : `, usually ${ordWord(Math.round(r.position))} in the list`}.</p>
-      <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label)).join(', ')}.` : 'Not ahead of you in any group.'}</p>
-      ${r.descriptions.length ? `<p class="desc">“${esc(r.descriptions[0])}”</p>` : ''}
+      <p class="lbl">${esc(r.name)}</p>
+      <div class="rc-more">
+        <p class="ln">Named in ${r.answers} of ${c.n} answers${r.position == null ? '' : `, usually ${ordWord(Math.round(r.position))} in the list`}.</p>
+        <p class="ln">${wins.length ? `Ahead of you in ${wins.map((g) => esc(g.label.charAt(0).toLowerCase() + g.label.slice(1))).join(', ')}.` : 'Not ahead of you in any group.'}</p>
+        ${r.descriptions.length ? `<p class="desc">“${esc(r.descriptions[0])}”</p>` : ''}
+      </div>
     </div>`;
     })
     .join('');
@@ -294,13 +297,14 @@ function headToHead(c) {
     })
     .join('');
   return `<section class="sec full"><h2>Head to head, by question group</h2>
-    <p class="sec-note">How often each is named in each group of questions. Shaded where a competitor is named more often than you.</p>
-    <div class="table-wrap"><table class="h2h"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <p class="sec-note">How often each is named in each group of questions.</p>
+    <div class="table-wrap"><table class="h2h"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="h2h-key"><span class="sw" aria-hidden="true"></span>Shaded: a competitor named more often than you in that group of questions.</p></section>`;
 }
 
 function listedSection(c) {
   const rows = c.listed
-    .map((p, i) => `<tr><td><span class="n">${i + 1}</span>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(p.domain)}</span></td><td>${p.names.map(esc).join(', ')}</td><td class="r">${p.without}</td><td class="r">${p.with || '–'}</td></tr>`)
+    .map((p, i) => `<tr><td><div class="pg"><span class="n">${i + 1}</span><div>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(p.domain)}</span></div></div></td><td>${p.names.map(esc).join(', ')}</td><td class="r">${p.without}</td><td class="r">${p.with || '–'}</td></tr>`)
     .join('');
   return `<section class="sec full" id="listed"><h2>Where to get listed</h2>
     <p class="sec-note">Pages that AI answers cite when they recommend a competitor and leave you out. These lists and articles are where getting mentioned would count most. Competitors' own sites are left out.</p>
@@ -347,7 +351,7 @@ export function sitesSection(c, sites, slug, sample) {
     })
     .join('');
   return `<section class="sec full" id="sites"><h2>Their sites</h2>
-    <p class="sec-note">A phone screenshot of each homepage, and three quick checks: schema on the homepage, an llms.txt file, and whether robots.txt shuts AI crawlers out. Run by hand; each check takes a few seconds.</p>
+    <p class="sec-note">A phone screenshot of each homepage, and three quick checks: schema on the homepage, an llms.txt file, and whether robots.txt shuts AI crawlers out. Checked again each week.</p><p class="sec-note" data-admin>The top five with a known website are checked on their own, one each cron tick. Add a missing website here to include it.</p>
     <div class="sites">${cards}</div></section>`;
 }
 

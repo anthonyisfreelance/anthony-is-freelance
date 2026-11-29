@@ -344,7 +344,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   const deviceTotal = b.devices.reduce((s, d) => s + (d.sessions || 0), 0);
   const devices = b.devices.length && deviceTotal ? `<p class="sec-note">Devices: ${b.devices.map((d) => `${esc(d.name)} ${Math.round((d.sessions / deviceTotal) * 100)}%`).join(', ')}.</p>` : '';
   return `<div class="run-bar"><div class="grow">${t.days === 1 ? 'One day saved' : `${t.days} days saved`}, ${esc(fmtDate(t.first))} to ${esc(fmtDate(t.last))}<span>A snapshot is saved every morning. The page reads the last ${DAYS} days.</span></div>${fetchBtn}</div>
-  ${tabHero({ eyebrow: 'Behaviour', title: 'How people use the site', copy: esc(behaviourHeadline(b)) })}
+  ${tabHero({ eyebrow: 'What people do on your site', title: 'How people use the site', copy: esc(behaviourHeadline(b)) })}
   <section class="summary ga2 ov" aria-label="Behaviour">
     <div class="ga-head"><div><p class="ga-when">${esc(`${fmtDate(t.first, 'long')} to ${fmtDate(t.last, 'long')}`.toUpperCase())}</p></div>
       <a class="ga-badge clean" href="${esc(clarityLink)}" rel="noopener noreferrer" target="_blank"><span class="dot"></span>Open Clarity</a></div>

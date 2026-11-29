@@ -1035,7 +1035,6 @@ if (BASE) {
     assert.ok(!page.includes('${'), 'a template left unfilled');
     for (const t of ['class="ov-hero tab"', 'class="ov-stand">ChatGPT ', 'class="ov-floor ai-field"', 'At a glance', 'What to do next', '<dt>Measure</dt>', 'The detail']) assert.ok(page.includes(t), `missing "${t}"`);
     assert.doesNotMatch(page, /Visibility score|Category leader level|In the running \(|20 to 40%/, 'no score out of 100 and no benchmark bands');
-    assert.match(page, /screenshot/i);
     const r = await act('screen-take', slug);
     assert.equal(r.ok, true, r.error);
     const img = await get(`/admin/brands/${slug}/screen/`);
@@ -1044,8 +1043,9 @@ if (BASE) {
     const page2 = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     // The homepage as on the Overview: a bare screen in a blurred copy, scrolling the whole page.
     // The picture is the homepage of whoever is named most: the client's own, or the leader's.
-    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/(screen\/\?tall=1|rival\/[^"]+&amp;tall=1)|No screenshot of .+ homepage yet/);
-    assert.match(page2, /(Your homepage on a phone, .+ You're named most|homepage on a phone, .+ They're named most|No screenshot of .+ homepage yet)/);
+    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/(screen\/\?tall=1|rival\/[^"]+&amp;tall=1)|<section class="ov-floor ai-field">\s*<div class="ov-copy">/, 'the leader\'s picture, or none until it is taken');
+    if (page2.includes('class="ov-phone"')) assert.match(page2, /alt="[^"]+(&#39;|')s homepage on a phone, /, 'the picture says whose homepage it is');
+    assert.doesNotMatch(page2, /You're named most\.|They're named most\./, 'no caption under the picture');
     assert.doesNotMatch(page2, /class="iphone"/, 'no phone frame on the AI tab');
   });
 
@@ -1100,10 +1100,10 @@ if (BASE) {
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     const field = page.match(/<section class="ov-floor ai-field">[\s\S]*?<\/section>/)?.[0] || '';
     assert.match(field, /class="ov-phone"/, 'a picture once the run has finished');
-    const leader = field.match(/<li( class="me")?><span class="who">([^<]+)<\/span>/);
-    if (leader[1]) assert.match(field, /Your homepage on a phone/);
+    const leader = field.match(/<li( class="me")?><span class="who">([^<]+?)\s*(?:<small>you<\/small>)?<\/span>/);
+    if (leader[1]) assert.match(field, /(&#39;|')s homepage on a phone/);
     else {
-      assert.match(field, new RegExp(`${leader[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&amp;/g, '&(amp;)?')}'s homepage on a phone`));
+      assert.match(field, new RegExp(`${leader[2].replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&amp;/g, '&(amp;)?')}(&#39;|')s homepage on a phone`));
       const src = field.match(/<img src="(\/admin\/brands\/[^"]+\/rival\/[^"]+)"/)[1].replace(/&amp;/g, '&');
       const img = await get(src);
       assert.equal(img.status, 200);
@@ -1242,7 +1242,7 @@ if (BASE) {
     for (let i = 0; i < 30; i++) await fetch(cronUrl);
     const g = await get(`/admin/brands/${slug}/?engine=google_aio`).then((x) => x.text());
     assert.match(g, /aria-current="page">Google AI Overviews<\/a>/);
-    assert.match(g, /Google showed an AI Overview on <b>\d+ of 30<\/b> of your top UK searches/);
+    assert.match(g, /Google showed an AI Overview on \d+ of 30 of your top UK searches/);
     assert.match(g, /No AI Overview/);
     assert.match(g, /sailing search 1</);
     assert.match(g, /Your top Google searches|>S</);
@@ -1506,8 +1506,9 @@ if (BASE) {
   await test('your pages are the client\'s: no View as client, runs and editing in Admin, the client link follows Settings', async () => {
     const home = await get('/admin/').then((x) => x.text());
     assert.doesNotMatch(home, /View as client/);
-    assert.match(home, new RegExp(`href="/admin/brands/${slug}/runs/">Runs</a>`));
-    assert.match(home, new RegExp(`href="/admin/brands/${slug}/edit/">Edit</a>`));
+    assert.match(home, new RegExp(`href="/admin/brands/${slug}/overview/">Open</a>`), 'opening a client shows their pages');
+    assert.match(home, new RegExp(`href="/admin/brands/${slug}/export/" download>Download</a>`), 'and one file of everything, for Claude to read');
+    assert.doesNotMatch(home, new RegExp(`href="/admin/brands/${slug}/(runs|edit|settings)/"`), 'Admin is reached from the client\'s menu');
     const old = await get(`/admin/brands/${slug}/client/competitors/`);
     assert.equal(old.status, 302, 'the old client view goes to the same page');
     assert.match(old.headers.get('location') || '', new RegExp(`/admin/brands/${slug}/competitors/$`));
@@ -1546,9 +1547,10 @@ if (BASE) {
     const { datePicker } = await import('./dates.js');
     const days = [{ day: '2026-11-28', label: '28 November 2026' }, { day: '2026-11-21', label: '21 November 2026' }, { day: '2026-11-14', label: '14 November 2026' }];
     const href = (d) => `/p/${d ? `?as=${d}` : ''}`;
-    assert.match(datePicker({ label: 'One date', days: days.slice(0, 1), href }), /^<span class="ov-badge soft dates">One date<\/span>$/, 'one date: no list');
+    assert.match(datePicker({ label: 'One date', days: days.slice(0, 1), href }), /^<span class="ov-badge soft dates"><span class="dates-main">One date<\/span><\/span>$/, 'one date: no list');
+    assert.match(datePicker({ label: 'A', sub: 'Against B', days: days.slice(0, 1), href }), /A<small>Against B<\/small>/, 'what it is compared with, under it');
     const list = datePicker({ label: '31 Aug to 28 Nov 2026', days, as: '2026-11-21', href });
-    assert.match(list, /<details class="dates"><summary class="ov-badge soft">31 Aug to 28 Nov 2026/);
+    assert.match(list, /<details class="dates"><summary class="ov-badge soft"><span class="dates-main">31 Aug to 28 Nov 2026/);
     assert.match(list, /<a href="\/p\/">Latest, 28 November 2026<\/a>/);
     assert.match(list, /<a href="\/p\/\?as=2026-11-21" aria-current="true">21 November 2026<\/a>/);
     assert.match(datePicker({ label: 'x', days, href }), /<a href="\/p\/" aria-current="true">Latest/);

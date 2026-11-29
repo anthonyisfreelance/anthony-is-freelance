@@ -75,6 +75,12 @@ export const INFO = {
   enquiries: { title: 'Enquiries', what: 'The number of enquiries sent from your site in the period.', how: 'Each time the enquiry form is sent, GA4 records it. It counts forms sent, not how many became work.', from: GA4_FROM },
   'rate-shop': { title: 'Conversion rate', what: 'The share of visits that end in an order.', how: 'Orders divided by visits. 2.5% means 1 visit in every 40 ends in an order.', from: GA4_FROM },
   'rate-service': { title: 'Conversion rate', what: 'The share of visits that end in an enquiry.', how: 'Enquiries divided by visits. 2% means 1 visit in every 50 ends in an enquiry.', from: GA4_FROM },
+  datacheck: {
+    title: 'Data check',
+    what: 'Before any numbers are shown, the GA4 data is checked for problems that would make them wrong.',
+    how: 'It looks for bot traffic, your own links tagged as campaigns, visits with no landing page recorded, orders counted twice and tracking that has stopped. Clean means nothing was found that changes the numbers. Use with care means something was found, and the numbers it touches say so. Not reliable means the totals can\'t be trusted until it\'s fixed.',
+    from: GA4_FROM,
+  },
   visits: { title: 'Visits', what: 'The number of visits to your site in the period.', how: 'One person coming back the next day is two visits. Known bots are left out.', from: GA4_FROM },
   'funnel-shop': { title: 'Where people drop out', what: 'How far visits get on the way to an order.', how: 'For each step, the number of visits that reached it: looked at a product, added to basket, reached checkout, ordered. The biggest drop is the step that loses the most of those who reached the one before.', from: `${GA4_FROM} If a step is not tracked, the report says so and leaves it out.` },
   'funnel-service': { title: 'Where people drop out', what: 'How far visits get on the way to an enquiry.', how: 'The number of visits that started the enquiry form, where that is recorded, and the number that sent it.', from: `${GA4_FROM} If a step is not tracked, the report says so and leaves it out.` },

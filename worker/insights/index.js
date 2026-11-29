@@ -50,7 +50,7 @@ import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
 import { periodFrom, runAudit, saveAudit, listAudits, getAudit, latestAudit, trafficOf } from './audit.js';
 import { googleReady, serviceEmail, GoogleError } from './google.js';
-import { ga4Tab, googleTab, rangeCaps } from './ga4view.js';
+import { ga4Tab, googleTab, rangeCaps, spanText } from './ga4view.js';
 import { competitorsTab, competitorsOf, sitesSection, checkRival, rivalSites, rivalImage } from './competitors.js';
 import { overviewTab, overviewOf, overviewFooter, overviewHrefs, editBlock } from './overview.js';
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
@@ -60,7 +60,7 @@ import { clientTabs, adminRest, clientPage, cleanPage, addAs, printPage, SWITCHA
 import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
-import { topShots } from './topshot.js';
+import { topShots, rivalSweep } from './topshot.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -408,7 +408,8 @@ async function brandPages(env, url, brand, rest, view = {}) {
   };
   const shell = async (o) => brandShell({ engines: await engines(), ...o });
   // A page the client sees: the dates it covers top right, admin parts out.
-  const page = async (o, label) => cleanPage(html(await shell({ ...o, aside: datePicker({ label, days: await days(), as, href: dateHref }) })), { slug: brand.slug, as });
+  const page = async (o, label, sub = '') => cleanPage(html(await shell({ ...o, aside: datePicker({ label, sub, days: await days(), as, href: dateHref }) })), { slug: brand.slug, as });
+  const against = (audit) => (audit?.data?.compare ? `Against ${spanText(audit.data.compare.start, audit.data.compare.end)}${audit.data.compare.kind === 'year' ? ', last year' : ''}` : '');
   const runDay = (run) => (run ? fmtDate(run.started_at, 'long') : null);
   const period = (audit) => (audit?.data?.period ? rangeCaps(audit.data.period.start, audit.data.period.end) : null);
   if (tab === 'settings' && rest.length === 1) {
@@ -447,7 +448,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'ga4' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
-    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) }, period(audit));
+    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) }, period(audit), against(audit));
   }
   if (tab === 'behaviour' && rest.length === 1) {
     const today = as || ukClock().day;
@@ -479,7 +480,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
-    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) }, period(audit) || runDay(run));
+    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) }, period(audit) || runDay(run), against(audit));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -512,7 +513,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'google' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
-    return page({ base, brand, active: tab, content: googleTab({ brand, audit }) }, period(audit));
+    return page({ base, brand, active: tab, content: googleTab({ brand, audit }) }, period(audit), against(audit));
   }
   if (tab) return message(base, 'Not found', 'There is no page here.');
   const v = await visibilityTab(env, url, brand, view, await engines(), as);
@@ -1123,5 +1124,7 @@ export async function insightsCron(env, when) {
   const out = await cron(env, when);
   // When a run has just finished, photograph the homepage of whoever it names most.
   out.topShots = await topShots(env, 1).catch((e) => (console.error('[insights] top shots', e.message), []));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length) console.log('[insights] cron', JSON.stringify(out));
+  // With no leader to photograph this tick, one competitor's site is checked instead.
+  if (!out.topShots.length) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival) console.log('[insights] cron', JSON.stringify(out));
 }
