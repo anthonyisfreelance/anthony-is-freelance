@@ -1446,6 +1446,17 @@ if (BASE) {
     assert.equal((await anon(`/c/${link}/img/settings/`)).status, 404);
     assert.equal((await anon(`/c/${link}/settings/`)).status, 404);
     assert.equal((await anon(`/c/${'x'.repeat(32)}/`)).status, 404);
+    // The Overview as a PDF, from the client view and from the link.
+    assert.match(page, new RegExp(`href="/c/${link}/report.pdf">Download PDF`));
+    const pdf = await anon(`/c/${link}/report.pdf`);
+    assert.equal(pdf.status, 200);
+    assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+    assert.match(pdf.headers.get('content-disposition') || '', /_search_and_discovery_\d{4}-\d{2}-\d{2}\.pdf/);
+    const printed = await get(`/admin/brands/${slug}/client/report.pdf?html=1`).then((x) => x.text());
+    assert.match(printed, /@page \{ size: A4/);
+    assert.doesNotMatch(printed, /<script|class="doc-tabs"|Back to admin/);
+    assert.doesNotMatch(printed, /src="\/admin\//, 'images are inline');
+    assert.equal((await anon(`/c/${link}/report.pdf?html=1`)).headers.get('content-type'), 'application/pdf', 'no HTML through the link');
     const again = await act('client-link', slug);
     assert.equal(again.ok, true);
     assert.equal((await anon(`/c/${link}/`)).status, 404, 'a new link stops the old one');

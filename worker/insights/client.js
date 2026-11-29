@@ -146,3 +146,47 @@ export const CLIENT_CSS = `
 .client-tabs legend { margin-bottom: 8px; padding: 0; font: 500 13px/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 .client-tabs .sec-note { flex-basis: 100%; margin: 0 0 4px; }
 `;
+
+// The PDF of the Overview, in the site design: the client view's Overview with the scripts, the top
+// bar and the tabs taken out, the images put inline (the PDF renderer has no login), links pointed
+// at the private link (or left as plain text without one), and print styles: A4, the desktop
+// layout scaled to the page, no animation, and no section split across a page.
+export const PRINT_CSS = `
+/* A4 in shape, sized so the page lays out at the design's 1440px (the renderer prints at 90%). */
+@page { size: 1296px 1833px; margin: 48px 0; }
+html, body { background: #ffffff !important; }
+*, *::before, *::after { animation: none !important; transition: none !important; }
+.ov-sec, .ov-band, .ov-floor, .ga-changed, .ov-table, .ov-stat, .ov-next li, .ov-index a, .fn-note { break-inside: avoid; }
+.ov-sec:has(.ov-next) { break-inside: auto; }
+.ov-foot { break-inside: avoid; }
+`;
+export async function printPage(response, { brand, origin, token = null, image }) {
+  const pre = `/admin/brands/${brand.slug}/client/`;
+  const html = await new HTMLRewriter()
+    .on('script', { element: (el) => el.remove() })
+    .on('body > div.bar', { element: (el) => el.remove() })
+    .on('nav.doc-tabs, .tabs-row .aside', { element: (el) => el.remove() })
+    .on('head', { element: (el) => el.append(`<style>${PRINT_CSS}</style>`, { html: true }) })
+    .on('img[src]', {
+      async element(el) {
+        const src = el.getAttribute('src');
+        const data = src.startsWith(`/admin/brands/${brand.slug}/`) ? await image(src) : null;
+        if (data) el.setAttribute('src', data);
+        else if (src.startsWith('/')) el.remove();
+      },
+    })
+    .on('a[href]', {
+      element: (el) => {
+        const href = el.getAttribute('href');
+        if (!href.startsWith('/')) return;
+        if (token && href.startsWith(pre)) el.setAttribute('href', `${origin}/c/${token}/${href.slice(pre.length)}`);
+        else el.removeAttribute('href');
+      },
+    })
+    .transform(response)
+    .text();
+  // The renderer judges width rules against an A4 sheet, not the page size above, so the phone and
+  // tablet layouts would win. Keep those rules to screens: the PDF is the 1440px design.
+  return html.replace(/@media \(max-width:/g, '@media screen and (max-width:');
+}
+
