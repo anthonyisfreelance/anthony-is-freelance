@@ -521,9 +521,9 @@ const rangeWords = (p) => `${fmtDate(p.start)} to ${fmtDate(p.end)}`;
 // Rewrite the issue's headline: Anthony's words are kept for this issue; a new run or audit gets a
 // new draft. Hidden on samples and when there is nothing to write about yet.
 const SOURCES = { ai: 'Written from this issue’s numbers. Check it before it goes to the client.', edited: 'Your own words, kept for this issue.', rules: 'Written by the rules: the AI draft isn’t available.' };
-function editBlock(brand, hl) {
+export function editBlock(brand, hl, { open = false } = {}) {
   if (!hl || !hl.key || hl.key === '0:0' || brand.sample) return '';
-  return `<details class="ov-edit">
+  return `<details class="ov-edit"${open ? ' open' : ''}>
     <summary>Edit the headline</summary>
     <p class="note">${esc(SOURCES[hl.source] || '')}</p>
     <form class="form" data-save="headline-save" data-token="${esc(brand.slug)}">

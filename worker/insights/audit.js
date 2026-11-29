@@ -630,8 +630,9 @@ export async function listAudits(env, brandId) {
   return results;
 }
 
-export async function latestAudit(env, brandId) {
-  const r = await db(env).prepare(`SELECT id, start_date, end_date, data, created_at FROM audits WHERE brand_id = ? ORDER BY created_at DESC, id DESC LIMIT 1`).bind(brandId).first();
+// until: only audits run by then (an ISO time), for a page showing an earlier date.
+export async function latestAudit(env, brandId, until = '9999') {
+  const r = await db(env).prepare(`SELECT id, start_date, end_date, data, created_at FROM audits WHERE brand_id = ? AND created_at <= ? ORDER BY created_at DESC, id DESC LIMIT 1`).bind(brandId, until).first();
   return r ? { ...r, data: parse(r.data, {}) } : null;
 }
 

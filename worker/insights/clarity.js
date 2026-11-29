@@ -224,8 +224,8 @@ export function behaviourOf(days) {
 
 export async function clarityDays(env, brandId, today) {
   const { results } = await db(env)
-    .prepare(`SELECT day, data FROM clarity_days WHERE brand_id = ? AND day >= ? ORDER BY day`)
-    .bind(brandId, addDays(today, -DAYS))
+    .prepare(`SELECT day, data FROM clarity_days WHERE brand_id = ? AND day >= ? AND day <= ? ORDER BY day`)
+    .bind(brandId, addDays(today, -DAYS), today)
     .all();
   return results.map((r) => ({ day: r.day, data: parse(r.data, {}) }));
 }
@@ -303,7 +303,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   const clarityLink = project ? `https://clarity.microsoft.com/projects/view/${encodeURIComponent(project)}/dashboard` : 'https://clarity.microsoft.com/projects';
   const fetchBtn = ready ? `<button type="button" class="ghost small" data-action="clarity-fetch" data-token="${sample ? 'SAMPLE' : esc(brand.slug)}" data-label="Save today’s snapshot" data-wait="Asking Clarity…">Save today’s snapshot</button>` : '';
   if (!ready) {
-    return `<section class="sec full"><h2>Connect Microsoft Clarity</h2>
+    return `<p class="empty">No behaviour numbers yet.</p><section class="sec full" data-admin><h2>Connect Microsoft Clarity</h2>
       <ol class="setup">
         <li>Clarity needs to be on the site. On Shopify, the Microsoft Clarity app does it in a few clicks.</li>
         <li>In Clarity, open the project, then Settings, Data Export, and Generate new API token. Name it <code>insights</code>.</li>
@@ -313,7 +313,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
       <p class="sec-note">Clarity’s API gives numbers for the last 24 hours only, so the history builds from the first day it’s connected: one snapshot every morning.</p></section>`;
   }
   if (!t.days) {
-    return `<div class="run-bar"><div class="grow">No snapshots yet<span>The first one is saved tomorrow morning, or now with the button.</span></div>${fetchBtn}</div>`;
+    return `<p class="empty">No behaviour numbers for this date.</p><div class="run-bar"><div class="grow">No snapshots yet<span>The first one is saved tomorrow morning, or now with the button.</span></div>${fetchBtn}</div>`;
   }
   const ABOUT = { 'Rage clicks': 'rage', 'Dead clicks': 'dead', 'Quick backs': 'quickback' };
   const card = (label, value, means, lead = false) => `<div class="ga-card${lead ? ' lead' : ''}"><p class="lbl">${esc(label)}${info(ABOUT[label] || '')}</p><p class="big">${value}</p><p class="means">${esc(means)}</p></div>`;

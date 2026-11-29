@@ -110,7 +110,18 @@ export function walkthroughSummary(w, before) {
 
 // The tab: the latest walkthrough's summary, then the form (admin only; the client view drops
 // forms) and the earlier walkthroughs.
+// The page the client sees: the latest walkthrough (as of the date shown) and what changed.
 export function walkthroughTab({ brand, list, shop, pick = null, today }) {
+  const current = pick ? list.find((w) => w.id === pick) || list[0] : list[0];
+  const before = current ? list[list.indexOf(current) + 1] || null : null;
+  const cur = current ? compareWalks(current, before) : null;
+  const hero = cur ? tabHero({ eyebrow: 'Site checks', title: cur.fix.length ? `${cur.fix.length} to fix, ${cur.working.length} working` : 'Everything checked is working', copy: esc(`Walked through on a phone on ${fmtDate(current.done_on, 'long')}, as a customer would.${before && cur.fixed.length ? ` ${cur.fixed.length} fixed since ${fmtDate(before.done_on)}.` : ''}`) }) : '';
+  return `${hero}${current ? walkthroughSummary(current, before) : '<p class="empty">No site checks yet.</p>'}`;
+}
+
+// Anthony's side, on the Edit page: the form (today's walkthrough, the one picked, or a new one
+// started from the last) and the earlier ones. href(id): the Edit page with that walkthrough open.
+export function walkthroughAdmin({ brand, list, shop, pick = null, today, href = (id) => `/admin/brands/${brand.slug}/edit/?w=${id}#site-checks` }) {
   const current = pick ? list.find((w) => w.id === pick) || list[0] : list[0];
   const before = current ? list[list.indexOf(current) + 1] || null : null;
   // Edit the one asked for, or today's; otherwise start a new one from the latest.
@@ -137,15 +148,11 @@ export function walkthroughTab({ brand, list, shop, pick = null, today }) {
     ? `<section class="sec full" data-admin><h2>Earlier walkthroughs</h2><div class="adm brand-list"><div>${list
         .map((w) => {
           const c = compareWalks(w, list[list.indexOf(w) + 1]);
-          return `<div class="adm-row${w === current ? ' here' : ''}"><div class="c-name"><a href="/admin/brands/${esc(brand.slug)}/walkthrough/?w=${w.id}"><b>${esc(fmtDate(w.done_on, 'long'))}</b></a></div><div class="c-meta">${c.fix.length} to fix, ${c.working.length} working</div><div class="c-act"><a class="ghost small" href="/admin/brands/${esc(brand.slug)}/walkthrough/?w=${w.id}">View</a></div></div>`;
+          return `<div class="adm-row${w === current ? ' here' : ''}"><div class="c-name"><a href="${esc(href(w.id))}"><b>${esc(fmtDate(w.done_on, 'long'))}</b></a></div><div class="c-meta">${c.fix.length} to fix, ${c.working.length} working</div><div class="c-act"><a class="ghost small" href="/admin/brands/${esc(brand.slug)}/walkthrough/?w=${w.id}">View</a></div></div>`;
         })
         .join('')}</div></div></section>`
     : '';
-  const cur = current ? compareWalks(current, before) : null;
-  const hero = cur ? tabHero({ eyebrow: 'Site checks', title: cur.fix.length ? `${cur.fix.length} to fix, ${cur.working.length} working` : 'Everything checked is working', copy: esc(`Walked through on a phone on ${fmtDate(current.done_on, 'long')}, as a customer would.${before && cur.fixed.length ? ` ${cur.fixed.length} fixed since ${fmtDate(before.done_on)}.` : ''}`) }) : '';
-  return `${hero}${current ? walkthroughSummary(current, before) : '<p class="empty">No walkthrough yet. Walk the site on a phone and fill in the list below.</p>'}
-    ${form(editing)}
-    ${history}`;
+  return `${form(editing)}${history}`;
 }
 
 export const WALK_CSS = `

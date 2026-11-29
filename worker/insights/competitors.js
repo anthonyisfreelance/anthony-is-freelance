@@ -318,7 +318,7 @@ function describedSection(c) {
     <div class="desc-grid">${item(c.me)}${c.rivals.slice(0, 5).map(item).join('')}</div></section>`;
 }
 
-function sitesSection(c, sites, slug, sample) {
+export function sitesSection(c, sites, slug, sample) {
   const token = sample ? 'SAMPLE' : esc(slug);
   const cards = c.rivals
     .slice(0, 5)
@@ -346,7 +346,7 @@ function sitesSection(c, sites, slug, sample) {
         </form></div></div>`;
     })
     .join('');
-  return `<section class="sec full"><h2>Their sites</h2>
+  return `<section class="sec full" id="sites"><h2>Their sites</h2>
     <p class="sec-note">A phone screenshot of each homepage, and three quick checks: schema on the homepage, an llms.txt file, and whether robots.txt shuts AI crawlers out. Run by hand; each check takes a few seconds.</p>
     <div class="sites">${cards}</div></section>`;
 }

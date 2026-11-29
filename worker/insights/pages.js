@@ -11,6 +11,8 @@ import { COMPETITOR_CSS } from './competitors.js';
 import { SITE_CSS } from './overview.js';
 import { TONE_CSS } from './tone.js';
 import { QA_CSS } from './qa.js';
+import { RUNS_CSS } from './runs.js';
+import { DATES_CSS } from './dates.js';
 import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
 import { WALK_CSS } from './walkthrough.js';
 import { ASK_CSS } from './chat.js';
@@ -156,11 +158,11 @@ export const INSIGHTS_SCRIPT = `
     }, { threshold: 0.4 });
     counts.forEach(function (el) { seen.observe(el); });
   }
-  // Runs in progress: one strip at the top of every tab, a line per engine. Each step asks the
+  // Runs in progress: a strip per client on the Runs pages, a line per engine. Each step asks the
   // server to work on the next run in turn and returns all of them; the page reloads when all finish.
-  var strip = document.getElementById('runs');
-  if (strip) {
+  [].forEach.call(document.querySelectorAll('.run-strip[data-brand]'), function (strip) {
     var ids = [].map.call(strip.querySelectorAll('.run-line[data-run]'), function (e) { return e.getAttribute('data-run'); });
+    if (!ids.length) return;
     var turn = 0, busy = false, timer;
     function step() {
       if (busy || document.hidden) return;
@@ -184,7 +186,7 @@ export const INSIGHTS_SCRIPT = `
     }
     timer = setInterval(step, 8000);
     setTimeout(step, 1500);
-  }
+  });
   // Questions about the report (chat.js): at the private link they post to the link; in the
   // preview they go through the admin actions.
   // The box is added after the page script, so it starts once the page has loaded.
@@ -216,7 +218,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DESCRIBED_CSS + NAV_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DATES_CSS + RUNS_CSS + DESCRIBED_CSS + NAV_CSS;
 
 // The QA tool is added on the way out to every page Anthony opens (index.js withQa).
 export function insightsShell({ base, title, body, bar = '', bodyClass = '' }) {
@@ -224,7 +226,7 @@ export function insightsShell({ base, title, body, bar = '', bodyClass = '' }) {
 }
 
 const tools = (extra = '') => `<div class="tools">
-    <div><a class="ghost" href="/admin/samples/">Samples</a><a class="ghost" href="/admin/qa/">QA notes</a>${extra}</div>
+    <div><a class="ghost" href="/admin/runs/">Runs</a><a class="ghost" href="/admin/samples/">Samples</a><a class="ghost" href="/admin/qa/">QA notes</a>${extra}</div>
     <button type="button" class="ghost" id="logout">Log out</button>
   </div>`;
 
@@ -250,22 +252,33 @@ export function brandsPage({ base, brands, sample = false }) {
   const rows = brands
     .map((b) => {
       const admin = b.href || `/admin/brands/${b.slug}/overview/`;
-      const asClient = b.clientHref || (sample ? '#' : `/admin/brands/${b.slug}/client/`);
       return `<div class="adm-row">
       <div class="c-name"><a href="${esc(admin)}"><b>${esc(b.name)}</b></a><span>${esc((b.match_domains || []).join(', '))}</span></div>
       <div class="c-meta">${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'}<span>${b.active === 0 ? 'Weekly run off' : `Weekly on ${esc(WEEKDAYS[b.run_weekday] || '')}s`} · ${b.prompt_count} prompts</span></div>
-      <div class="c-act"><a class="ghost small primary" href="${esc(asClient)}">View as client</a><a class="ghost small" href="${esc(admin)}">Admin</a><a class="ghost small" href="${esc(b.settingsHref || `/admin/brands/${b.slug}/settings/`)}">Settings</a></div>
+      <div class="c-act"><a class="ghost small primary" href="${esc(admin)}">Open</a><a class="ghost small" href="${esc(sample ? '#' : `/admin/brands/${b.slug}/runs/`)}">Runs</a><a class="ghost small" href="${esc(sample ? '#' : `/admin/brands/${b.slug}/edit/`)}">Edit</a><a class="ghost small" href="${esc(b.settingsHref || `/admin/brands/${b.slug}/settings/`)}">Settings</a></div>
     </div>`;
     })
     .join('');
   const body = `
   ${masthead('Insights', 'Admin')}
   <h1>${eyebrow('Anthony is Freelance')}Clients</h1>
-  <p class="sec-note">View as client opens the tabs exactly as the client sees them, read-only. Admin has the runs, audits and buttons.</p>
+  <p class="sec-note">Open shows a client's pages exactly as the client sees them. Runs has every run, audit and snapshot to start; Edit has what you check and write by hand.</p>
   <div class="adm brand-list"><div>${rows || '<p class="empty">No clients yet. Add the first one.</p>'}</div></div>
   <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a client</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>
   ${sample ? '' : tools()}`;
   return insightsShell({ base, title: 'Insights: clients', body });
+}
+
+// Every client's runs, audits and Clarity in one list (runs.js runsSection for each).
+export function runsPage({ base, notes = '', blocks = [] }) {
+  const body = `
+  ${masthead('Insights', 'Admin')}
+  <h1>${eyebrow('Anthony is Freelance')}Runs</h1>
+  <p class="sec-note">Every client's AI assistants, GA4 audit and Clarity. Runs going now show a bar; keep the page open and they go faster. The weekly runs start on their own.</p>
+  ${notes}
+  ${blocks.join('') || '<p class="empty">No clients yet.</p>'}
+  ${tools()}`;
+  return insightsShell({ base, title: 'Insights: runs', body, bar: topBar(backLink('/admin/', 'Clients')) });
 }
 
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
@@ -348,7 +361,7 @@ export function runStrip(brand, runs = []) {
       <span class="run-count" data-count>${esc(g.count)}</span>
       <span class="run-left" data-left>${esc(g.left)}</span>
     </div>`).join('');
-  return `<section class="run-strip" id="runs" data-brand="${esc(brand.slug)}" aria-live="polite">
+  return `<section class="run-strip" data-brand="${esc(brand.slug)}" aria-live="polite">
     <p class="run-strip-h">Run in progress</p>
     ${lines}
     <p class="note">Keep this page open to speed it up. If you close it, the rest carries on every 5 minutes and the numbers update when it finishes.</p>
@@ -373,7 +386,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${infoPanels(content)}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
-  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
+  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a><a href="/admin/brands/${esc(brand.slug)}/runs/">Runs</a><a href="/admin/brands/${esc(brand.slug)}/edit/">Edit</a>`}<a href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }
 
