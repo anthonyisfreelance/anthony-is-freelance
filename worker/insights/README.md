@@ -57,7 +57,7 @@ lead event (empty for a shop), a UK-only switch, how many times each
   group, who is named instead (and how often above the brand), the most cited pages and sites, how
   often each framing flag appears, and every answer, filterable by group or prompt, with the full
   text one click away. The method note gives the dates, engine, model, answer counts, token use and
-  the two limits: API answers are close to, but not the same as, the ChatGPT app, and answers vary
+  the two limits: API answers can differ a good deal from the ChatGPT app (a sample, not a copy of anyone's screen), and answers vary
   from run to run. Charts are plain SVG drawn by the worker: no chart library, no outside scripts.
 - **Samples** at `/admin/samples/` (admin only, `samples.js`): every page filled in for a made-up
   brand, Saltwater Supply Co., with six canned weekly runs, plus the two emails. They are drawn by

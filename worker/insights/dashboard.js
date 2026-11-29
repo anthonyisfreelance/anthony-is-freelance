@@ -21,7 +21,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const num = (n) => Number(n || 0).toLocaleString('en-GB');
 
 export const LIMITS = [
-  'API answers are close to, but not the same as, what someone sees in the ChatGPT app.',
+  'The answers are collected through the API. They can differ a good deal from what one person sees in the ChatGPT app, so read them as a sample of what it says, not a copy of anyone’s screen.',
   'Answers vary from run to run. Read the trend, not a single answer.',
 ];
 
