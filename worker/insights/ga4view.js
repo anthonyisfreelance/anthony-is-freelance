@@ -5,6 +5,7 @@
 
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBar, downloadLink, backLink } from '../docs/shared.js';
 import { tabHero, splitLead } from './hero.js';
+import { info } from './info.js';
 import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
 import { ARROWS, tag, bigArrow, words as chgWords } from './tone.js';
 import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
@@ -169,8 +170,9 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   const labels = numberLabels(shop);
   const unsafe = new Set(x.check.unsafe);
   const weeks = Math.max(1, (x.period.days || 7) / 7);
+  const ABOUT = { Revenue: 'revenue', Orders: 'orders', Enquiries: 'enquiries', Visits: 'visits', 'Conversion rate': x.goal.shop ? 'rate-shop' : 'rate-service' };
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${value}${bigArrow(chg)}</p>
+    <p class="lbl">${esc(label)}${report ? '' : info(ABOUT[label] || '')}</p><p class="big${sizeCls(value)}">${value}${bigArrow(chg)}</p>
     ${chg ? `<p class="chg-line">${chgWords(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
@@ -567,7 +569,7 @@ export function funnelBlock(x, { report = false } = {}) {
         .map((c) => `<li><span class="nm">${esc(c.name)}</span><span class="vl">${pct1(stepRate(c.now, last.key))}</span></li>`)
         .join('')
     : '';
-  return `<section class="sec full ga-changed fn" id="funnel"><h2>Where people drop out</h2>
+  return `<section class="sec full ga-changed fn" id="funnel"><h2>Where people drop out${report ? '' : info(shop ? 'funnel-shop' : 'funnel-service')}</h2>
     ${note}
     <div class="changed-2">
       <div><p class="ch-total">${esc(total)}</p><ul class="parts fn-parts">${rows}</ul>

@@ -1,0 +1,117 @@
+// "About this number": a small button beside a headline number or a section heading that opens a
+// panel saying what the number is, how it's counted and where it comes from. The page itself still
+// says what each number means; the panel holds the longer working, for a client who wants it.
+// No script: the buttons use the browser's own popover. Not in the PDF.
+// The panel follows the site's privacy panel: the right half of the page on a wide screen, sliding
+// up from the bottom on a phone.
+import { esc } from '../docs/shared.js';
+
+const AI_FROM = 'ChatGPT, asked through its API with web search on and the location set to the UK. The answers are a sample: they change from one ask to the next, and can differ from what one person sees in the app.';
+const GA4_FROM = 'Google Analytics (GA4) on your site, after the data check.';
+
+export const INFO = {
+  named: {
+    title: 'Named by ChatGPT',
+    what: 'How often ChatGPT names your business when someone asks the kind of question a customer would ask.',
+    how: 'We ask a set of questions, each several times. Questions that already have your name in them are left out, because those always name you back. If 13 of 21 answers name you, that is 62%.',
+    from: AI_FROM,
+  },
+  place: {
+    title: 'Against competitors',
+    what: 'Where you stand among every business ChatGPT named in the same answers.',
+    how: 'Businesses are ranked by how many answers name them, each counted once per answer. Two on the same count are level, and the report says joint. Where a business sits inside an answer changes a lot from one answer to the next, so it is not used to rank.',
+    from: AI_FROM,
+  },
+  groupA: {
+    title: 'When buyers just ask for the best',
+    what: 'How often you are named on the plain question, with no extra words such as "freelance" or "independent".',
+    how: 'The same count as "Named by ChatGPT", for this group of questions only. It is the hardest group to win, because every kind of business competes for it.',
+    from: AI_FROM,
+  },
+  groupB: {
+    title: 'When they ask for your kind of business',
+    what: 'How often you are named when the question adds the words that describe you.',
+    how: 'The same count as "Named by ChatGPT", for this group of questions only. A big gap between this and the plain question means you are found mostly by people who already know what to ask for.',
+    from: AI_FROM,
+  },
+  share: {
+    title: 'Share of business mentions',
+    what: 'Of every time any business is named in these answers, the share that is you.',
+    how: 'Each business counts once per answer. If the answers name businesses 97 times in all and 13 of those are you, that is 13%.',
+    from: AI_FROM,
+  },
+  pageone: {
+    title: 'Google page one',
+    what: 'The number of UK searches where your site shows on the first page of Google, positions 1 to 10.',
+    how: 'Every search your site showed up for more than a handful of times in the period, placed by its average position. Searches seen only once or twice are left out, because their position means little.',
+    from: 'Google Search Console, UK searches only.',
+  },
+  'found-shop': {
+    title: 'Orders from search and AI',
+    what: 'Orders that began with a Google search or an AI assistant.',
+    how: 'GA4 records where each visit came from. This counts orders from visits that arrived from Google\'s unpaid results or from an AI assistant such as ChatGPT. It is a floor: some AI visits arrive with no label and show as direct.',
+    from: GA4_FROM,
+  },
+  'found-service': {
+    title: 'Enquiries from search and AI',
+    what: 'Enquiries that began with a Google search or an AI assistant.',
+    how: 'GA4 records where each visit came from. This counts enquiries sent on visits that arrived from Google\'s unpaid results or from an AI assistant such as ChatGPT. It is a floor: some AI visits arrive with no label and show as direct.',
+    from: GA4_FROM,
+  },
+  revenue: { title: 'Revenue', what: 'What the shop took in the period.', how: 'The total of every order GA4 recorded, counted once each. Refunds are not taken off.', from: `${GA4_FROM} Your Shopify admin is the record for accounts; the two usually differ by a few per cent.` },
+  orders: { title: 'Orders', what: 'The number of orders placed in the period.', how: 'Each order is counted once by its order number, so a page reloaded at checkout does not count twice.', from: GA4_FROM },
+  enquiries: { title: 'Enquiries', what: 'The number of enquiries sent from your site in the period.', how: 'Each time the enquiry form is sent, GA4 records it. It counts forms sent, not how many became work.', from: GA4_FROM },
+  'rate-shop': { title: 'Conversion rate', what: 'The share of visits that end in an order.', how: 'Orders divided by visits. 2.5% means 1 visit in every 40 ends in an order.', from: GA4_FROM },
+  'rate-service': { title: 'Conversion rate', what: 'The share of visits that end in an enquiry.', how: 'Enquiries divided by visits. 2% means 1 visit in every 50 ends in an enquiry.', from: GA4_FROM },
+  visits: { title: 'Visits', what: 'The number of visits to your site in the period.', how: 'One person coming back the next day is two visits. Known bots are left out.', from: GA4_FROM },
+  'funnel-shop': { title: 'Where people drop out', what: 'How far visits get on the way to an order.', how: 'For each step, the number of visits that reached it: looked at a product, added to basket, reached checkout, ordered. The biggest drop is the step that loses the most of those who reached the one before.', from: `${GA4_FROM} If a step is not tracked, the report says so and leaves it out.` },
+  'funnel-service': { title: 'Where people drop out', what: 'How far visits get on the way to an enquiry.', how: 'The number of visits that started the enquiry form, where that is recorded, and the number that sent it.', from: `${GA4_FROM} If a step is not tracked, the report says so and leaves it out.` },
+  rage: { title: 'Rage clicks', what: 'Visits where someone clicked the same spot again and again.', how: 'The share of recorded visits with at least one. It usually means something looked clickable and did nothing, or was slow to respond.', from: 'Microsoft Clarity on your site. The recordings are in Clarity.' },
+  dead: { title: 'Dead clicks', what: 'Visits where someone clicked something and nothing happened.', how: 'The share of recorded visits with at least one. Often an image or a heading that looks like a link.', from: 'Microsoft Clarity on your site. The recordings are in Clarity.' },
+  quickback: { title: 'Quick backs', what: 'Visits where someone opened a page and went straight back.', how: 'The share of recorded visits with at least one. It usually means the page was not what they expected.', from: 'Microsoft Clarity on your site. The recordings are in Clarity.' },
+};
+
+export const info = (key) => (INFO[key] ? `<button type="button" class="info" popovertarget="info-${key}" aria-label="About ${esc(INFO[key].title)}">i</button>` : '');
+
+// The panels for every button on the page, added once at the end of it.
+export function infoPanels(html) {
+  const keys = [...new Set([...String(html).matchAll(/popovertarget="info-([a-zA-Z-]+)"/g)].map((m) => m[1]))].filter((k) => INFO[k]);
+  return keys
+    .map((k) => {
+      const i = INFO[k];
+      return `<div class="info-panel" id="info-${k}" popover aria-label="About ${esc(i.title)}">
+    <div class="info-top"><p>About this number</p><button type="button" class="info-close" popovertarget="info-${k}" popovertargetaction="hide" aria-label="Close">Close</button></div>
+    <div class="info-body"><h2>${esc(i.title)}</h2>
+      <dl><div><dt>What it is</dt><dd>${esc(i.what)}</dd></div><div><dt>How it's counted</dt><dd>${esc(i.how)}</dd></div><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl></div>
+  </div>`;
+    })
+    .join('');
+}
+
+export const INFO_CSS = `
+.info { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 8px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 500 11px/1 var(--display); text-transform: none; letter-spacing: 0; vertical-align: 0.1em; opacity: 0.55; cursor: pointer; }
+.info:hover, .info:focus-visible { opacity: 1; }
+.info-panel { position: fixed; inset: 0 0 0 auto; width: 50%; max-width: none; height: 100dvh; max-height: none; margin: 0 !important; padding: 0; border: 0; background: #ffffff; color: #111111; overflow: hidden; transform: translateX(100%); transition: transform 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.info-panel:popover-open { display: flex; flex-direction: column; transform: none; }
+@starting-style { .info-panel:popover-open { transform: translateX(100%); } }
+.info-panel::backdrop { background: rgba(0, 89, 255, 0.6); background: color-mix(in srgb, var(--blue, #0059ff) 60%, transparent); }
+.info-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 48px; border-bottom: 1px solid #d8d8d8; }
+.info-top p { margin: 0; font: 500 14px/1.2 var(--display); }
+.info-close { padding: 0; border: 0; background: none; color: inherit; font: 500 14px/1.2 var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.info-body { flex: 1; overflow-y: auto; padding: 48px; }
+.info-body h2 { margin: 0 0 40px; font: 500 38px/1.1 var(--display); text-transform: uppercase; }
+.info-body dl { margin: 0; }
+.info-body dl > div { padding: 24px 0; border-top: 1px solid #d8d8d8; }
+.info-body dt { margin-bottom: 8px; font: 500 14px/1.2 var(--display); }
+.info-body dd { margin: 0; font: 400 18px/1.5 var(--serif); }
+@media (max-width: 1023px) {
+  .info-panel { inset: auto 0 0 0; width: 100%; height: auto; max-height: 85dvh; transform: translateY(100%); }
+  @starting-style { .info-panel:popover-open { transform: translateY(100%); } }
+  .info-top { padding: 20px 24px; }
+  .info-body { padding: 32px 24px 48px; }
+  .info-body h2 { margin-bottom: 24px; font-size: 26px; }
+  .info-body dd { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .info-panel { transition: none; } }
+@media print { .info, .info-panel { display: none !important; } }
+`;

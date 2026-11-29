@@ -14,6 +14,7 @@ import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words } from './tone.js';
 import { RATINGS } from './audit.js';
 import { phoneFrame, namesText } from './dashboard.js';
+import { info } from './info.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
 
 const STALE_DAYS = 45;
@@ -252,10 +253,10 @@ export function overviewAside(audit) {
   return x ? `<span class="ov-badge soft">${esc(rangeCaps(x.period.start, x.period.end))}</span>` : '';
 }
 
-function stat({ value, label, chg, caption, href, linkText }) {
+function stat({ value, label, chg, caption, href, linkText, about = '' }) {
   return `<div class="ov-stat">
     <dd class="ov-num${value === '–' ? ' none' : ''}">${value}${bigArrow(chg)}</dd>
-    <dt>${esc(label)}</dt>
+    <dt>${esc(label)}${info(about)}</dt>
     <dd class="ov-cap"><span>${chg ? `${words(chg, `${chg.text}.`)} ` : ''}${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
   </div>`;
 }
@@ -267,10 +268,11 @@ function numbersBlock(o, h) {
   const items = [];
   if (o.ai) {
     const { me, n, rivals } = o.ai;
-    items.push(stat({ value: `${me.rate}%`, label: 'Named by ChatGPT', chg: ptsChange(me.rate, me.before?.rate), caption: `Of ${num(n)} answers to questions that don't name you.` }));
+    items.push(stat({ value: `${me.rate}%`, label: 'Named by ChatGPT', about: 'named', chg: ptsChange(me.rate, me.before?.rate), caption: `Of ${num(n)} answers to questions that don't name you.` }));
     items.push(stat({
       value: me.answers ? ordinal(o.ai.place) : '–',
       label: 'Against competitors',
+      about: 'place',
       chg: me.answers ? placeChange(o.ai.place, o.ai.prevPlace) : null,
       caption: me.answers ? `${o.ai.tied?.length ? `Level with ${namesText(o.ai.tied)}, of` : 'Of'} ${plural(o.ai.field, 'business', 'businesses')} named, by how many answers name each.${o.ai.place !== 1 && rivals[0] ? ` ${rivals[0].name} is first.` : ''}` : `Not named yet.${rivals[0] ? ` ${rivals[0].name} is first.` : ''}`,
     }));
@@ -279,14 +281,14 @@ function numbersBlock(o, h) {
     items.push(stat({ value: '–', label: 'Against competitors', caption: 'Shows after the first run.' }));
   }
   if (o.pageOne) {
-    items.push(stat({ value: num(o.pageOne.now), label: 'Searches on Google page one', chg: o.x.compare && o.pageOne.before != null ? changeWords(o.pageOne.now, o.pageOne.before, o.x) : null, caption: `UK searches where you show in the top 10. ${num(o.pageOne.top3)} in the top 3.` }));
+    items.push(stat({ value: num(o.pageOne.now), label: 'Searches on Google page one', about: 'pageone', chg: o.x.compare && o.pageOne.before != null ? changeWords(o.pageOne.now, o.pageOne.before, o.x) : null, caption: `UK searches where you show in the top 10. ${num(o.pageOne.top3)} in the top 3.` }));
   } else {
     items.push(stat({ value: '–', label: 'Searches on Google page one', caption: o.x ? 'Search Console is not connected.' : 'No GA4 audit yet.', href: h.ga4, linkText: 'GA4' }));
   }
   if (o.x) {
     const total = o.x.totals.now.conv;
     const worth = o.x.goal?.shop ? ` Worth ${money((o.google?.revenue || 0) + (o.x.ai?.now?.revenue || 0), o.x.currency)}.` : worthOf(found(o), o.brand.enquiry_value) ? ` ${worthOf(found(o), o.brand.enquiry_value)}` : '';
-    items.push(stat({ value: num(found(o)), label: `${Sales(o)} from search and AI`, chg: changeWords(found(o), o.x.compare ? found(o, 'before') : null, o.x), caption: total ? `${num(o.google?.conv || 0)} from Google, ${num(o.x.ai?.now?.conv || 0)} from AI assistants, of ${num(total)} in all.${worth}` : 'None recorded in the period.' }));
+    items.push(stat({ value: num(found(o)), label: `${Sales(o)} from search and AI`, about: o.x.goal?.shop ? 'found-shop' : 'found-service', chg: changeWords(found(o), o.x.compare ? found(o, 'before') : null, o.x), caption: total ? `${num(o.google?.conv || 0)} from Google, ${num(o.x.ai?.now?.conv || 0)} from AI assistants, of ${num(total)} in all.${worth}` : 'None recorded in the period.' }));
   } else {
     items.push(stat({ value: '–', label: 'Orders from search and AI', caption: 'No GA4 audit yet.', href: h.ga4, linkText: 'GA4' }));
   }
