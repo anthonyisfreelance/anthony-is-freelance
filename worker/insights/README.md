@@ -241,6 +241,10 @@ it costs no extra API calls: tracking more competitors doesn't mean asking more 
 - **The tracking check** (`funnelCheck`): a step whose event never fires, or a step reached by more visits than the one before it, is listed in plain words. It marks the steps "use with care" without changing the rating of the totals, shows as "Shop tracking to fix" above the steps, as a row in the data check, and as "Fix the shop tracking" in What to do next.
 - On the Overview the block sits after Week by week. What to do next also names a channel with at least 10% of visits whose basket (or enquiry) rate is under half the site's.
 
+## Site checks (the walkthrough)
+
+`walkthrough.js`, the Site checks tab. A dated checklist Anthony fills in by walking the client's site on a phone: each check working, to fix or doesn't apply, with a note of what he saw. A shop and a service get different lists; extra checks typed in are kept for next time. A new walkthrough starts from the last one. Nothing is scored: the summary (in the What changed shape) says how many to fix, how many work, and what's been fixed since the walkthrough before, with any newly broken marked "To fix, new". It shows in the client view, in Go deeper, as an action in What to do next, and in the download.
+
 ## Settings
 
 Worker (Cloudflare dashboard > Worker > Settings > Variables and secrets). Add secrets as secrets:

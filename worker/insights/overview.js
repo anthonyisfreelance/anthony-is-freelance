@@ -159,6 +159,16 @@ export function overviewActions(o, h) {
       });
     }
   }
+  // The site walkthrough's open fixes.
+  if (o.checks?.fix?.length && h.checks) {
+    const first = o.checks.fix[0];
+    out.push({
+      title: `Fix ${plural(o.checks.fix.length, 'thing', 'things')} from the site checks`,
+      why: `Walking the site on a phone, ${esc(first.label.charAt(0).toLowerCase() + first.label.slice(1))} needs fixing${first.note ? `: ${esc(first.note)}` : ''}.${o.checks.fix.length > 1 ? ` And ${o.checks.fix.length - 1} more.` : ''}`,
+      todo: 'Start with the ones a customer meets first: the product page, delivery and the checkout.',
+      where: [h.checks, 'Site checks'],
+    });
+  }
   const listed = o.ai?.listed?.[0];
   if (listed) {
     out.push({
@@ -431,6 +441,7 @@ function detailBlock(o, h) {
     [h.competitors, 'Competitors', o.ai ? `${plural(o.ai.rivals.length, 'competitor')} side by side, and where to get listed` : 'Shows after the first run'],
     [h.ga4, `Visits and ${sales(o)}`, o.x ? 'By source, week by week, and Google positions' : 'Connect GA4 and Search Console'],
     [h.behaviour, 'Behaviour', 'The pages where people get stuck'],
+    ...(o.checks && h.checks ? [[h.checks, 'Site checks', `${plural(o.checks.fix.length, 'thing')} to fix, from a walk through the site`]] : []),
   ];
   return `<section class="ov-sec">${heading('The detail', 'Go deeper', 2, 'Every number above has a page behind it.')}<nav class="ov-index" aria-label="The detail">${items.map(([href, t, d]) => `<a href="${esc(href)}"><b>${esc(t)}</b><span>${esc(d)}</span><em>Open${ARROW}</em></a>`).join('')}</nav></section>`;
 }
@@ -495,7 +506,7 @@ export const overviewHrefs = (brand) => ({
   behaviour: `/admin/brands/${brand.slug}/behaviour/`,
 });
 
-export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [] }) {
+export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null }) {
   const h = hrefs || {
     ai: `/admin/brands/${brand.slug}/`,
     competitors: `/admin/brands/${brand.slug}/competitors/`,
@@ -503,8 +514,11 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
     ga4: `/admin/brands/${brand.slug}/ga4/`,
     check: `/admin/brands/${brand.slug}/ga4/#check`,
     behaviour: `/admin/brands/${brand.slug}/behaviour/`,
+    checks: `/admin/brands/${brand.slug}/walkthrough/`,
   };
   const o = overviewOf({ brand, run, rows, prevRows, audit, today });
+  // The latest site walkthrough (walkthrough.js): { working, fix, fixed, broke, done_on }.
+  o.checks = checks;
   return [heroBlock(o, h, media), numbersBlock(o, h), spotlightBlock(o), journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), nextBlock(o, h), detailBlock(o, h)].join('\n');
 }
 

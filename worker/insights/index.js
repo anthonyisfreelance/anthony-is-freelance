@@ -52,6 +52,8 @@ import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport } from './qa.js';
 import { clientTabs, adminRest, clientPage, SWITCHABLE } from './client.js';
+import { walkthroughs, walkthroughTab, saveWalkthrough, compareWalks } from './walkthrough.js';
+import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
 
 const CODE_MINUTES = 10;
@@ -415,8 +417,10 @@ async function brandPages(env, url, brand, rest, view = {}) {
     };
     const o = overviewOf({ brand, run, rows, prevRows, audit, today });
     media.headline = await headlineFor(env, o);
+    const walks = await walkthroughs(env, brand.id);
+    const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active ? nextRunDay(brand) : null, days });
-    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days }) }));
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, theme: 'site', aside: overviewAside(audit), footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days, checks }) }));
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -428,6 +432,11 @@ async function brandPages(env, url, brand, rest, view = {}) {
     if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
+  if (tab === 'walkthrough' && rest.length === 1) {
+    const [list, audit] = await Promise.all([walkthroughs(env, brand.id), latestAudit(env, brand.id)]);
+    const pick = Number(url.searchParams.get('w')) || null;
+    return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: walkthroughTab({ brand, list, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }) }));
+  }
   if (tab === 'schedule') return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab) return message(base, 'Not found', 'There is no page here.');
   return html(brandShell({ base, brand, runs: await runsGoing(env, brand), active: '', content: await visibilityTab(env, url, brand, view) }));
@@ -436,13 +445,14 @@ async function brandPages(env, url, brand, rest, view = {}) {
 // View as client (client.js): the admin page for the same thing, made read-only on the way out.
 async function clientView(env, url, brand, rest) {
   const d = db(env);
-  const [run, audit, clarity] = await Promise.all([
+  const [run, audit, clarity, walk] = await Promise.all([
     d.prepare(`SELECT 1 AS y FROM runs WHERE brand_id = ? AND status = 'complete' LIMIT 1`).bind(brand.id).first(),
     d.prepare(`SELECT json_extract(data, '$.goal.shop') AS shop FROM audits WHERE brand_id = ? ORDER BY created_at DESC LIMIT 1`).bind(brand.id).first(),
     d.prepare(`SELECT 1 AS y FROM clarity_days WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
+    d.prepare(`SELECT 1 AS y FROM walkthroughs WHERE brand_id = ? LIMIT 1`).bind(brand.id).first(),
   ]);
   if (audit && audit.shop != null) brand = { ...brand, shop: Boolean(audit.shop) };
-  const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand) });
+  const tabs = clientTabs(brand, { run: !!run, audit: !!audit && !!brand.ga4_property, clarity: !!clarity && clarityReady(env, brand), checks: !!walk });
   const admin = adminRest(tabs, rest);
   if (!admin) return message(url.origin, 'Not found', `${brand.name} doesn't see a page here. Its tabs are switched in Settings, and a tab shows once there is data behind it.`);
   const res = await brandPages(env, url, brand, admin, { client: true });
@@ -632,6 +642,13 @@ async function act(env, body, ctx, request, base) {
       .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
+  }
+
+  if (body.action === 'walkthrough-save') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const id = await saveWalkthrough(env, brand, f, goalFor(brand, await latestAudit(env, brand.id)).shop);
+    return json({ ok: true, message: 'Walkthrough saved.', go: `/admin/brands/${brand.slug}/walkthrough/?w=${id}` });
   }
 
   if (body.action === 'qa-done' || body.action === 'qa-reopen') {

@@ -12,6 +12,7 @@ import { SITE_CSS } from './overview.js';
 import { TONE_CSS } from './tone.js';
 import { QA_TAG, QA_CSS } from './qa.js';
 import { SWITCHABLE, hiddenOf, CLIENT_CSS } from './client.js';
+import { WALK_CSS } from './walkthrough.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { engineName } from './engine.js';
 
@@ -22,6 +23,7 @@ export const TABS = [
   ['competitors', 'Competitors'],
   ['ga4', 'GA4'],
   ['behaviour', 'Behaviour'],
+  ['walkthrough', 'Site checks'],
   ['reports', 'Reports'],
   ['schedule', 'Schedule'],
 ];
@@ -184,7 +186,7 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS;
 
 // qa: the QA note tool (qa.js) on this page. On for Anthony's own pages; off for samples (they
 // have the GitHub one) and for anything a client sees.
