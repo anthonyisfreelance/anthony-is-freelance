@@ -53,7 +53,7 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
     <div class="runs-head"><h2>${detail ? 'Runs' : `<a href="/admin/brands/${slug}/runs/">${esc(brand.name)}</a>`}</h2>
       <p>${brand.active === 0 ? 'Weekly run off' : 'Weekly run on'}${promptCount ? `, ${plural(promptCount, 'prompt')}` : ', no prompts yet'}.
       <a href="/admin/brands/${slug}/overview/">Open the pages</a></p>
-      ${items.length > 1 ? `<button type="button" class="ghost small primary" data-action="run-now" data-token="${slug}" data-label="Run every assistant" data-confirm="Run every assistant now?" data-wait="Starting the runs…">Run every assistant</button>` : ''}</div>
+      ${items.length ? `<button type="button" class="ghost small primary" data-action="run-now" data-token="${slug}" data-label="Run everything" data-confirm="Run everything for one issue now? Every assistant, the GA4 audit and Clarity." data-wait="Starting the runs…">Run everything</button>` : ''}</div>
     ${strip}
     <div class="table-wrap"><table class="runs-table">
       <thead><tr><th>What</th><th>Last finished</th><th>Now</th><th></th></tr></thead>

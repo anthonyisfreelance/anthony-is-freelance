@@ -44,7 +44,10 @@ lead event (empty for a shop), a UK-only switch, how many times each
   prompt per attempt. A cron every 5 minutes takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
   saves and scores, and starts each brand's weekly run on its weekday from 6am UK time, once per ISO
   week. **Run** on the Runs page queues that assistant's run and asks the first batch straight away
-  (**Run every assistant** starts them all); while a Runs page is
+  (**Run everything** starts them all, and runs the GA4 audit of the last 90 days against the 90
+  before and saves today's Clarity snapshot, so one click makes one whole issue; the weekly run does
+  the same). Every page then shows the same issue date: the day of the ChatGPT run, chosen in the
+  dates menu top right, with each page reading the newest data on or before it. While a Runs page is
   open it asks for the next batch every 8 seconds (`runs-step`, taking each engine's run in turn)
   and shows a strip at the top with a bar per engine, the count and roughly how long is left (from
   the pace so far, settling after the first three answers), so a 90-answer run takes

@@ -9,7 +9,7 @@ import { esc, fmtDate, COMPANY } from '../docs/shared.js';
 import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
-import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText } from './ga4view.js';
+import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText, periodWords } from './ga4view.js';
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words, badge } from './tone.js';
 import { RATINGS } from './audit.js';
@@ -369,7 +369,7 @@ function journeyBlock(o) {
   const goal = (now, before, revenue) => cell(num(now), shop ? `Orders, ${money(revenue || 0, x.currency)}` : now === 1 ? 'Enquiry' : 'Enquiries', x?.compare ? changeWords(now, before, x) : null, true);
   const noAudit = 'No GA4 audit yet.';
   return `<section class="ov-sec">
-    ${heading('The journey', shop ? 'From being seen to buying' : 'From being seen to getting in touch', 2, shop ? 'Where people see you, how many visit, and how many buy.' : 'Where people see you, how many visit, and how many get in touch.')}
+    ${heading('The journey', shop ? 'From being seen to buying' : 'From being seen to getting in touch', 2, `Where people see you, how many visit, and how many ${shop ? 'buy' : 'get in touch'}${x?.period ? `. Visits and search from ${periodWords(x)}` : ''}.`)}
     <div class="ov-table"><table>
       <thead><tr><th></th><th>Seen</th><th>Visited</th><th>${shop ? 'Bought' : 'Got in touch'}</th></tr></thead>
       <tbody>

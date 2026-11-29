@@ -298,6 +298,7 @@ export async function cron(env, when = new Date()) {
       try {
         const brand = brandOf(b);
         out.started.push(await startRuns(env, brand, { kind: 'weekly', week: clock.week }));
+        (out.brands ||= []).push(brand);
         // A fresh phone screenshot of the homepage with each weekly run.
         if (homepageOf(brand)) await takeScreen(env, brand).catch((e) => console.error('[insights] screenshot', brand.slug, e.message));
         // And the cover image for the Overview, the first time.
