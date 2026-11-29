@@ -167,7 +167,7 @@ function summary(x, { report = false, checkHref = '#check' } = {}) {
   const unsafe = new Set(x.check.unsafe);
   const weeks = Math.max(1, (x.period.days || 7) / 7);
   const card = ({ label, value, chg, means, key, lead = false }) => `<div class="ga-card${lead ? ' lead' : ''}">
-    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${bigArrow(chg)}${value}</p>
+    <p class="lbl">${esc(label)}</p><p class="big${sizeCls(value)}">${value}${bigArrow(chg)}</p>
     ${chg ? `<p class="chg-line">${chgWords(chg)}</p>` : ''}
     ${key && unsafe.has(labels[key]) ? '<p class="care-tag">Use with care</p>' : ''}
     <p class="means">${esc(means)}</p></div>`;
@@ -229,7 +229,7 @@ function positionsBlock(x, report) {
   const tiles = p.bands
     .map((b) => {
       const c = has ? changeWords(b.now, b.before, x, { neutral: !BAND_GOOD.has(b.key) }) : null;
-      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${bigArrow(c)}${num(b.now)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
+      return `<div class="band ${b.key}"><p class="lbl"><span class="sw"></span>${esc(b.label)}</p><p class="big">${num(b.now)}${bigArrow(c)}</p>${c ? `<p class="chg-line">${chgWords(c)}</p>` : ''}<p class="means">${esc(BAND_MEANS[b.key])}</p></div>`;
     })
     .join('');
   const stack = (key, label) => {
@@ -507,90 +507,84 @@ function methodSection(x) {
 
 const pct1 = (r) => (r == null ? '–' : `${r < 10 ? r.toFixed(1) : Math.round(r)}%`);
 
-// Where people drop out: each step as a share of visits, then by channel and by country. Every
-// figure is a count of visits from GA4; a step that isn't tracked says so. Drawn in the site style
-// (ov- classes) for the Overview and the GA4 tab, and as plain tables on the report sheet.
-export function funnelBlock(x, { report = false, eyebrowText = null } = {}) {
+// Where people drop out, in the same shape as What changed: one line that says it, a row per step
+// with a bar, and the working in a note under it. By channel on the right. Every figure is a count
+// of visits from GA4; a step that isn't tracked says so. The full steps by channel and by country
+// sit in the detail (funnelDetail). On the report sheet, plain tables.
+export function funnelBlock(x, { report = false } = {}) {
   const f = x.funnel;
   if (!f || !f.all?.now?.visits) return '';
   const shop = f.shop;
   const later = f.steps.slice(1);
+  const last = later[later.length - 1];
+  const now = f.all.now;
   const drop = biggestDrop(f);
   const doing = { visits: 'visiting', viewed: 'looking at a product', basket: 'adding to basket', checkout: 'reaching checkout', ordered: 'ordering', form: 'starting a form', sent: 'sending an enquiry' };
   const who = { visits: 'visits', viewed: 'those who look at a product', basket: 'those who add to basket', checkout: 'those who reach checkout', form: 'those who start a form' };
-  const dropLine = drop && drop.lost > 0
-    ? `The biggest drop is between ${doing[drop.from.key]} and ${doing[drop.to.key]}: ${Math.round(drop.lost * 100)}% of ${who[drop.from.key]} go no further.`
-    : '';
-  const intro = `Of every visit, how many ${shop ? 'look at a product, add to basket, reach checkout and order' : 'start a form and send an enquiry'}. Counted from GA4, visit by visit.${dropLine ? ` ${dropLine}` : ''}`;
+  const dropLine = drop && drop.lost > 0 ? `The biggest drop is between ${doing[drop.from.key]} and ${doing[drop.to.key]}: ${Math.round(drop.lost * 100)}% of ${who[drop.from.key]} go no further.` : '';
   const note = f.check?.lines?.length
     ? `<div class="fn-note" role="note"><p class="fn-note-h">${shop ? 'Shop tracking to fix' : 'Enquiry tracking to fix'}</p><ul>${f.check.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`
     : '';
   const rateOf = (row, s) => (s.key === 'visits' ? null : stepRate(row, s.key, f.tracked[s.key]));
-  const head = `<th></th><th class="r">Visits</th>${later.map((s) => `<th class="r">${esc(s.label)}${f.tracked[s.key] ? '' : '<small>Not tracked</small>'}</th>`).join('')}`;
-  const rowHtml = (r) => `<tr${r.rest ? ' class="rest"' : ''}><th>${esc(r.name)}</th><td class="r">${num(r.now.visits)}</td>${later.map((s) => `<td class="r">${pct1(rateOf(r.now, s))}</td>`).join('')}</tr>`;
-  const table = (title, rows, sub) => (rows?.length ? `<div class="fn-by"><h3 class="ov-h3">${esc(title)}</h3><p class="fn-sub">${esc(sub)}</p><div class="ov-table fn-table"><table><thead><tr>${head}</tr></thead><tbody>${rows.map(rowHtml).join('')}</tbody></table></div></div>` : '');
-  const subText = `Each step as a share of that row's visits. Under ${FUNNEL_RULES.minVisits} visits, too few to say.`;
+  const end = f.tracked[last.key] ? rateOf(now, last) : null;
+  const total = end == null
+    ? `${shop ? 'Orders' : 'Enquiries'} aren't tracked yet, so the steps stop short.`
+    : `${pct1(end)} of visits end in ${shop ? 'an order' : 'an enquiry'}. Where the rest drop out:`;
   if (report) {
-    const rows = f.steps.map((s) => `<tr><td>${esc(s.label)}</td><td class="r">${f.tracked[s.key] ? num(f.all.now[s.key]) : 'Not tracked'}</td><td class="r">${s.key === 'visits' ? '' : pct1(rateOf(f.all.now, s))}</td></tr>`).join('');
-    return `<section class="sec full" id="funnel"><h2>Where people drop out</h2><p class="sec-note">${esc(intro)}</p>${note}
-      ${tbl(true, '<th>Step</th><th class="r">Visits</th><th class="r">Of all visits</th>', rows, '', 3)}
-      ${f.channels?.length ? `<h3 class="sub-h">By channel</h3>${tbl(true, head.replace('<th></th>', '<th>Channel</th>'), f.channels.map(rowHtml).join(''), '', later.length + 2)}` : ''}
-      ${f.countries?.length ? `<h3 class="sub-h">By country</h3>${tbl(true, head.replace('<th></th>', '<th>Country</th>'), f.countries.map(rowHtml).join(''), '', later.length + 2)}` : ''}</section>`;
+    const rows = f.steps.map((s) => `<tr><td>${esc(s.label)}</td><td class="r">${f.tracked[s.key] ? num(now[s.key]) : 'Not tracked'}</td><td class="r">${s.key === 'visits' ? '' : pct1(rateOf(now, s))}</td></tr>`).join('');
+    return `<section class="sec full" id="funnel"><h2>Where people drop out</h2><p class="sec-note">${esc(total)} ${esc(dropLine)}</p>${note}
+      ${tbl(true, '<th>Step</th><th class="r">Visits</th><th class="r">Of all visits</th>', rows, '', 3)}</section>`;
   }
-  const steps = f.steps
+  const rows = later
     .map((s) => {
-      const tracked = f.tracked[s.key];
-      const now = f.all.now;
-      const before = f.all.before;
-      if (s.key === 'visits') {
-        const chg = before ? changeWords(now.visits, before.visits, x) : null;
-        return `<li class="fn-step"><p class="fn-big">${bigArrow(chg)}${num(now.visits)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:100%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}Every visit in the period.</p></li>`;
-      }
-      if (!tracked) return `<li class="fn-step off"><p class="fn-big">–</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"></span><p class="fn-cap">Not tracked in GA4.</p></li>`;
       const r = rateOf(now, s);
-      const rb = before ? rateOf(before, s) : null;
-      const chg = r != null && rb != null ? changeWords(r, rb, x, { kind: 'rate' }) : null;
-      return `<li class="fn-step"><p class="fn-big">${bigArrow(chg)}${pct1(r)}</p><p class="fn-lbl">${esc(s.label)}</p><span class="fn-bar"><span style="width:${Math.max(0.5, Math.min(100, r || 0)).toFixed(1)}%"></span></span><p class="fn-cap">${chg ? `${chgWords(chg, `${chg.text}.`)} ` : ''}${num(now[s.key])} visits.</p></li>`;
+      const w = r == null ? 0 : Math.max(0.5, Math.min(100, r));
+      return `<li><span class="nm">${esc(s.label)}</span><span class="div"><span class="one">${r == null ? '' : `<span style="width:${w.toFixed(1)}%"></span>`}</span></span><span class="vl">${f.tracked[s.key] ? `${pct1(r)} of visits` : 'Not tracked'}</span></li>`;
     })
     .join('');
-  return `<section class="ov-sec fn" id="funnel">
-    <h2 class="ov-h2"><span class="ov-eyebrow">${esc(eyebrowText || (shop ? 'From visit to order' : 'From visit to enquiry'))}<span class="sr">. </span></span>Where people drop out</h2>
-    <p class="ov-body">${esc(intro)}</p>
+  // By channel: how many of each channel's visits reached the last step. Big channels only.
+  const byChannel = f.tracked[last.key]
+    ? (f.channels || [])
+        .filter((c) => !c.rest && c.name !== 'Unknown' && c.now.visits >= FUNNEL_RULES.minVisits)
+        .slice(0, 5)
+        .map((c) => `<li><span class="nm">${esc(c.name)}</span><span class="vl">${pct1(stepRate(c.now, last.key))}</span></li>`)
+        .join('')
+    : '';
+  return `<section class="sec full ga-changed fn" id="funnel"><h2>Where people drop out</h2>
     ${note}
-    <ol class="fn-steps">${steps}</ol>
-    ${table('By channel', f.channels, subText)}
-    ${table('By country', f.countries, subText)}
-  </section>`;
+    <div class="changed-2">
+      <div><p class="ch-total">${esc(total)}</p><ul class="parts fn-parts">${rows}</ul>
+      <p class="sec-note">Each step counts the visits that reached it, from GA4, out of ${num(now.visits)} visits.${dropLine ? ` ${esc(dropLine)}` : ''}</p></div>
+      ${byChannel ? `<div><p class="ch-total">By channel</p><ul class="movers-src">${byChannel}</ul><p class="sec-note">How many of each channel's visits ${shop ? 'ended in an order' : 'sent an enquiry'}.</p></div>` : ''}
+    </div></section>`;
+}
+
+// Every step by channel and by country, for the detail under the GA4 tab.
+export function funnelDetail(x, report = false) {
+  const f = x.funnel;
+  if (!f || !f.all?.now?.visits) return '';
+  const later = f.steps.slice(1);
+  const rate = (row, s) => pct1(stepRate(row, s.key, f.tracked[s.key]));
+  const head = (first) => `<th>${first}</th><th class="r">Visits</th>${later.map((s) => `<th class="r">${esc(s.label)}</th>`).join('')}`;
+  const row = (r) => `<tr><td>${esc(r.name)}</td><td class="r">${num(r.now.visits)}</td>${later.map((s) => `<td class="r">${rate(r.now, s)}</td>`).join('')}</tr>`;
+  return `<section class="sec full" id="funnel-detail"><h2>Steps by channel and country</h2>
+    <p class="sec-note">Each step as a share of that row's visits. Under ${FUNNEL_RULES.minVisits} visits, too few to say.</p>
+    ${f.channels?.length ? tbl(report, head('Channel'), f.channels.map(row).join(''), '', later.length + 2) : ''}
+    ${f.countries?.length ? `<h3 class="sub-h">By country</h3>${tbl(report, head('Country'), f.countries.map(row).join(''), '', later.length + 2)}` : ''}</section>`;
 }
 
 export const FUNNEL_CSS = `
-.fn-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 40px; margin: 64px 0 0; padding: 0; list-style: none; }
-.fn-step { display: flex; flex-direction: column; gap: 12px; }
-.fn-big { margin: 0; font: 500 64px/1 var(--display); letter-spacing: -0.02em; color: var(--blue); white-space: nowrap; }
-.fn-step.off .fn-big { color: var(--muted); }
-.fn-lbl { margin: 0; font: 500 18px/1.3 var(--display); }
-.fn-bar { display: block; height: 4px; background: var(--line); }
-.fn-bar > span { display: block; height: 100%; background: var(--ink); }
-.fn-cap { margin: 0; font: 400 14px/1.45 var(--serif); color: var(--muted); }
-.fn-cap .chg { font: 500 14px/1.35 var(--display); }
-.fn-note { margin: 40px 0 0; padding: 20px 24px; border: 1px solid var(--ink); max-width: 676px; }
+.fn-parts .div { display: block; height: 12px; }
+.fn-parts .div .one { display: block; height: 100%; background: var(--line); }
+.fn-parts .div .one > span { display: block; height: 100%; background: var(--ink, #111111); }
+.fn-note { margin: 0 0 32px; padding: 20px 24px; border: 1px solid var(--ink); max-width: 676px; }
 .fn-note-h { margin: 0 0 8px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
 .fn-note ul { margin: 0; padding-left: 18px; font: 400 15px/1.5 var(--serif); }
-.fn-by { margin-top: 64px; }
-.fn-by .ov-h3 { margin: 0; font: 500 26px/1.1 var(--display); text-transform: uppercase; }
-.fn-sub { margin: 8px 0 0; font: 400 14px/1.45 var(--serif); color: var(--muted); }
-.fn-table { margin-top: 24px; }
-.fn-table thead th { vertical-align: bottom; }
-.fn-table thead th small { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); text-transform: none; }
-.fn-table tbody th { width: auto; padding: 16px 24px 16px 0; font: 500 16px/1.3 var(--display); text-transform: none; }
-.fn-table td { padding: 16px 24px 16px 0; font: 500 16px/1.3 var(--display); }
-.fn-table .r { text-align: right; }
-.fn-table tr.rest th, .fn-table tr.rest td { color: var(--muted); }
-@media (max-width: 900px) { .fn-big { font-size: 40px; } .fn-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; } }
+@media (max-width: 900px) { .fn-parts .div { display: none; } }
 `;
 
 export function auditDetail(x, { report = false } = {}) {
-  return [checkSection(x, report), aiSection(x, report), searchSection(x, report), devicesSection(x, report), landingSection(x, report)].join('\n');
+  return [checkSection(x, report), funnelDetail(x, report), aiSection(x, report), searchSection(x, report), devicesSection(x, report), landingSection(x, report)].join('\n');
 }
 
 // Everything above the detail: the summary, then where the leads came from and being found.

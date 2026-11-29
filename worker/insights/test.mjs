@@ -503,7 +503,8 @@ await test('audit end to end with the fake Google: numbers, check, Search Consol
   assert.equal(x.funnel.all.now.basket, 1520);
   assert.ok(x.funnel.channels.length >= 4 && x.funnel.channels.some((c) => c.name === 'Social'));
   assert.equal(x.funnel.countries, null, 'a UK-only brand has no country split');
-  assert.match(tab, /id="funnel"[\s\S]*Where people drop out[\s\S]*By channel/);
+  assert.match(tab, /id="funnel"[\s\S]*Where people drop out[\s\S]*of visits end in an order[\s\S]*By channel/);
+  assert.match(tab, /Steps by channel and country/);
   assert.match(page, /Where people drop out/);
   const world = await runAudit({ INSIGHTS_FAKE_GOOGLE: '1' }, { ...brand, uk_only: 0 }, periodFrom({ period: '90', compare: 'previous' }, brand, '2026-11-27'));
   assert.ok(world.funnel.countries.some((c) => c.name === 'United States'));
@@ -650,7 +651,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
-  assert.match(html, /<b class="blue"><svg class="big-arr (up|down)"[^>]*>.*?<\/svg>[\d,]+<\/b>/);
+  assert.match(html, /<b class="blue">[\d,]+<svg class="big-arr (up|down)"/);
   assert.doesNotMatch(html, /ov-ic/);
   // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.
   const { tag: toneTag } = await import('./tone.js');
