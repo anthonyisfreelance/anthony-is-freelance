@@ -236,9 +236,14 @@ export async function runProgress(env, runId) {
   return row;
 }
 
-// Stops a run: answers not yet asked are cancelled; any being asked right now still finish.
+// Stops a run: answers not yet asked are cancelled, and so are any stuck mid-ask for over two
+// minutes (a request cut off before it answered); one being asked right now still finishes.
 export async function stopRun(env, runId) {
-  await db(env).prepare(`UPDATE answers SET status = 'cancelled' WHERE run_id = ? AND status = 'pending'`).bind(runId).run();
+  const stuck = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  await db(env)
+    .prepare(`UPDATE answers SET status = 'cancelled' WHERE run_id = ? AND (status = 'pending' OR (status = 'working' AND claimed_at < ?))`)
+    .bind(runId, stuck)
+    .run();
   await completeRuns(env);
 }
 
