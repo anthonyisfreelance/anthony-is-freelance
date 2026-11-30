@@ -26,6 +26,9 @@ import { internalSig } from './runner.js';
 import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptList } from './prompts.js';
 import { homepageOf } from './screen.js';
 
+// A speech bubble with typing dots, for the Find prompts button.
+const ICON_TYPING = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.2" stroke-linecap="round"/></svg>';
+
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
 const DFS_MENTIONS = 'https://api.dataforseo.com/v3/ai_optimization/llm_mentions/search/live';
 const DFS_SERP = 'https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
@@ -508,9 +511,13 @@ function groupOrder(list) {
 /* ---------- The Prompts page ---------- */
 
 export const FINDER_CSS = `
-.pf-run { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 24px 0 32px; }
-.pf-run p { flex: 1 1 360px; margin: 0; font: 500 20px/1.35 var(--display); }
-.pf-run .btn { width: auto; min-width: 260px; min-height: 56px; font-size: 18px; }
+.pf-run { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 48px; padding: 24px 0 32px; }
+.pf-run > p { flex: 0 1 676px; margin: 0; font: 500 20px/1.35 var(--display); }
+.pf-go { display: grid; gap: 8px; justify-items: start; max-width: 260px; }
+.pf-go .btn { width: auto; min-width: 200px; gap: 24px; }
+.pf-go .btn svg { width: 18px; height: 18px; flex: none; }
+.pf-go small { font: 400 13px/1.4 var(--display); color: var(--muted); }
+#list .btn, .pf-foot .btn { width: auto; min-width: 0; justify-content: center; }
 .pf-steps { display: flex; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; font: 500 13px/1.3 var(--display); text-transform: uppercase; color: var(--muted); }
 .pf-steps li.on { color: var(--ink); }
 .pf-steps li + li::before { content: '→'; margin-right: 8px; color: var(--muted); }
@@ -545,7 +552,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
   const run = `<div class="pf-run"><p aria-live="polite">${status}</p>
-    ${running ? '' : `<button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-label="Find prompts" data-confirm="Find prompts for ${esc(brand.name)}? It costs about $2 in DataForSEO and Claude credit." data-wait="Starting…">Find prompts</button>`}</div>
+    ${running ? '' : `<div class="pf-go"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-label="Find prompts" data-wait="Starting…">Find prompts${ICON_TYPING}</button><small>About five minutes, and $2 to $3 in DataForSEO, Claude and OpenAI credit.</small></div>`}</div>
     ${running ? '<script>setTimeout(function () { location.reload(); }, 20000);</script>' : ''}
     ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}`;
   const groups = brand.groups || {};
