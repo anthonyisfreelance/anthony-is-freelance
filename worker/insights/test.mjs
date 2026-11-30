@@ -263,7 +263,7 @@ await test('place is by how many answers name a business, and a tie is said as a
   assert.match(leadSentence(ahead), /named you in 3 of 4 answers \(75%\), more than any other business\. (Rival|Other) is next, in 1 of 4\./);
   const behind = leaderboard([row(true, 'Rival'), row(false, 'Rival'), row(false, 'Rival', 'Other'), row(false, 'Other')], BRAND);
   assert.equal(behind.rank, 3);
-  assert.match(leadSentence(behind, 'Google AI Mode'), /Google AI Mode named you in 1 of 4 answers \(25%\)\. Rival was named most, in 3 of 4\. That puts you third of 3 businesses\./);
+  assert.match(leadSentence(behind, 'Google AI Mode'), /Google AI Mode named you in 1 of 4 answers \(25%\)\. Rival was named most, in 3 of 4\. That puts you 3rd of 3 businesses\./);
   assert.match(leadSentence(leaderboard([row(false, 'Rival')], BRAND)), /didn't name you in any of the 1 answers\. Rival was named most, in 1 of 1\./);
 });
 
@@ -278,6 +278,15 @@ await test('trend chart: plain SVG, launch date marked, finished runs only', () 
   assert.match(svg, /Launch/);
   assert.ok(!svg.includes('<script'));
   assert.ok(!/16 Nov/.test(svg), 'a failed run is not a point on the line');
+});
+
+await test('places as figures, and the shop floor page is the most visited after the homepage', async () => {
+  const { ordWord } = await import('./dashboard.js');
+  assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 112].map(ordWord), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '112th']);
+  const { floorPage } = await import('./clarity.js');
+  assert.equal(floorPage({ pages: [{ url: 'https://x.example/', sessions: 90 }, { url: 'https://x.example/products/a', sessions: 40 }, { url: 'https://x.example/about', sessions: 12 }] }).url, 'https://x.example/products/a');
+  assert.equal(floorPage({ pages: [{ url: 'https://x.example/', sessions: 9 }] }), null);
+  assert.equal(floorPage(null), null);
 });
 
 await test('phone frame: status bar colour kept to a plain colour, text colour from it', async () => {
@@ -836,7 +845,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const { headlineFacts, checkDraft, headlineKey } = await import('./headline.js');
   const facts = headlineFacts(o);
   assert.match(facts.join('\n'), /named in 50% of answers/);
-  assert.match(facts.join('\n'), /came second of 3 \(place 2\) \(the issue before: second, place 2\)\. Big Agency came first, named in 75%/);
+  assert.match(facts.join('\n'), /came 2nd of 3 \(place 2\) \(the issue before: 2nd, place 2\)\. Big Agency came 1st, named in 75%/);
   assert.match(facts.join('\n'), /page one for 104 UK searches \(the period before: 193\), 24 of them in the top three/);
   assert.match(facts.join('\n'), /66 enquiries in total \(the period before: 78\); 36 came from Google search and AI assistants \(the period before: 43\)/);
   assert.equal(headlineKey({ run: { id: 4 }, audit: { id: 9 } }), '4:9');
@@ -845,7 +854,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(checkDraft({ headline: 'Up 80% this month', standfirst: 'Great.' }, facts).why, /not in the facts: 80/);
   assert.equal(checkDraft({ headline: '', standfirst: 'x' }, facts).ok, false);
   const firstO = { ...o, ai: { ...o.ai, place: 1 } };
-  assert.equal(coverTitle(firstO), 'First in AI answers, with Google to win back');
+  assert.equal(coverTitle(firstO), '1st in AI answers, with Google to win back');
   assert.match(headlineFacts(firstO).join(' '), /named more often than any other business/);
   const hl = overviewTab({ brand, run: { id: 4, started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28', media: { headline: { title: 'Close behind <the> leader', standfirst: 'Your words.', source: 'edited', key: '4:0' } } });
   assert.match(hl, /<h1 class="ov-h1">.*Close behind &lt;the&gt; leader<\/h1>/s);
@@ -1865,6 +1874,8 @@ if (BASE) {
     assert.equal((infoPanels(info('named') + info('named') + info('place')).match(/class="info-panel"/g) || []).length, 2, 'one panel per number');
     for (const [k, i] of Object.entries(INFO)) for (const f of ['title', 'what', 'how', 'from']) assert.ok(i[f] && !/—|–/.test(i[f]), `${k}.${f}`);
     const ov = await get('/admin/samples/ai-overview/').then((x) => x.text());
+    assert.match(ov, /<section class="ov-hero with-phone"[\s\S]*?<figure class="ov-phone">/, 'the homepage opens the Overview');
+    assert.match(ov, /<section class="ov-floor">\s*<figure class="ov-phone">[\s\S]*?alt="[^"]*\/collections\/waterproof-jackets on a phone/, 'the shop floor shows the next most visited page');
     for (const k of ['named', 'place', 'pageone', 'found-shop', 'funnel-shop']) {
       assert.match(ov, new RegExp(`popovertarget="info-${k}"`), `button for ${k}`);
       assert.match(ov, new RegExp(`id="info-${k}" popover`), `panel for ${k}`);

@@ -178,11 +178,12 @@ The first tab, and where the brands list opens. It follows the Figma design on t
 top bar, Mint Grotesk capitals with the + eyebrow +, Source Serif body, blue numbers, hairlines, 24px
 margins, and dark bands (`.ov-dark`) for the spotlight and the footer. Every brand tab uses the same theme: the
 dark summary at the top of a tab becomes a full-width dark band, sections get the 38px capitals and
-hairlines, numbers go blue, and change is shown in blue (good) or ink, never green and red. In order: the cover (headline and standfirst, the period beside the tabs), At
+hairlines, numbers go blue, places are figures (2nd, not second), and change is shown in blue (good) or ink, never green and red. In order: the cover (headline and standfirst, the period beside the tabs, and the homepage on a phone running to the right edge when there is a screenshot), At
 a glance (four fixed numbers), the spotlight (the share of orders or enquiries that start with a
 search or an AI answer, in words and as one big figure), the journey (seen, visited, bought or got in
-touch), visits week by week, the shop floor (the homepage on a phone and the Clarity numbers, only
-with a screenshot or Clarity), what to do next, Go deeper, and the footer (next update, contact, where
+touch), visits week by week, the shop floor (the most visited page after the homepage, from Clarity, on a
+phone, and the Clarity numbers; `floorSweep` in `clarity.js` photographs that page top to bottom
+once a week from the cron), what to do next, Go deeper, and the footer (next update, contact, where
 the numbers come from, who it is for). Shops say orders, services say enquiries, from the GA4 goal. The shop floor shows the homepage
 like the site's innovation tiles (a bare screen in a blurred copy of itself) and, once a whole-page
 shot is saved (`shots.tall`, taken with each screenshot, cookie banners closed), scrolls it down and

@@ -14,7 +14,10 @@ import { coverTitle, overviewHeadline } from './overview.js';
 
 export const headlineKey = (o) => `${o.run?.id || 0}:${o.audit?.id || 0}`;
 
-const ord = (n) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'][n - 1] || `number ${n}`;
+const ord = (n) => {
+  const v = Math.abs(n) % 100;
+  return `${n}${(v >= 11 && v <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[v % 10] || 'th')}`;
+};
 const n1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
 
 // The facts the writer may use, one per line. Numbers are written as they may appear.
@@ -27,7 +30,7 @@ export function headlineFacts(o) {
     const leader = rivals[0];
     f.push(`ChatGPT: asked ${n} questions a customer might ask. ${name} was named in ${me.rate}% of answers${me.before?.rate != null ? ` (the issue before: ${me.before.rate}%)` : ''}.`);
     const tied = o.ai.tied || [];
-    if (me.answers) f.push(`Against ${field} businesses ChatGPT named, ${name} came ${tied.length ? 'joint ' : ''}${ord(place)} of ${field} (place ${place}${tied.length ? `, level with ${tied.map((t) => t.name).join(', ')}` : ''})${prevPlace ? ` (the issue before: ${ord(prevPlace)}, place ${prevPlace})` : ''}.${place > 1 && leader ? ` ${leader.name} came first, named in ${leader.rate}%.` : ''}`);
+    if (me.answers) f.push(`Against ${field} businesses ChatGPT named, ${name} came ${tied.length ? 'joint ' : ''}${ord(place)} of ${field} (place ${place}${tied.length ? `, level with ${tied.map((t) => t.name).join(', ')}` : ''})${prevPlace ? ` (the issue before: ${ord(prevPlace)}, place ${prevPlace})` : ''}.${place > 1 && leader ? ` ${leader.name} came 1st, named in ${leader.rate}%.` : ''}`);
     if (place === 1 && me.answers && !tied.length) f.push(`${name} is named more often than any other business by ChatGPT.`);
     if (place === 1 && tied.length) f.push(`${name} is joint first, not first alone: never say it leads or is named most without saying it is level with ${tied.map((t) => t.name).join(', ')}.`);
   }
@@ -58,6 +61,7 @@ Rules:
 - Lead the headline with the strongest real result, above all being first or top of something. If something fell, say so plainly in the standfirst, not the headline. If nothing improved and nothing is a lead, say so plainly in the headline.
 - Headline: 4 to 10 words, sentence case, no full stop, no colon. Specific, not generic: name what they lead, gained or lost.
 - Standfirst: two short sentences, under 45 words, speaking to the client as "you". The first backs up the headline with a number. The second gives the balance: the drop, or what to watch.
+- Write places as figures, as the facts do: 1st, 2nd, 3rd, never first, second or third.
 - British English. Plain, confident, calm. No dashes of any kind, no exclamation marks, no hype words such as incredible, skyrocket, soar, huge or massive.`;
 
 const SCHEMA = {

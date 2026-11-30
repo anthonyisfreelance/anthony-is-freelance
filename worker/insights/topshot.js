@@ -75,7 +75,7 @@ export async function rivalSweep(env) {
     const due = list.find((r) => {
       const was = sites.get(r.key);
       // Checked once a week; a check that got no screenshot (a slow or blocked homepage) is tried again the next day.
-      return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < (was.has_image ? WEEK_MS : DAY_MS));
+      return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < (was.has_image || was.checks?.shotBlocked ? WEEK_MS : DAY_MS));
     });
     if (!due) continue;
     try {

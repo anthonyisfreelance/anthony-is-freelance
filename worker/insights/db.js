@@ -316,6 +316,9 @@ export const STEPS = [
   [`UPDATE runs SET status = 'failed'
     WHERE status = 'complete' AND total > 0 AND (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND (a.status = 'none'
       OR (a.status = 'done' AND EXISTS (SELECT 1 FROM scores s WHERE s.answer_id = a.id AND s.status = 'done')))) * 2 < total`],
+  // 25: the whole page, top to bottom, for the page on the Overview's shop floor (clarity.js), so
+  // it scrolls like the homepage does.
+  [`ALTER TABLE page_shots ADD COLUMN tall BLOB`, `ALTER TABLE page_shots ADD COLUMN tall_type TEXT`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

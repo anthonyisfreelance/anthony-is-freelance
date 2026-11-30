@@ -65,7 +65,7 @@ import { sourceMarks, saveSources, sourcesSection } from './sources.js';
 import { creditBlock } from './credit.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
-import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
+import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError, floorPage, floorSweep } from './clarity.js';
 
 const CODE_MINUTES = 10;
 const ADMIN_DAYS = 14;
@@ -461,7 +461,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return page({ base, brand, active: tab, content: behaviourTab({ brand, ready: clarityReady(env, brand), days: list, shots, today, secret: claritySecret(brand.slug) }) });
   }
   if (tab === 'page-shot' && rest.length === 1) {
-    const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500));
+    const img = await pageShotImage(env, brand.id, String(url.searchParams.get('u') || '').slice(0, 500), { tall: url.searchParams.get('tall') === '1' });
     if (!img) return message(base, 'Not found', 'There is no screenshot yet.');
     return new Response(img.bytes, { headers: { 'content-type': img.type, ...headers() } });
   }
@@ -479,6 +479,13 @@ async function brandPages(env, url, brand, rest, view = {}) {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
+    // The shop floor shows the most visited page after the homepage (the homepage is at the top).
+    const fp = floorPage(behaviourOf(clarity));
+    const fshot = fp ? (await pageShots(env, brand.id)).get(fp.url) : null;
+    if (fshot) {
+      const src = `/admin/brands/${brand.slug}/page-shot/?u=${encodeURIComponent(fp.url)}&t=${encodeURIComponent(fshot.taken_at)}`;
+      media.page = { src, tall: fshot.has_tall ? `${src}&tall=1` : null, url: fp.url, tint: fshot.tint, taken_at: fshot.taken_at };
+    }
     const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
     media.headline = await headlineFor(env, o);
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
@@ -1206,5 +1213,7 @@ export async function insightsCron(env, when) {
   // With no leader to photograph this tick, one competitor's site is checked instead.
   // It reads a whole run to pick the competitor, so it keeps to every fifth minute.
   if (!out.topShots.length && (when.getUTCMinutes() % 5 === 0 || env.INSIGHTS_FAKE_AI === '1')) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival) console.log('[insights] cron', JSON.stringify(out));
+  // And on the minute after, the page on each client's shop floor.
+  if (!out.topShots.length && !out.rival && (when.getUTCMinutes() % 5 === 1 || env.INSIGHTS_FAKE_AI === '1')) out.floor = await floorSweep(env, ukClock(when).day).catch((e) => (console.error('[insights] shop floor sweep', e.message), null));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor) console.log('[insights] cron', JSON.stringify(out));
 }

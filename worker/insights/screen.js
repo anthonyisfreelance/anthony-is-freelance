@@ -24,6 +24,13 @@ export function homepageOf(brand) {
 // closed first (the privacy choice where there is one). With { tall: true } it also takes the
 // whole page, top to bottom, for the Overview's scrolling phone: 1.5x, capped at 5,000 points and
 // kept under the D1 row limit. Throws if the browser can't be used.
+export class BlockedError extends Error {
+  constructor(status) {
+    super(`The site answered ${status} to the screenshot browser.`);
+    this.status = status;
+  }
+}
+
 export async function capture(env, url, name, { tall = false } = {}) {
   if (env.INSIGHTS_FAKE_AI === '1') {
     const svg = (s) => new TextEncoder().encode(s);
@@ -35,7 +42,10 @@ export async function capture(env, url, name, { tall = false } = {}) {
     const page = await browser.newPage();
     await page.setViewport(PHONE);
     await page.setUserAgent(UA);
-    await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+    const res = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+    // A site that turns the browser away (403 Forbidden, a bot wall) would only give a picture of
+    // its error page, so there is no picture at all.
+    if (res && res.status() >= 400) throw new BlockedError(res.status());
     await new Promise((r) => setTimeout(r, 1500));
     await page.evaluate(closeBanners).catch(() => {});
     await page.keyboard.press('Escape').catch(() => {});
