@@ -109,7 +109,10 @@ const clientBar = (brand, adminHref, token, extra = '') =>
     ? `<div class="bar client-bar"><span class="client-name">${esc(brand.name)}</span><span class="grow"></span>${extra}</div>`
     : `<div class="bar client-bar"><a href="/admin/">Clients</a><span class="client-flag">Client view: what ${esc(brand.name)} sees</span>${extra}<a href="${esc(adminHref)}">Back to admin</a></div>`;
 
-// Admin-only parts, taken out of the HTML.
+// Admin-only parts, taken out of the HTML for Anthony and the client alike (the one set of pages).
+// [data-owner] is the exception: a short note or a reason only Anthony should read, kept on his
+// pages and taken out of the client's link and the PDF (OWNER_ONLY below).
+const OWNER_ONLY = ['[data-owner]'];
 const STRIP = [
   'form', '[data-action]', '[data-toggle]', '[data-admin]', '.run-strip', '.run-bar', '.tools', '.new-audit', 'details.ov-edit',
   'section.method', 'section.rmethod', '#check', 'dl.facts',
@@ -138,7 +141,7 @@ export function clientPage(response, { brand, tabs, current, engines = ['chatgpt
   const nav = clientNav(brand, tabs, current, root, engines, as);
   let index = false;
   let rewriter = new HTMLRewriter();
-  for (const sel of [...STRIP, ...(token ? ['[data-qa]'] : [])]) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
+  for (const sel of [...STRIP, ...OWNER_ONLY, ...(token ? ['[data-qa]'] : [])]) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
   if (token) {
     rewriter = rewriter.on('img[src]', {
       element: (el) => {

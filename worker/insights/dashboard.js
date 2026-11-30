@@ -458,7 +458,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
     <div class="sum-next">
       ${heading('Next steps', 'What to do next')}
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
-      ${unsorted && brand.slug ? `<p class="sum-note" data-admin>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the advice leaves ${unsorted === 1 ? 'it' : 'them'} out. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Sort ${unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
+      ${unsorted && brand.slug ? `<p class="sum-note" data-owner>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the advice leaves ${unsorted === 1 ? 'it' : 'them'} out. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Sort ${unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
     </div>
     ${wins.length ? `<div class="sum-wins"><p class="ov-eyebrow">Where you win</p><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
     <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers. ${esc(LIMITS[1])}</p>
@@ -654,7 +654,7 @@ export function answersList(m, { group, prompt, link, answerHref, named = null }
     ${nk ? `<a href="${esc(link({ group: null, prompt: null, named: null }))}" aria-current="page">Naming ${esc(named)} ×</a>` : ''}
   </nav>`;
   const cell = (a) => {
-    if (a.status !== 'done') return `<span class="pill${a.status === 'failed' ? ' overdue' : ''}" title="${esc(a.error || '')}">${esc({ working: 'asking', none: 'No AI Overview' }[a.status] || a.status)}</span>`;
+    if (a.status !== 'done') return `<span class="pill${a.status === 'failed' ? ' overdue' : ''}">${esc({ working: 'asking', none: 'No AI Overview' }[a.status] || a.status)}</span>`;
     const label = a.brand_named ? (a.brand_position ? `#${a.brand_position}` : 'Named') : 'Not named';
     const flags = (a.flags || []).length;
     const them = names(a);
@@ -816,13 +816,14 @@ export function answerBody(a, brand, { back }) {
       ['Position', a.brand_position ? `#${a.brand_position} of ${recommended.length}` : a.brand_named ? 'Named, not in the list of recommendations' : '–'],
       ['Named above it', (typeof a.above === 'string' ? parse(a.above, []) : a.above || []).join(', ') || '–'],
       ['Own site cited', a.domain_cited ? 'Yes' : 'No'],
-      ['Scored', `${a.s_status === 'partial' ? 'By rule only (the model step failed' + (a.s_error ? `: ${a.s_error}` : '') + ')' : 'By rule and model'}, scorer version ${a.s_version || '–'}`],
+      ['Scored', `${a.s_status === 'partial' ? 'By rule only' : 'By rule and model'}, scorer version ${a.s_version || '–'}`],
     ]
     : [['Scored', 'Not yet']];
   return `
   <h2 class="answer-q">${eyebrow2('Answer')}${esc(a.prompt_text)}</h2>
   <dl class="facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-  ${a.status !== 'done' ? `<p class="status error">${esc(a.status === 'failed' ? `Failed: ${a.error || 'no reason given'}` : `Status: ${a.status}`)}</p>` : ''}
+  ${a.status === 'failed' ? `<p class="status error">This answer failed.${a.error ? `<span data-owner> ${esc(a.error)}</span>` : ''}</p>` : a.status !== 'done' ? `<p class="status error">Status: ${esc(a.status)}</p>` : ''}
+  ${a.s_status === 'partial' && a.s_error ? `<p class="sec-note" data-owner>Scored by rule only: ${esc(a.s_error)}</p>` : ''}
   <section class="sec"><h2>Scoring</h2><div>
     <table class="kv"><tbody>${scoreRows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     ${flags.length ? `<h3 class="sub-h">Framing flags</h3><ul class="boxes">${flags.map((f) => `<li class="box"><div><h3>${esc(labels.get(f.key) || f.key)}</h3><p>“${esc(f.evidence)}”</p></div></li>`).join('')}</ul>` : ''}

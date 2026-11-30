@@ -80,6 +80,12 @@ lead event (empty for a shop), a UK-only switch, how many times each
   get onto, and an unsorted site is left out (with a note only Anthony sees). The wording follows
   the latest audit: a shop is told about collection pages, prices, delivery and reviews; a service
   about case studies and proof.
+- **Only Anthony sees why.** `[data-admin]` comes out of every page, his included (the one set of
+  pages); `[data-owner]` is kept on his pages and taken out of the client's link and the PDF. Why an
+  answer failed, or was scored by rule only, and the notes about unsorted sites are `data-owner`:
+  a client reads only "This answer failed." When a run ends failed (`completeRuns` returns the runs
+  it closed; a run goes from running to failed once), `notifyFailed` emails Anthony, and only him,
+  through Resend: which run, how many answers came back, the reason, and the link to its Runs page.
 - **Credit and keys** (`credit.js`). The start screen (only when something is wrong) and the
   all-clients Runs page say which assistant's newest run failed for want of credit or a key, with
   the provider's reason, and when answers were scored by rule only in the last day. DataForSEO's

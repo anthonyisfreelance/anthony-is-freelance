@@ -29,6 +29,7 @@ import { googleReady } from './google.js';
 import { clarityDue, clarityReady, snapshot } from './clarity.js';
 import { fetchCover, coverInfo } from './cover.js';
 import { takeScreen, homepageOf } from './screen.js';
+import { notifyFailed } from './credit.js';
 
 export const MAX_TRIES = 3;
 const STALE_MS = 10 * 60 * 1000;
@@ -233,13 +234,16 @@ export const RUN_ENDED = `CASE
   WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status = 'cancelled') THEN 'cancelled'
   ELSE 'failed' END`;
 
+// A run moves from running to failed only once, so a failed run is emailed to Anthony once.
 export async function completeRuns(env) {
-  await db(env)
+  const { results } = await db(env)
     .prepare(`UPDATE runs SET status = ${RUN_ENDED}, completed_at = ?
       WHERE status = 'running' AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status IN ('pending', 'working'))
-        AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.run_id = runs.id AND s.status IN ('pending', 'scoring'))`)
+        AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.run_id = runs.id AND s.status IN ('pending', 'scoring'))
+      RETURNING id, brand_id, engine, status, started_at, total`)
     .bind(now())
-    .run();
+    .all();
+  await notifyFailed(env, results);
 }
 
 export async function runProgress(env, runId) {

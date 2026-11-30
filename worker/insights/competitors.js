@@ -318,7 +318,7 @@ function listedSection(c, slug = '') {
     .join('');
   return `<section class="sec full" id="listed"><h2>Where to get listed</h2>
     <p class="sec-note">Pages that AI answers cite when they recommend a competitor and leave you out: directories, list articles and press, where a business can ask to be added. Competitors' own sites are left out.</p>
-    ${c.unsorted && slug ? `<p class="sec-note" data-admin>${c.unsorted} cited ${c.unsorted === 1 ? "site isn't" : "sites aren't"} sorted yet, so ${c.unsorted === 1 ? "it isn't" : "they aren't"} listed here. <a href="/admin/brands/${esc(slug)}/edit/#sources">Sort ${c.unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
+    ${c.unsorted && slug ? `<p class="sec-note" data-owner>${c.unsorted} cited ${c.unsorted === 1 ? "site isn't" : "sites aren't"} sorted yet, so ${c.unsorted === 1 ? "it isn't" : "they aren't"} listed here. <a href="/admin/brands/${esc(slug)}/edit/#sources">Sort ${c.unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
     <div class="table-wrap"><table><thead><tr><th>Page</th><th>Names instead of you</th><th class="r">Answers without you</th><th class="r">With you</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="4" class="muted">No pages yet.</td></tr>'}</tbody></table></div></section>`;
 }
