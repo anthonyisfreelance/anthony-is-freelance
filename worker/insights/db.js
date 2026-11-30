@@ -330,6 +330,16 @@ export const STEPS = [
       PRIMARY KEY (brand_id, day)
     )`,
   ],
+  // 27: a store's token, kept when its owner presses Install on Anthony's app (shopify.js).
+  [
+    `CREATE TABLE IF NOT EXISTS shopify_tokens (
+      brand_id INTEGER PRIMARY KEY,
+      shop TEXT NOT NULL,
+      token TEXT NOT NULL,
+      scope TEXT NOT NULL DEFAULT '',
+      saved_at TEXT NOT NULL
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

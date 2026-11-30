@@ -314,6 +314,18 @@ await test('Claude and Perplexity: answers, sources, searches and what each erro
   assert.equal(perplexityProblem(503, '').retry, true);
 });
 
+await test('Shopify: an install link is only taken when Shopify signed it', async () => {
+  const { signedByShopify } = await import('./shopify.js');
+  const { createHmac } = await import('node:crypto');
+  const p = new URLSearchParams({ shop: 'test-widget.myshopify.com', timestamp: '1764500000', host: 'abc' });
+  const text = [...p.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join('&');
+  p.set('hmac', createHmac('sha256', 'shpss_test').update(text).digest('hex'));
+  assert.equal(await signedByShopify(p, 'shpss_test'), true);
+  assert.equal(await signedByShopify(p, 'another secret'), false);
+  p.set('shop', 'someone-else.myshopify.com');
+  assert.equal(await signedByShopify(p, 'shpss_test'), false, 'a changed parameter breaks it');
+});
+
 await test('Shopify: which orders came from an assistant, by day and in total', async () => {
   const { assistantOf, daysOf, shopTotals, shopDomain } = await import('./shopify.js');
   assert.equal(assistantOf({ app: { name: 'ChatGPT' } }), 'ChatGPT');
@@ -1602,6 +1614,17 @@ if (BASE) {
     assert.equal(redo.ok, true, redo.error);
     const t3 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.ok(!t3.includes('Top of the list'), 'replaced by the new draft');
+  });
+
+  await test('Shopify connect: the open install address turns away what Shopify did not send', async () => {
+    const open = (path) => fetch(BASE + path, { redirect: 'manual', headers: { 'cf-connecting-ip': ip() } });
+    const none = await open('/shopify/');
+    assert.equal(none.status, 400);
+    assert.match(await none.text(), /needs to be opened from Shopify/);
+    const unknown = await open('/shopify/?shop=nobody-here.myshopify.com&hmac=00&timestamp=1');
+    assert.equal(unknown.status, 404);
+    assert.match(await unknown.text(), /on the platform yet/);
+    assert.equal((await open('/shopify/callback?shop=nobody-here.myshopify.com&code=x&state=y&hmac=00')).status, 404);
   });
 
   await test('demo: the sample as a client sees it, at a link with no login', async () => {

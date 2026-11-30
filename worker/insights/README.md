@@ -492,11 +492,16 @@ searches the web on every question, located in the UK. It switches on when the s
 
 **Shopify** (`shopify.js`). For shops: the store's own orders, so the Visits page can say how many
 orders, and how much money, came from AI assistants, from Shopify's records rather than GA4's.
-- Set up per client: the store's address (`name.myshopify.com`) in Settings, and an app made in the
-  store's Shopify Dev Dashboard with the `read_orders` scope, installed on the store. Its Client ID
-  and Client Secret go in Cloudflare as `SHOPIFY_ID_<SLUG>` and `SHOPIFY_SECRET_<SLUG>` (Settings
-  shows the exact names); the platform swaps them for a 24-hour token each time it reads. An older
-  Admin API token from a custom app made in the store admin works too, as `SHOPIFY_TOKEN_<SLUG>`.
+- Set up per client, without the client making anything: the store's address
+  (`name.myshopify.com`) in Settings; an app in Anthony's own Shopify Dev Dashboard with the
+  `read_orders` scope, App URL `https://insights.anthonyis.uk/shopify/`, redirect URL
+  `https://insights.anthonyis.uk/shopify/callback`, and Custom distribution to that store; its
+  Client ID and Client Secret in Cloudflare as `SHOPIFY_ID_<SLUG>` and `SHOPIFY_SECRET_<SLUG>`
+  (Settings shows the exact names). Then the app's install link: the client presses Install (or
+  Anthony does, as a collaborator), `/shopify/` checks Shopify's signature, sends them to approve,
+  and `/shopify/callback` keeps the store's token in `shopify_tokens` and reads the orders straight
+  away. Custom apps keep a token that doesn't expire. Also read: `SHOPIFY_TOKEN_<SLUG>` (an older
+  Admin API token), or the client credentials grant for an app the store's own organisation made.
 - Read once a day from 6am (the cron, one client a tick), with every issue, and with Read orders
   now on the Runs page: the last 90 days, kept as one row a day per client in `shopify_days`
   (orders, money after refunds, and each assistant's orders and money). No customer details are

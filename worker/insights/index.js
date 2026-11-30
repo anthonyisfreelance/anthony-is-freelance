@@ -63,7 +63,7 @@ import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection } from './sources.js';
 import { creditBlock } from './credit.js';
-import { shopDomain, shopifyReady, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
+import { shopDomain, shopifyReady, shopifyConnected, shopifyConnect, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError, floorPage, floorSweep } from './clarity.js';
@@ -138,6 +138,15 @@ export async function insights(request, env, ctx) {
     if (parts[0] === 'admin') return await withQa(request, env, await admin(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'report') return await withQa(request, env, await reportRoute(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'c') return await withQa(request, env, await clientLink(request, env, url, parts.slice(1), ctx));
+    // Shopify's install link and approval for a client's store (shopify.js). No login: Shopify signs it.
+    if (parts[0] === 'shopify' && request.method === 'GET') {
+      const r = await shopifyConnect(env, url, parts.slice(1), request.headers.get('cookie') || '');
+      if (r.redirect) return new Response(null, { status: 302, headers: { location: r.redirect, 'set-cookie': r.cookie, 'cache-control': 'no-store' } });
+      if (r.brand) ctx.waitUntil(syncShopify(env, r.brand, { today: ukClock().day }).catch((e) => console.error('[insights] first shopify read', r.brand.slug, e.message)));
+      const res = message(base, r.page.title, r.page.text, r.page.status);
+      if (r.clearCookie) res.headers.append('set-cookie', r.clearCookie);
+      return res;
+    }
     // The sample, as a client sees it, for anyone with the link (samples.js).
     if (parts[0] === 'demo') return await withQa(request, env, await demo(request, env, url, parts.slice(1), ctx));
     return null;
@@ -587,7 +596,7 @@ async function runsOf(env, brand, { detail = false } = {}) {
     db(env).prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first(),
     db(env).prepare(`SELECT max(day) AS last, count(*) AS days FROM clarity_days WHERE brand_id = ?`).bind(brand.id).first(),
   ]);
-  const shop = brand.shopify_domain ? { ready: shopifyReady(env, brand), last: (await shopifyLast(env, brand.id))?.saved || null, secrets: shopifySecrets(brand.slug) } : null;
+  const shop = brand.shopify_domain ? { ready: shopifyReady(env, brand), connected: await shopifyConnected(env, brand), last: (await shopifyLast(env, brand.id))?.saved || null, secrets: shopifySecrets(brand.slug) } : null;
   return runsSection({
     brand, items, audit, detail, promptCount: prompts.n, strip: runStrip(brand, strip),
     ga4: { ready: googleReady(env), email: serviceEmail(env) },
