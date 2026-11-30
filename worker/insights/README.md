@@ -80,6 +80,16 @@ lead event (empty for a shop), a UK-only switch, how many times each
 - **One business, one name.** `nameKey` drops a last word that only says what kind of business it
   is (agency, studio, group, UK), so "Charle" and "Charle Agency" count once per answer; the
   spelling used most is the one shown. Saved competitor sites follow the business across spellings.
+- **The real questions.** Nobody outside the AI companies sees real prompts, so the platform keeps
+  the two nearest things. (1) Each answer's own web searches: `readResponse` reads them from
+  OpenAI's `web_search_call.action` and `readGemini` from `groundingMetadata.webSearchQueries`,
+  saved on the answer (`answers.queries`). Each assistant's page lists the ones it ran most, with
+  how many answers ran each and how many of those named the brand ("What ChatGPT searched for"),
+  and an answer's own page lists its searches. DataForSEO gives none. (2) Whole questions from
+  Search Console (`askedOf` in `audit.js`): UK searches of six words or more, or a question of four
+  or more, without the brand's name, from the list the audit already reads. Found on Google shows
+  the ten most seen ("What people ask in full"). Settings lists both under "Questions people
+  really ask", as ideas for the prompt list, each marked when it is already in it.
 - **Samples** at `/admin/samples/` (admin only, `samples.js`): every page filled in for a made-up
   brand, Saltwater Supply Co., with six canned weekly runs, plus the two emails. They are drawn by
   the same code as the real pages and never touch the database or OpenAI. The comment tool runs on

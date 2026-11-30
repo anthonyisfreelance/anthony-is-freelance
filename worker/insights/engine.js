@@ -1,6 +1,7 @@
 // AI engines. Each one has the same small interface, so others can be added later:
 //
-//   engine.ask({ prompt, country }) -> { text, citations: [{ url, title }], searches, usage: { input, output }, model }
+//   engine.ask({ prompt, country }) -> { text, citations: [{ url, title }], searches, queries, usage: { input, output }, model }
+// queries: the web searches the assistant ran before it answered, in its own words, when the API says.
 //
 // Phase 1 has ChatGPT only, through the OpenAI Responses API with web search on. The prompt is sent
 // alone (no system prompt, no instructions), so the answer stays close to a plain ChatGPT question.
@@ -98,15 +99,30 @@ export async function openaiCall(env, body) {
 
 // Text, cited links and search count from a Responses API result. Citations are the url_citation
 // annotations on the answer text; tracking parameters are stripped and repeats dropped.
+// The searches an assistant ran, tidied: text only, no repeats, at most 20.
+export function cleanQueries(list) {
+  const seen = new Map();
+  for (const q of Array.isArray(list) ? list : []) {
+    const t = typeof q === 'string' ? q.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
+    if (t && !seen.has(t.toLowerCase())) seen.set(t.toLowerCase(), t);
+  }
+  return [...seen.values()].slice(0, 20);
+}
+
 export function readResponse(res, model) {
   if (res?.status && res.status !== 'completed' && res.status !== 'incomplete') {
     throw new EngineError(`OpenAI returned a ${res.status} response.`);
   }
   let text = '';
   let searches = 0;
+  const queries = [];
   const seen = new Map();
   for (const item of res?.output || []) {
-    if (item.type === 'web_search_call') searches++;
+    if (item.type === 'web_search_call') {
+      searches++;
+      // What it searched for: one query, or several in one call.
+      if (item.action?.type === 'search' || item.action?.query || item.action?.queries) queries.push(item.action.query, ...(Array.isArray(item.action.queries) ? item.action.queries : []));
+    }
     if (item.type !== 'message') continue;
     for (const part of item.content || []) {
       if (part.type === 'refusal') text += part.refusal || '';
@@ -124,6 +140,7 @@ export function readResponse(res, model) {
     text: text.slice(0, 60000),
     citations: [...seen.values()].slice(0, 60),
     searches,
+    queries: cleanQueries(queries),
     usage: { input: int(res.usage?.input_tokens), output: int(res.usage?.output_tokens) },
     model: String(res.model || model).slice(0, 80),
   };
@@ -225,6 +242,7 @@ export function readGemini(json, model) {
     text: text.slice(0, 60000),
     citations: [...seen.values()].slice(0, 60),
     searches: (g.webSearchQueries || []).length,
+    queries: cleanQueries(g.webSearchQueries),
     usage: { input: int(u.promptTokenCount), output: int(u.candidatesTokenCount) + int(u.thoughtsTokenCount) },
     model: String(json.modelVersion || model).slice(0, 80),
   };
@@ -346,7 +364,7 @@ export const fakeGoogleEngine = {
   id: 'google_ai_mode',
   async ask({ prompt, brand, attempt }) {
     if (/\bfail-always\b/i.test(prompt)) throw new EngineError('Canned failure for testing.');
-    return { ...fakeAnswer(prompt, brand, (attempt || 0) + 100), searches: 0, usage: { input: 0, output: 0 }, model: 'fake-ai-mode' };
+    return { ...fakeAnswer(prompt, brand, (attempt || 0) + 100), searches: 0, queries: [], usage: { input: 0, output: 0 }, model: 'fake-ai-mode' };
   },
 };
 
@@ -371,7 +389,7 @@ export const fakeAioEngine = {
   id: 'google_aio',
   async ask({ prompt, brand }) {
     if (hash(`aio|${prompt}`) % 5 < 2) return { none: true, model: 'fake-ai-overview' };
-    return { ...fakeAnswer(prompt, brand, 200), searches: 0, usage: { input: 0, output: 0 }, model: 'fake-ai-overview' };
+    return { ...fakeAnswer(prompt, brand, 200), searches: 0, queries: [], usage: { input: 0, output: 0 }, model: 'fake-ai-overview' };
   },
 };
 
@@ -394,6 +412,7 @@ export function fakeAnswer(prompt, brand, attempt = 0) {
     text,
     citations: citations.map((c) => ({ ...c, url: cleanUrl(c.url) })),
     searches: 1 + (h % 2),
+    queries: [String(prompt).toLowerCase().replace(/[?.]+$/, ''), ...(h % 2 ? ['best design firms uk reviews'] : [])],
     usage: { input: 9000 + (h % 4000), output: 300 + (h % 200) },
     model: 'fake-chat',
   };

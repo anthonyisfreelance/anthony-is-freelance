@@ -154,7 +154,8 @@ export function fakeGoogle(url, body) {
       return {
         rows: Array.from({ length: 40 }, (_, i) => {
           const pos = 1 + i * 2.1 + (before ? (i % 3 === 0 ? 3 : -1.5) : 0);
-          return { keys: [`sailing search ${i + 1}`], clicks: Math.max(0, 60 - i * 2), impressions: 400 - i * 9, ctr: 0.02, position: Math.max(1, Math.round(pos * 10) / 10) };
+          const asked = { 6: 'what is the best sailing jacket for a beginner', 14: 'where can i buy a waterproof smock online', 22: 'which fisherman jumper keeps its shape' }[i];
+          return { keys: [asked || `sailing search ${i + 1}`], clicks: Math.max(0, 60 - i * 2), impressions: 400 - i * 9, ctr: 0.02, position: Math.max(1, Math.round(pos * 10) / 10) };
         }),
       };
     }
