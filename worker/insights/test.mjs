@@ -379,6 +379,10 @@ await test('places as figures, and the shop floor page is the most visited after
   assert.equal(floorPage({ pages: [{ url: 'https://x.example/', sessions: 90 }, { url: 'https://x.example/products/a', sessions: 40 }, { url: 'https://x.example/about', sessions: 12 }] }).url, 'https://x.example/products/a');
   assert.equal(floorPage({ pages: [{ url: 'https://x.example/', sessions: 9 }] }), null);
   assert.equal(floorPage(null), null);
+  // With a GA4 audit, its top landing page after the homepage wins over Clarity's.
+  const audit = { data: { landing: [{ page: '/', sessions: 900 }, { page: '(not set)', sessions: 300 }, { page: '/work/', sessions: 120 }, { page: '/about/', sessions: 80 }] } };
+  assert.equal(floorPage({ pages: [{ url: 'https://x.example/products/a', sessions: 40 }] }, audit, { match_domains: ['x.example'] }).url, 'https://x.example/work/');
+  assert.equal(floorPage({ pages: [{ url: 'https://x.example/products/a', sessions: 40 }] }, audit, { match_domains: [] }).url, 'https://x.example/products/a', 'no domain: Clarity');
 });
 
 await test('phone frame: status bar colour kept to a plain colour, text colour from it', async () => {
@@ -907,8 +911,8 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const twoDrops = { ...audit, data: { ...audit.data, search: { ...audit.data.search, positions: { ...audit.data.search.positions, down: [{ query: 'rare thing', before: 3, now: 30, change: -27, impressions: 40 }, { query: 'big thing', before: 4, now: 12, change: -8, impressions: 900 }] } } } };
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
-  // Big numbers carry no arrow: the change sits in a badge above them, arrow and words together.
-  assert.match(html, /<span class="chg-badge (good|bad|plain)"><svg class="g (up|down)"[\s\S]*?<\/svg><span>[^<]+<\/span><\/span><\/p><b class="blue">[\d,]+<\/b>/);
+  // Big numbers carry no arrow: the change sits in a badge under them and their words, arrow and words together.
+  assert.match(html, /<td><b class="blue">[\d,]+<\/b><span class="ov-capline">[\s\S]*?<\/span><\/span><p class="chg-badge-line"><span class="chg-badge (good|bad|plain)"><svg class="g (up|down)"/, 'the change under the number and its words');
   assert.doesNotMatch(html, /class="big-arr/);
   assert.doesNotMatch(html, /ov-ic/);
   // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.
@@ -2126,6 +2130,18 @@ if (BASE) {
     assert.doesNotMatch(page, /data-save="sources-save"/, 'sorted on the Edit page only');
     assert.equal((await act('sources-save', slug, { [`k:${site}`]: '' })).ok, true, 'back to the rule');
     assert.match(await get(`/admin/brands/${slug}/edit/`).then((x) => x.text()), new RegExp(`<select name="k:${site.replace(/\./g, '\\.')}"[^>]*><option value="">Not sorted</option><option value="rival">`));
+    // AI sorts what's left, marked as AI; a hand mark beats it and is never overwritten.
+    const ai = await act('sources-auto', slug);
+    assert.equal(ai.ok, true, ai.error);
+    assert.match(ai.message, /^Sorted (one site|\d+ sites)\./);
+    const edit2 = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    assert.match(edit2, new RegExp(`<th scope="row">${site.replace(/\./g, '\\.')}</th><td class="r">\\d+</td><td class="by">AI</td>`));
+    assert.doesNotMatch(edit2, /data-action="sources-auto"/, 'nothing left to sort');
+    assert.equal((await act('sources-save', slug, { [`k:${site}`]: 'list' })).ok, true, 'left as the AI put it');
+    assert.match(await get(`/admin/brands/${slug}/edit/`).then((x) => x.text()), new RegExp(`${site.replace(/\./g, '\\.')}</th><td class="r">\\d+</td><td class="by">AI</td>`), 'still marked AI');
+    assert.equal((await act('sources-save', slug, { [`k:${site}`]: 'press' })).ok, true);
+    assert.match(await get(`/admin/brands/${slug}/edit/`).then((x) => x.text()), new RegExp(`${site.replace(/\./g, '\\.')}</th><td class="r">\\d+</td><td class="by">You</td>`), 'changed by hand');
+    assert.equal((await act('sources-save', slug, { [`k:${site}`]: '' })).ok, true);
   });
 
   await test('questions about the report: answered from its numbers, checked, logged and counted', async () => {

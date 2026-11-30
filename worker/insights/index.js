@@ -61,7 +61,7 @@ import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compar
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
-import { sourceMarks, saveSources, sourcesSection } from './sources.js';
+import { sourceMarks, saveSources, sourcesSection, autoSort } from './sources.js';
 import { creditBlock } from './credit.js';
 import { shopDomain, shopifyReady, shopifyConnected, shopifyConnect, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
@@ -506,8 +506,9 @@ async function brandPages(env, url, brand, rest, view = {}) {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
-    // The shop floor shows the most visited page after the homepage (the homepage is at the top).
-    const fp = floorPage(behaviourOf(clarity));
+    // The shop floor shows the most visited page after the homepage (the homepage is at the top),
+    // from GA4's landing pages where there's an audit.
+    const fp = floorPage(behaviourOf(clarity), audit, brand);
     const fshot = fp ? (await pageShots(env, brand.id)).get(fp.url) : null;
     if (fshot) {
       const src = `/admin/brands/${brand.slug}/page-shot/?u=${encodeURIComponent(fp.url)}&t=${encodeURIComponent(fshot.taken_at)}`;
@@ -864,6 +865,24 @@ async function searchesRan(env, brandId) {
   return [...ran.entries()].map(([query, answers]) => ({ query, answers })).sort((a, b) => b.answers - a.answers || a.query.localeCompare(b.query)).slice(0, 30);
 }
 
+// The cited sites behind each assistant's newest finished run, sorted by AI where nobody has.
+async function sortBrandSources(env, brand) {
+  const { results } = await db(env).prepare(`SELECT max(id) AS id FROM runs WHERE brand_id = ? AND status = 'complete' GROUP BY engine`).bind(brand.id).all();
+  const rows = (await Promise.all((results || []).map((r) => competitorRows(env, r.id)))).flat();
+  const n = await autoSort(env, brand, rows);
+  await db(env).prepare(`UPDATE brands SET sources_sorted_at = ? WHERE id = ?`).bind(now(), brand.id).run();
+  return n;
+}
+
+// One client a tick whose runs have finished since its sites were last sorted.
+async function sourcesSweep(env) {
+  const brand = await db(env)
+    .prepare(`SELECT b.* FROM brands b WHERE b.active = 1 AND EXISTS (SELECT 1 FROM runs r WHERE r.brand_id = b.id AND r.status = 'complete' AND r.completed_at > coalesce(b.sources_sorted_at, '')) ORDER BY b.id LIMIT 1`)
+    .first();
+  if (!brand) return null;
+  return { brand: brand.id, sorted: await sortBrandSources(env, await getBrand(env, brand.slug)) };
+}
+
 // What the competitors tab needs from a run: no answer text, just the scores and links.
 async function competitorRows(env, runId) {
   const { results } = await db(env)
@@ -1108,6 +1127,17 @@ async function act(env, body, ctx, request, base) {
     }
   }
 
+  if (body.action === 'sources-auto') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    try {
+      const n = await sortBrandSources(env, brand);
+      return json({ ok: true, message: n ? `Sorted ${n === 1 ? 'one site' : `${n} sites`}. Check them and change any that are wrong.` : 'Nothing more could be sorted.' });
+    } catch (e) {
+      return json({ ok: false, error: e.message || 'The sites could not be sorted.' }, 400);
+    }
+  }
+
   if (body.action === 'shopify-sync') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
@@ -1269,6 +1299,7 @@ export async function insightsCron(env, when) {
   // And on the minute after, the page on each client's shop floor.
   if (!out.topShots.length && !out.rival && (when.getUTCMinutes() % 5 === 1 || env.INSIGHTS_FAKE_AI === '1')) out.floor = await floorSweep(env, ukClock(when).day).catch((e) => (console.error('[insights] shop floor sweep', e.message), null));
   // And each client's Shopify orders, once a day.
+  if (when.getUTCMinutes() % 5 === 3 || env.INSIGHTS_FAKE_AI === '1') out.sources = await sourcesSweep(env).catch((e) => (console.error('[insights] sources sweep', e.message), null));
   if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
   if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify) console.log('[insights] cron', JSON.stringify(out));
 }

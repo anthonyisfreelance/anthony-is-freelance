@@ -77,8 +77,12 @@ lead event (empty for a shop), a UK-only switch, how many times each
   retailer or marketplace, a forum, or nothing to do. By rule, a site is a competitor's own when
   its address matches a business named in the same answer, or when the answers give it as the
   website of exactly one business; a short list of well-known sites is sorted too. The rest is
-  sorted by hand on the Edit page ("Where the answers read", table `sources`), and a hand mark
-  beats a rule. **What to do next** only ever points at sites sorted as somewhere to get listed. A
+  sorted by AI (`autoSort` in `sources.js`, the scorer model, from each site's address, the page
+  cited and the businesses named beside it; `unsure` is left unsorted): the cron sorts each
+  client's sites a few minutes after a run finishes (`brands.sources_sorted_at`), and "Sort them
+  with AI now" on the Edit page does it at once. The Edit page ("Where the answers read", table
+  `sources`, column `who`) says whether each was sorted by rule, by AI or by you; changing one by
+  hand makes it yours, and a hand mark beats the AI and the rules. **What to do next** only ever points at sites sorted as somewhere to get listed. A
   competitor's own page is given as the bar for a page of the client's own, never as somewhere to
   get onto, and an unsorted site is left out (with a note only Anthony sees). The wording follows
   the latest audit: a shop is told about collection pages, prices, delivery and reviews; a service
@@ -186,8 +190,8 @@ dark summary at the top of a tab becomes a full-width dark band, sections get th
 hairlines, numbers go blue, places are figures (2nd, not second), and change is shown in blue (good) or ink, never green and red. In order: the cover (headline and standfirst, the period beside the tabs, and the homepage on a phone running to the right edge when there is a screenshot), At
 a glance (four fixed numbers), the spotlight (the share of orders or enquiries that start with a
 search or an AI answer, in words and as one big figure), the journey (seen, visited, bought or got in
-touch), visits week by week, the shop floor (the most visited page after the homepage, from Clarity, on a
-phone, and the Clarity numbers; `floorSweep` in `clarity.js` photographs that page top to bottom
+touch), visits week by week, the shop floor (the most visited landing page after the homepage, from the latest GA4 audit, else
+from Clarity, on a phone, and the Clarity numbers; `floorSweep` in `clarity.js` photographs that page top to bottom
 once a week from the cron), what to do next, Go deeper, and the footer (next update, contact, where
 the numbers come from, who it is for). Shops say orders, services say enquiries, from the GA4 goal. The shop floor shows the homepage
 like the site's innovation tiles (a bare screen in a blurred copy of itself) and, once a whole-page
@@ -603,3 +607,7 @@ Everything in the docs Security section applies here too (`worker/docs/README.md
    before and after), a GA4 audit and its report with the fake Google, the samples, and the rate
    limits. `DOCS_FAKE_PDF=1` in `.dev.vars` gives
    placeholder PDFs without a browser.
+
+**Motion.** Bars grow from the left and the line charts draw left to right, on an easy ease, the
+first time each comes into view (the script in `pages.js` adds `grow-in` to the page and `grown` to
+each as it shows). With reduced motion, without scripts and in the PDF they are simply there.

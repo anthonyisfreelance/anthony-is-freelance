@@ -6,7 +6,6 @@
 // business names and page titles come from Google or from AI answers, so all of it is escaped.
 
 import { esc, fmtDate, COMPANY } from '../docs/shared.js';
-import { LOGO } from '../docs/logo.js';
 import { competitorsOf } from './competitors.js';
 import { leftOut } from './text.js';
 import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText, periodWords } from './ga4view.js';
@@ -370,7 +369,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td>${badge(chg)}<b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(null, small)}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(null, small)}${chg ? badge(chg) : ''}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -520,7 +519,7 @@ export function overviewFooter(o, h, { next = null, days = [] } = {}) {
       </div>
     </div>
     <div class="ov-foot-end">
-      <p class="ov-prepared">${LOGO}<span>Prepared for ${esc(name)}<br>by Anthony Bliss, Anthony is Freelance.</span></p>
+      <p class="ov-prepared"><span>Prepared for ${esc(name)}<br>by Anthony Bliss, Anthony is Freelance.</span></p>
       <p class="ov-small right">Private to ${esc(name.replace(/\.$/, ''))}. Please don’t forward this link.<br>${esc(COMPANY.name)}, company no. ${esc(COMPANY.number)}. © ${year}.</p>
     </div>
   </footer>`;
@@ -1057,4 +1056,26 @@ body.site .sheet > .sub-tabs + :not(.ov-hero):not(.run-strip):not(.summary), bod
   body.site .ga-headline, body.site .ov-stand { font-size: 22px; }
   body.site .steps li { grid-template-columns: 56px minmax(0, 1fr); }
 }
+
+/* ---- QA round 6, 30 November 2026 ---- */
+/* The Overview's opening copy starts lower than the phone beside it. */
+.ov-hero.with-phone > .ov-copy { padding-top: 64px; }
+/* At a glance: the numbers sit as close under the heading as the other sections' content. */
+.ov-sec > .ov-stats { margin-top: 40px; }
+/* The journey: the change badge under each number and its words. */
+.ov-table td .chg-badge-line { margin: 16px 0 0; }
+/* What to do next has a line above it, as the section under it does. */
+.ov-floor + .ov-sec { border-top: 1px solid var(--line); }
+/* The detail opens straight into its first section, without a line under the grey bar. */
+body.site details.ga-more > summary + .sec, body.site details.ga-more > summary + * > .sec:first-child { border-top: 0; }
+/* Behaviour: the link out to Clarity, in capitals with the arrow pointing off the site. */
+body.site .ga-head > .ov-link.out { margin-top: 0; }
+body.site .summary .ga-head { margin-bottom: 40px; }
+/* Bars and charts ease in (the script in pages.js adds grow-in, then grown as each comes into view). */
+html.grow-in :is(.sbar > span, .sbar2 > span, .ibar > span, .meter > span, .div .pos > span, .div .one > span, .stack, .ov-goal-bar > span) { transform: scaleX(0); transform-origin: left center; transition: transform 1.2s cubic-bezier(0.45, 0, 0.25, 1); }
+html.grow-in .div .neg > span { transform: scaleX(0); transform-origin: right center; transition: transform 1.2s cubic-bezier(0.45, 0, 0.25, 1); }
+html.grow-in :is(.tchart, .ov-chart) svg { clip-path: inset(0 100% 0 0); transition: clip-path 1.8s cubic-bezier(0.45, 0, 0.25, 1); }
+html.grow-in .grown { transform: none; }
+html.grow-in svg.grown { clip-path: inset(0 0 0 0); }
+@media print { html.grow-in * { transform: none !important; clip-path: none !important; } }
 `;

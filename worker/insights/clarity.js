@@ -13,9 +13,10 @@
 import { esc, fmtDate } from '../docs/shared.js';
 import { tabHero } from './hero.js';
 import { info } from './info.js';
-import { db, now, parse } from './db.js';
-import { capture, cleanColour } from './screen.js';
-import { phoneTile } from './parts.js';
+import { db, now, parse, brandOf } from './db.js';
+import { latestAudit } from './audit.js';
+import { capture, cleanColour, homepageOf } from './screen.js';
+import { phoneTile, ARROW } from './parts.js';
 import { num, rangeShort } from './ga4view.js';
 
 const API = 'https://www.clarity.ms/export-data/api/v1/project-live-insights';
@@ -262,7 +263,23 @@ export async function pageShotImage(env, brandId, url, { tall = false } = {}) {
 
 // The page on the Overview's shop floor: the most visited page after the homepage, from Clarity.
 // The homepage itself is at the top of the Overview.
-export function floorPage(b) {
+// The shop floor's page: the most visited landing page after the homepage, from the latest GA4
+// audit, else from Clarity.
+export function floorPage(b, audit = null, brand = null) {
+  const home = brand ? homepageOf(brand) : null;
+  if (home) {
+    const top = (audit?.data?.landing || []).find((l) => {
+      const p = String(l.page || '');
+      return p.startsWith('/') && p !== '/' && !/^\/(\?|#)/.test(p) && !/not set/i.test(p);
+    });
+    if (top) {
+      try {
+        return { url: new URL(top.page, home).href, sessions: top.sessions, from: 'ga4' };
+      } catch {
+        /* fall through to Clarity */
+      }
+    }
+  }
   return (b?.pages || []).find((p) => {
     try {
       return new URL(p.url).pathname !== '/';
@@ -278,9 +295,10 @@ export function floorPage(b) {
 export async function floorSweep(env, today) {
   if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return null;
   const d = db(env);
-  const { results } = await d.prepare(`SELECT * FROM brands WHERE active = 1 AND EXISTS (SELECT 1 FROM clarity_days c WHERE c.brand_id = brands.id) ORDER BY id`).all();
-  for (const brand of results) {
-    const p = floorPage(behaviourOf(await clarityDays(env, brand.id, today)));
+  const { results } = await d.prepare(`SELECT * FROM brands WHERE active = 1 AND (EXISTS (SELECT 1 FROM clarity_days c WHERE c.brand_id = brands.id) OR EXISTS (SELECT 1 FROM audits a WHERE a.brand_id = brands.id)) ORDER BY id`).all();
+  for (const row of results) {
+    const brand = brandOf(row);
+    const p = floorPage(behaviourOf(await clarityDays(env, brand.id, today)), await latestAudit(env, brand.id), brand);
     if (!p) continue;
     const had = await d.prepare(`SELECT taken_at, tall IS NOT NULL AS has_tall FROM page_shots WHERE brand_id = ? AND url = ?`).bind(brand.id, p.url).first();
     if (had?.has_tall && Date.now() - Date.parse(had.taken_at) < 7 * 864e5) continue;
@@ -386,7 +404,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   ${tabHero({ eyebrow: 'What people do on your site', title: 'How people use the site', copy: esc(behaviourHeadline(b)) })}
   <section class="summary ga2 ov" aria-label="Behaviour">
     <div class="ga-head"><div><p class="ga-when">${esc(rangeShort(t.first, t.last))}</p></div>
-      <a class="ga-badge clean" href="${esc(clarityLink)}" rel="noopener noreferrer" target="_blank"><span class="dot"></span>Open Clarity</a></div>
+      <a class="ov-link out" href="${esc(clarityLink)}" rel="noopener noreferrer" target="_blank">Open Clarity${ARROW}</a></div>
     <div class="ga-cards">
       ${card('Visits', num(t.sessions), `Recorded by Clarity over ${t.days === 1 ? 'one day' : `${t.days} days`}, bots left out.`, true)}
       ${card('Rage clicks', pct(t.rage), `Of visits. ${MEANS.rage}`)}
