@@ -2,11 +2,15 @@
 // how many orders and how much money came from AI assistants, from Shopify's records rather than
 // GA4's (which misses some).
 //
-// Access, per client, as Cloudflare secrets named after the brand (Settings shows the names):
-//   - SHOPIFY_ID_<SLUG> and SHOPIFY_SECRET_<SLUG>: the Client ID and Client Secret of an app made
-//     in the store's Shopify Dev Dashboard with the read_orders scope and installed on the store.
-//     The platform swaps them for a 24-hour token each time it reads (the client credentials grant).
-//   - or SHOPIFY_TOKEN_<SLUG>: an Admin API token from an older custom app made in the store admin.
+// Access, per client. Anthony makes an app in his own Shopify Dev Dashboard (custom distribution,
+// for the client's store, read_orders), and its Client ID and Client Secret go in Cloudflare as
+// SHOPIFY_ID_<SLUG> and SHOPIFY_SECRET_<SLUG> (Settings shows the names). The app's install link
+// goes to the client, or Anthony presses it himself as a collaborator: one click on Install, and
+// the platform keeps the store's token (shopify_tokens; the authorization code grant, /shopify/
+// below). Also read, in this order:
+//   - SHOPIFY_TOKEN_<SLUG>: an Admin API token from an older custom app made in the store admin.
+//   - The client credentials grant, for an app the store's own organisation made (a 24-hour token
+//     each read).
 // The store's address (name.myshopify.com) is on the brand, in Settings.
 //
 // What is kept: one row a day per client (shopify_days), the totals only: orders, money, and the
@@ -30,15 +34,90 @@ export const shopDomain = (raw) => {
   return /^[a-z0-9][a-z0-9-]{0,60}\.myshopify\.com$/.test(d) ? d : '';
 };
 
+// Set up enough to try a read: the store, and either a token or the app's ID and secret. Whether
+// the app has been installed (connected) is shopifyConnected's question.
 export function shopifyReady(env, brand) {
   if (env.INSIGHTS_FAKE_SHOPIFY === '1') return !!brand.shopify_domain;
   const s = shopifySecrets(brand.slug);
   return !!shopDomain(brand.shopify_domain) && (!!env[s.token] || (!!env[s.id] && !!env[s.secret]));
 }
 
+export async function shopifyConnected(env, brand) {
+  if (env.INSIGHTS_FAKE_SHOPIFY === '1' || env[shopifySecrets(brand.slug).token]) return true;
+  return !!(await db(env).prepare(`SELECT 1 FROM shopify_tokens WHERE brand_id = ? AND shop = ?`).bind(brand.id, shopDomain(brand.shopify_domain)).first());
+}
+
+/* ---------- Connecting a store: the app's install link, then Install ---------- */
+
+// The app's address (App URL in the Dev Dashboard) is /shopify/, and its redirect is
+// /shopify/callback. Both are open (the person pressing Install may be the client, not logged in
+// here): Shopify signs every call with the app's secret (hmac), and the state check ties the
+// callback to the browser that started it.
+const enc = new TextEncoder();
+async function hmacHex(secret, text) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const same = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+};
+export async function signedByShopify(params, secret) {
+  const hmac = params.get('hmac');
+  if (!hmac || !secret) return false;
+  const text = [...params.entries()].filter(([k]) => k !== 'hmac' && k !== 'signature').sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join('&');
+  return same(await hmacHex(secret, text), hmac.toLowerCase());
+}
+
+async function brandForShop(env, shop) {
+  return db(env).prepare(`SELECT * FROM brands WHERE shopify_domain = ? LIMIT 1`).bind(shop).first();
+}
+
+// Returns { redirect, cookie } to go on to Shopify's approval page, or { page: { title, text, status } }.
+export async function shopifyConnect(env, url, parts, cookieHeader = '') {
+  const shop = shopDomain(url.searchParams.get('shop'));
+  const say = (title, text, status = 400) => ({ page: { title, text, status } });
+  if (!shop) return say('Not a Shopify store', 'This link needs to be opened from Shopify.');
+  const brand = await brandForShop(env, shop);
+  if (!brand) return say('Store not set up', `${shop} isn't on the platform yet. Anthony adds it in Settings first.`, 404);
+  const s = shopifySecrets(brand.slug);
+  const id = String(env[s.id] || '').trim();
+  const secret = String(env[s.secret] || '').trim();
+  if (!id || !secret) return say('Not ready yet', `The app's Client ID and Client Secret aren't in Cloudflare yet (${s.id} and ${s.secret}).`);
+  if (!(await signedByShopify(url.searchParams, secret))) return say('Link not recognised', "Shopify's signature on this link doesn't match. Open it again from Shopify.", 403);
+  const ts = Number(url.searchParams.get('timestamp')) || 0;
+  if (Math.abs(Date.now() / 1000 - ts) > 3600) return say('Link out of date', 'Open it again from Shopify.', 403);
+  const redirectUri = `${url.origin}/shopify/callback`;
+  if (parts[0] !== 'callback') {
+    // Already connected and opened from the store's admin: say so, and go no further.
+    if (await shopifyConnected(env, brand) && !url.searchParams.get('reconnect')) return say('Connected', `${brand.name}'s orders are read each morning for the insights reports. Nothing else to do.`, 200);
+    const state = crypto.randomUUID();
+    const go = `https://${shop}/admin/oauth/authorize?${new URLSearchParams({ client_id: id, scope: 'read_orders', redirect_uri: redirectUri, state })}`;
+    return { redirect: go, cookie: `shopify_state=${state}; Path=/shopify/; Max-Age=900; HttpOnly; Secure; SameSite=Lax` };
+  }
+  const state = (cookieHeader.match(/(?:^|;\s*)shopify_state=([^;]+)/) || [])[1];
+  if (!state || !same(state, url.searchParams.get('state') || '')) return say('Start again', 'This approval came back to a different browser, or took too long. Open the install link again.', 403);
+  const res = await fetch(`https://${shop}/admin/oauth/access_token`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({ client_id: id, client_secret: secret, code: url.searchParams.get('code') || '' }),
+    signal: AbortSignal.timeout(30000),
+  }).catch(() => null);
+  const json = res ? await res.json().catch(() => ({})) : {};
+  if (!res?.ok || !json.access_token) return say('Not connected', `Shopify didn't give access (${res?.status || 'no answer'}). Try the install link again.`, 502);
+  if (!String(json.scope || '').split(',').includes('read_orders')) return say('Not connected', 'Shopify gave access without reading orders. The app needs the read_orders scope.', 400);
+  await db(env).prepare(`INSERT INTO shopify_tokens (brand_id, shop, token, scope, saved_at) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(brand_id) DO UPDATE SET shop = excluded.shop, token = excluded.token, scope = excluded.scope, saved_at = excluded.saved_at`).bind(brand.id, shop, json.access_token, String(json.scope).slice(0, 200), now()).run();
+  return { page: { title: 'Connected', text: `${brand.name}'s store is connected. Orders are read each morning for the insights reports, the totals only, no customer details. You can close this page.`, status: 200 }, brand, clearCookie: 'shopify_state=; Path=/shopify/; Max-Age=0; HttpOnly; Secure; SameSite=Lax' };
+}
+
 async function tokenFor(env, brand) {
   const s = shopifySecrets(brand.slug);
   if (env[s.token]) return String(env[s.token]).trim();
+  const kept = await db(env).prepare(`SELECT token FROM shopify_tokens WHERE brand_id = ? AND shop = ?`).bind(brand.id, shopDomain(brand.shopify_domain)).first();
+  if (kept?.token) return kept.token;
   const res = await fetch(`https://${shopDomain(brand.shopify_domain)}/admin/oauth/access_token`, {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },

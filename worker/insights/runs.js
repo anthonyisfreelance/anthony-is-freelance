@@ -59,6 +59,8 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
       : '';
   const shopRow = !shop
     ? ''
+    : shop.ready && !shop.connected
+      ? `<tr><th scope="row">Shopify</th><td class="when"><span>Not connected yet. Open the app's install link (Dev Dashboard, the app, Distribution) and press Install, or send it to the client to press.</span></td><td></td><td></td></tr>`
     : shop.ready
       ? `<tr><th scope="row">Shopify</th><td class="when">${shop.last ? `${esc(fmtDateTime(shop.last))}<span>Orders are read each morning</span>` : '<span>Not read yet</span>'}</td><td>Ready</td>
       <td class="run-act"><button type="button" class="ghost small" data-action="shopify-sync" data-token="${slug}" data-label="Read orders now" data-wait="Reading Shopify…">Read orders now</button></td></tr>`

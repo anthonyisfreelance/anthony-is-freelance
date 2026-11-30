@@ -60,6 +60,9 @@
       // The sample report anyone can open, to show a prospective client (worker/insights/samples.js).
       "/demo",
       "/demo/*",
+      // Shopify's install link and approval for a client's store (worker/insights/shopify.js).
+      "/shopify",
+      "/shopify/*",
       "/admin",
       "/admin/*",
       // Old WordPress images, 301 to their new copies (oldImage in worker/index.js)
