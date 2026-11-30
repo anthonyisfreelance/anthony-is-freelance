@@ -232,18 +232,19 @@ Reply with only a JSON object: {"intents": [{"intent": "...", "stage": "problem|
 // A review of the whole list: the same, plus a verdict on every prompt already tracked.
 const REVIEW = `
 
-You are also reviewing the prompts already tracked, to build the client's prompt strategy afresh. Each has an id (T1, T2…) and how often the assistants named the client in its latest answers. Give every one a verdict:
-- keep: a real buyer would ask it and its answer names providers. Keep about a third, so the trends carry on. If the client has a plain question and the same with "freelance" or "independent", keep both.
+You are also reviewing the prompts already tracked, to build the client's prompt strategy afresh. Each has an id (T1, T2…), its group (a letter and the group's name) and how often the assistants named the client in its latest answers. Give every one a verdict:
+- keep: a real buyer would ask it and its answer names providers. Keep about a third, so the trends carry on. Keep any prompt the client is named in half its answers or more unless another kept prompt asks exactly the same thing: those are its wins, and a strategy tracks wins as well as gaps. Never drop a prompt because a new intent "replaces" it.
+- Groups A and B are compared with each other (A is the plain question, B the same with "freelance" or "independent"), so keep at least three in each, matched where you can.
 - reword: worth asking but phrased unnaturally, too leading (such as "is he worth it?") or too narrow; give the better wording.
 - drop: no buyer asks it, it leads the answer, or its answer won't name providers.
-Questions that name the business check how the assistants describe it: keep two or three of those, neutrally worded.
+Questions that name the business check how the assistants describe it: keep two or three of those, neutrally worded, including any that checks a framing flag (such as whether it only designs, or its prices).
 Then write new intents only for what the kept and reworded prompts don't cover, so that the whole list stays within 45 prompts when each new intent adds two wordings.
 
 Reply with only a JSON object: {"current": [{"id": "T1", "verdict": "keep|reword|drop", "wording": "the new wording when reword, else empty", "intent": "short label", "stage": "problem|options|shortlist|decision", "why": "one short sentence"}], "intents": [as above]}`;
 
 const keyOf = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
 
-async function writeIdeas(env, brand, profile, evidence, tracked, { review = false, perf = {} } = {}) {
+async function writeIdeas(env, brand, profile, evidence, tracked, { review = false, perf = {}, groupOf = {} } = {}) {
   if (env.INSIGHTS_FAKE_AI === '1') {
     const intents = [
       { intent: 'Best test service in the UK', stage: 'options', wordings: ['What is the best test service in the UK?', 'best test service uk', 'Who should I use for a test service on a small budget?'], from: ['R1', 'S1'], why: 'The most asked question about it.' },
@@ -266,7 +267,7 @@ async function writeIdeas(env, brand, profile, evidence, tracked, { review = fal
     maxTokens: review ? 9000 : 6000,
     user: `The business: ${brand.name}. ${profile.summary}
 Kind: ${profile.kind}. Sells: ${profile.sells.join(', ')}. Serves: ${profile.area}. Buyers: ${profile.buyers}.
-${tracked.length ? `Prompts already tracked:\n${tracked.map((t, i) => `${review ? `T${i + 1} ` : '- '}${t}${review && perf[t] ? ` [named in ${perf[t].named} of ${perf[t].n} answers]` : ''}`).join('\n')}\n` : ''}
+${tracked.length ? `Prompts already tracked:\n${tracked.map((t, i) => `${review ? `T${i + 1} ${groupOf[t] ? `(${groupOf[t]}) ` : ''}` : '- '}${t}${review && perf[t] ? ` [named in ${perf[t].named} of ${perf[t].n} answers]` : ''}`).join('\n')}\n` : ''}${review && brand.flags?.length ? `Framing flags checked in every answer: ${brand.flags.map((f) => f.label).join(', ')}.\n` : ''}
 Evidence:
 ${lines.join('\n') || '(none found: write from the business alone, every "from" empty)'}`,
   });
@@ -366,7 +367,7 @@ export async function stepFind(env, id, load) {
       const tracked = ctx.prompts;
       const have = new Set(tracked.map(keyOf));
       const review = data.mode === 'review';
-      const out = await writeIdeas(env, brand, data.profile, evidence, tracked, { review, perf: ctx.perf || {} });
+      const out = await writeIdeas(env, brand, data.profile, evidence, tracked, { review, perf: ctx.perf || {}, groupOf: ctx.groupOf || {} });
       if (review) {
         data.current = out.current
           .map((c) => ({ ...c, n: Number(String(c.id || '').replace(/\D/g, '')) - 1 }))
