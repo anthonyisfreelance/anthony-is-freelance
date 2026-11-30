@@ -1518,23 +1518,28 @@ if (BASE) {
 
   await test('prompt finder: runs in steps from the cron, ideas with their evidence, added to the list edited or set aside', async () => {
     const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
-    assert.match(before, /id="find"><h2>Find prompts<\/h2>/);
+    assert.match(before, /id="find"><div class="pf-head"><h2>Find prompts<\/h2>/);
     assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-label="Find prompts" data-wait="Starting…">Find prompts<svg/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const r = await act('prompts-find', slug);
     assert.equal(r.ok, true, r.error);
     assert.equal((await act('prompts-find', slug)).message, 'A find is already going.', 'one at a time');
     const going = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
-    assert.match(going, /Finding prompts for [^<]+\. This takes about five minutes/);
+    assert.match(going, /Finding prompts for [^<]+\. It takes about five minutes/);
+    assert.match(going, /Step 1 of 4: Reading the site\. Started just now\.<\/span><b>10%<\/b>/);
+    assert.match(going, /<li class="now"><span class="pf-mark" aria-hidden="true">1<\/span><span><b>Reading the site<\/b><small>Working on it<\/small>/);
+    assert.match(going, /<li class="next">[\s\S]*?<small>To come<\/small>/);
     assert.doesNotMatch(going, /data-action="prompts-find"/);
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     let page = '';
     for (let i = 0; i < 6; i++) {
       await fetch(cronUrl);
       page = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
-      if (/Last found/.test(page)) break;
+      if (/Finished [^<]+<\/span><b>100%/.test(page)) break;
     }
-    assert.match(page, /Last found [^<]+?: 3 intents from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
+    assert.match(page, /Finished [^<]+<\/span><b>100%<\/b>/);
+    assert.match(page, /<li class="done"><span class="pf-mark" aria-hidden="true"><svg/);
+    assert.match(page, /3 intents from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
     assert.match(page, /<input type="checkbox" name="use:\d+:0" checked>[\s\S]*?value="What is the best test service in the UK\?"/);

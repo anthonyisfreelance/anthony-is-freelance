@@ -27,6 +27,7 @@ import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptL
 import { homepageOf } from './screen.js';
 
 // A speech bubble with typing dots, for the Find prompts button.
+const ICON_TICK = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
 const ICON_TYPING = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01" stroke-width="2.2" stroke-linecap="round"/></svg>';
 
 const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
@@ -511,16 +512,36 @@ function groupOrder(list) {
 /* ---------- The Prompts page ---------- */
 
 export const FINDER_CSS = `
-.pf-run { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 48px; padding: 24px 0 32px; }
-.pf-run > p { flex: 0 1 676px; margin: 0; font: 500 20px/1.35 var(--display); }
-.pf-go { display: grid; gap: 8px; justify-items: start; max-width: 260px; }
+.pf-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
+body.site .pf-head h2 { margin: 0; }
+.pf-side { display: grid; gap: 24px; justify-items: start; }
+.pf-status { margin: 0; max-width: 676px; font: 500 20px/1.35 var(--display); }
+.pf-go { display: grid; gap: 8px; justify-items: start; }
 .pf-go .btn { width: auto; min-width: 200px; gap: 24px; }
 .pf-go .btn svg { width: 18px; height: 18px; flex: none; }
 .pf-go small { font: 400 13px/1.4 var(--display); color: var(--muted); }
 #list .btn, .pf-foot .btn { width: auto; min-width: 0; justify-content: center; }
-.pf-steps { display: flex; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; font: 500 13px/1.3 var(--display); text-transform: uppercase; color: var(--muted); }
-.pf-steps li.on { color: var(--ink); }
-.pf-steps li + li::before { content: '→'; margin-right: 8px; color: var(--muted); }
+.pf-progress { margin: 48px 0 0; }
+.pf-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 12px; font: 500 15px/1.3 var(--display); }
+.pf-bar-top b { font: 500 32px/1 var(--display); color: var(--blue, #0059ff); }
+.pf-bar { display: block; height: 12px; background: rgba(127, 127, 127, 0.2); overflow: hidden; }
+.pf-bar > span { display: block; height: 100%; background: var(--blue, #0059ff); transition: width 0.8s cubic-bezier(0.45, 0, 0.25, 1); }
+.pf-bar.stopped > span { opacity: 0.4; }
+.pf-progress.is-running .pf-bar > span { background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); background-size: 200px 100%; background-repeat: no-repeat; animation: pf-shine 1.6s linear infinite; }
+@keyframes pf-shine { from { background-position: -200px 0; } to { background-position: 100% 0; } }
+.pf-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; padding: 0; list-style: none; }
+.pf-steps li { display: flex; gap: 12px; align-items: flex-start; color: var(--muted); }
+.pf-steps b { display: block; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
+.pf-steps small { display: block; margin-top: 4px; font: 400 13px/1.3 var(--display); }
+.pf-mark { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid currentColor; border-radius: 50%; font: 500 13px/1 var(--display); }
+.pf-steps li.done { color: var(--ink); }
+.pf-steps li.done .pf-mark { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+.pf-steps li.now { color: var(--blue, #0059ff); }
+.pf-steps li.now .pf-mark { background: var(--blue, #0059ff); border-color: var(--blue, #0059ff); color: #ffffff; animation: pf-pulse 1.6s ease-in-out infinite; }
+.pf-steps li.stopped { color: var(--ink); }
+@keyframes pf-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(0, 89, 255, 0.35); } 50% { box-shadow: 0 0 0 8px rgba(0, 89, 255, 0); } }
+@media (prefers-reduced-motion: reduce) { .pf-progress.is-running .pf-bar > span, .pf-steps li.now .pf-mark { animation: none; } }
+@media (max-width: 900px) { .pf-head { grid-template-columns: 1fr; } .pf-steps { grid-template-columns: 1fr 1fr; } }
 .pf-stage { margin: 48px 0 0; }
 .pf-stage h3 { margin: 0 0 4px; font: 500 22px/1.2 var(--display); }
 .pf-idea { display: grid; grid-template-columns: minmax(0, 1fr) 200px 180px; gap: 12px 24px; align-items: start; padding: 20px 0; border-top: 1px solid var(--line); }
@@ -541,20 +562,43 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const slug = esc(tokenSlug || brand.slug);
   const data = parse(find?.data, {});
   const running = find?.status === 'running';
-  const steps = `<ol class="pf-steps">${STEPS.map((s) => `<li${find?.step === s ? ' class="on"' : ''}>${STEP_WORDS[s]}</li>`).join('')}</ol>`;
+  const failed = find?.status === 'failed';
+  const done = find?.status === 'done';
+  // How far a find has got: each step's share of the bar, the test step by how many are tested.
+  const at = find ? (done ? STEPS.length : Math.max(0, STEPS.indexOf(find.step))) : -1;
+  const testShare = find?.step === 'test' && data.drafts?.length ? (data.tested || 0) / data.drafts.length : 0;
+  const percent = done ? 100 : at < 0 ? 0 : Math.round([10, 30, 50, 70][at] + (at === 3 ? 30 * testShare : 0));
+  const mins = find ? Math.max(0, Math.round((Date.now() - Date.parse(find.started_at)) / 60000)) : 0;
+  const stepLi = (s, i) => {
+    const state = done || i < at ? 'done' : i === at ? (failed ? 'stopped' : 'now') : 'next';
+    const note = { done: 'Done', now: s === 'test' && data.drafts?.length ? `${data.tested || 0} of ${data.drafts.length} tested` : 'Working on it', stopped: 'Stopped here', next: 'To come' }[state];
+    return `<li class="${state}"><span class="pf-mark" aria-hidden="true">${state === 'done' ? ICON_TICK : i + 1}</span><span><b>${STEP_WORDS[s]}</b><small>${note}</small></span></li>`;
+  };
+  const progress = find && (running || failed || done)
+    ? `<div class="pf-progress${running ? ' is-running' : ''}" data-find="${find.id}">
+      <div class="pf-bar-top"><span>${running ? `Step ${at + 1} of ${STEPS.length}: ${STEP_WORDS[find.step] || ''}. Started ${mins < 1 ? 'just now' : `${mins} ${mins === 1 ? 'minute' : 'minutes'} ago`}.` : done ? `Finished ${esc(fmtDateTime(find.finished_at))}` : `Stopped ${esc(fmtDateTime(find.finished_at))}`}</span><b>${percent}%</b></div>
+      <div class="pf-bar${failed ? ' stopped' : ''}" role="progressbar" aria-label="Finding prompts" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${percent}%"></span></div>
+      <ol class="pf-steps">${STEPS.map(stepLi).join('')}</ol>
+    </div>`
+    : '';
   const status = running
-    ? `Finding prompts for ${esc(brand.name)}. This takes about five minutes and carries on if you close the page.${steps}`
-    : find?.status === 'failed'
+    ? `Finding prompts for ${esc(brand.name)}. It takes about five minutes and carries on if you close the page; this page keeps up as it goes.`
+    : failed
       ? `The last find stopped: ${esc(find.error || 'unknown error')}`
-      : find?.status === 'done'
-        ? `Last found ${esc(fmtDateTime(find.finished_at))}: ${data.counts?.ideas || 0} intents from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''}${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
+      : done
+        ? `${data.counts?.ideas || 0} intents from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''}${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
-  const run = `<div class="pf-run"><p aria-live="polite">${status}</p>
-    ${running ? '' : `<div class="pf-go"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-label="Find prompts" data-wait="Starting…">Find prompts${ICON_TYPING}</button><small>About five minutes, and $2 to $3 in DataForSEO, Claude and OpenAI credit.</small></div>`}</div>
-    ${running ? '<script>setTimeout(function () { location.reload(); }, 20000);</script>' : ''}
-    ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}`;
+  // While it runs, the bar and steps catch up every few seconds without reloading; the page
+  // reloads once, when the find has finished, to show the ideas.
+  const poll = running
+    ? `<script>(function () { var box = document.querySelector('.pf-progress.is-running'); if (!box) return; var tick = function () { fetch(location.pathname, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { var d = new DOMParser().parseFromString(t, 'text/html'); var next = d.querySelector('.pf-progress[data-find="' + box.getAttribute('data-find') + '"]'); if (!next || !next.classList.contains('is-running')) { location.reload(); return; } box.innerHTML = next.innerHTML; setTimeout(tick, 5000); }).catch(function () { setTimeout(tick, 10000); }); }; setTimeout(tick, 5000); })();</script>`
+    : '';
+  const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><p class="pf-status" aria-live="polite">${status}</p>
+    ${running ? '' : `<div class="pf-go"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-label="Find prompts" data-wait="Starting…">Find prompts${ICON_TYPING}</button><small>About five minutes, and $2 to $3 in DataForSEO, Claude and OpenAI credit.</small></div>`}
+    ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}</div></div>
+    ${progress}${poll}`;
   const groups = brand.groups || {};
   const grpOptions = (idea) => {
     const stageName = STAGES[idea.stage];
@@ -580,5 +624,5 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
       <div class="pf-foot"><button type="submit" class="btn">Save choices</button><span class="sec-note">Each ticked wording joins the list below as a prompt, tagged with its intent; you have ${prompts.length} of ${MAX_PROMPTS}. Change the wording first if you like.</span><p class="status" role="status" hidden></p></div>
     </form>`
     : '';
-  return `<section class="sec full" id="find"><h2>Find prompts</h2>${run}${list}</section>`;
+  return `<section class="sec full" id="find">${run}${list}</section>`;
 }
