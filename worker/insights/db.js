@@ -376,6 +376,8 @@ export const STEPS = [
   // 30: intents. An idea is one thing a buyer wants to know, worded up to three ways; each wording
   // added becomes a prompt tagged with the intent, so the AI page can add its answers up.
   [`ALTER TABLE prompt_ideas ADD COLUMN wordings TEXT NOT NULL DEFAULT '[]'`, `ALTER TABLE prompts ADD COLUMN intent TEXT`],
+  // 31: a review of the whole list: a verdict (keep, reword, drop) on each prompt already tracked.
+  [`ALTER TABLE prompt_ideas ADD COLUMN verdict TEXT`, `ALTER TABLE prompt_ideas ADD COLUMN prompt_text TEXT`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

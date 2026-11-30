@@ -1519,7 +1519,8 @@ if (BASE) {
   await test('prompt finder: runs in steps from the cron, ideas with their evidence, added to the list edited or set aside', async () => {
     const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     assert.match(before, /id="find"><div class="pf-head"><h2>Find prompts<\/h2>/);
-    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-label="Find prompts" data-wait="Starting…">Find prompts<svg/);
+    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list<svg/);
+    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="add" data-label="Find new prompts only"/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const r = await act('prompts-find', slug);
     assert.equal(r.ok, true, r.error);
@@ -1542,12 +1543,14 @@ if (BASE) {
     assert.match(page, /3 intents from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
-    assert.match(page, /<input type="checkbox" name="use:\d+:0" checked>[\s\S]*?value="What is the best test service in the UK\?"/);
-    assert.match(page, /<input type="checkbox" name="use:\d+:2"><span class="sr">/, 'the third wording is not ticked to start with');
+    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0" checked>[\s\S]*?value="What is the best test service in the UK\?"/);
+    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:2"><span class="sr">/, 'the third wording is not ticked to start with');
     assert.match(page, /Asked about 1,900 times a month in ChatGPT/);
     assert.match(page, /Google suggests it as people type \(UK\)/);
     assert.match(page, /Google shows it under People also ask \(UK\)/);
-    assert.match(page, /Tested in ChatGPT: 2 businesses named, including Big Agency, Other Co\. [^<]+ wasn't\./);
+    assert.match(page, /Tested in ChatGPT: 2 providers named, including Big Agency, Other Co\. [^<]+ wasn't\.<br>It read: lists\.example, directory\.example\. Get onto these to be cited for it\./);
+    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:/);
+    assert.match(page, /<label class="pf-select"><span class="sr">What to do<\/span><select name="do:/);
     assert.match(page, /Fills a gap in the journey: no direct evidence/);
     assert.doesNotMatch(page, /Fixing it yourself/, 'dropped: nobody named');
     assert.match(page, /<option value="new:decision" selected>New group: Decision: checking before they commit<\/option>/);
@@ -1575,6 +1578,31 @@ if (BASE) {
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /Find, edit and add prompts on the <a href="\/admin\/brands\/[^/]+\/prompts\/">Prompts page<\/a>/);
     assert.doesNotMatch(settings, /data-save="prompts-save"/);
+    // Review the whole list: a verdict on every prompt, then the new intents; Use this list applies them.
+    const rv = await post('/admin/action', { action: 'prompts-find', token: slug, value: 'review' }).then((x) => x.json());
+    assert.equal(rv.ok, true, rv.error);
+    assert.match(rv.message, /Reviewing the whole list/);
+    let rpage = '';
+    for (let i = 0; i < 6; i++) {
+      await fetch(cronUrl);
+      rpage = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+      if (/Finished [^<]+<\/span><b>100%/.test(rpage)) break;
+    }
+    assert.match(rpage, /<h3>Your prompts<\/h3><p class="sec-note">\d+ to keep, \d+ to reword and \d+ to drop\./);
+    assert.match(rpage, /class="pf-idea pf-v is-reword"[\s\S]*?<span>Reworded<\/span><input type="text" name="w:\d+:0"/);
+    assert.match(rpage, />Use this list<\/button>/);
+    const vids = [...rpage.matchAll(/class="pf-idea pf-v is-(keep|reword|drop)">[\s\S]*?name="do:(\d+)"/g)].map((m) => [m[1], m[2]]);
+    const textBefore = rpage.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+    const nBefore = (textBefore.match(/^\d+\. /gm) || []).length;
+    const fields = Object.fromEntries(vids.map(([v, id]) => [`do:${id}`, v]));
+    const used = await act('prompts-ideas', slug, fields);
+    assert.equal(used.ok, true, used.error);
+    assert.match(used.message, /^The list is updated from the review/);
+    const after2 = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    const text2 = after2.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1];
+    const drops = vids.filter(([v]) => v === 'drop').length;
+    assert.equal((text2.match(/^\d+\. /gm) || []).length, nBefore - drops, 'dropped prompts are gone');
+    assert.match(text2, /\(reworded\)/, 'reworded in place');
     assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
   });
 
