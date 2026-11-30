@@ -114,7 +114,7 @@ const clientBar = (brand, adminHref, token, extra = '') =>
 // pages and taken out of the client's link and the PDF (OWNER_ONLY below).
 const OWNER_ONLY = ['[data-owner]'];
 const STRIP = [
-  'form', '[data-action]', '[data-toggle]', '[data-admin]', '.run-strip', '.run-bar', '.tools', '.new-audit', 'details.ov-edit',
+  'form', '[data-action]', '[data-toggle]', '[data-admin]', '.run-strip', '.run-cards', '.run-bar', '.tools', '.new-audit', 'details.ov-edit',
   'section.method', 'section.rmethod', '#check', 'dl.facts',
 ];
 

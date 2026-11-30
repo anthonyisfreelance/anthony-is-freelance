@@ -1178,12 +1178,13 @@ if (BASE) {
     assert.match(r.message, /21 questions\. 4 answered so far/);
     // Runs go on the Runs pages now, never on the client's pages.
     const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    runId = Number(page.match(/class="run-line" data-run="(\d+)"/)?.[1]);
-    assert.ok(runId, 'a progress line on the Runs page');
-    assert.match(page, new RegExp(`class="run-strip" data-brand="${slug}"[\\s\\S]*data-run="${runId}"`), 'run strip on the Runs page');
+    runId = Number(page.match(/class="run-card is-running" data-engine="chatgpt" data-run="(\d+)"/)?.[1]);
+    assert.ok(runId, 'a filling card on the Runs page');
+    assert.match(page, new RegExp(`class="run-cards" data-brand="${slug}"[\\s\\S]*data-run="${runId}"`), 'cards on the Runs page');
+    assert.match(page, /<p class="runs-sum" aria-live="polite">\d+ of \d+ assistants finished\. [^<]*ChatGPT[^<]* (is|are) running\./, 'one line for the whole issue');
     assert.match(page, /data-action="run-stop" data-token="\d+"/, 'Stop on the Runs page');
     const all = await get('/admin/runs/').then((x) => x.text());
-    assert.match(all, new RegExp(`id="${slug}"[\\s\\S]*class="run-strip" data-brand="${slug}"`), 'and on the all-clients Runs page');
+    assert.match(all, new RegExp(`id="${slug}"[\\s\\S]*class="run-cards" data-brand="${slug}"`), 'and on the all-clients Runs page');
     for (const t of ['overview/', '', 'competitors/']) {
       const other = await get(`/admin/brands/${slug}/${t}`).then((x) => x.text());
       assert.doesNotMatch(other, /Run in progress|data-action="run-now"|class="run-bar"/, `no runs on ${t || 'the assistant page'}`);
@@ -1376,7 +1377,7 @@ if (BASE) {
     const r = await act('run-now', slug);
     assert.equal(r.ok, true, r.error);
     const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    const id = Number(page.match(/class="run-line" data-run="(\d+)"/)?.[1]);
+    const id = Number(page.match(/data-engine="chatgpt" data-run="(\d+)"/)?.[1]);
     const s = await act('run-stop', String(id));
     assert.equal(s.ok, true);
     const g = (await act('run-step', String(id))).progress;
@@ -1384,7 +1385,7 @@ if (BASE) {
     assert.match(g.label, /^Stopped: \d+ of \d+ answered, so no page uses this run\.$/);
     assert.equal(g.left, 'Stopped');
     const after = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    assert.match(after, /<td>Stopped<\/td>[\s\S]*?<tr class="why-row"><td colspan="4"><p class="run-why">The run of [^<]+ got \d+ of \d+ answers, so no page uses it\./);
+    assert.match(after, /class="run-card is-stopped" data-engine="chatgpt">[\s\S]*?<p class="rc-state">Stopped<\/p>[\s\S]*?<p class="run-why">The run of [^<]+ got \d+ of \d+ answers, so no page uses it\./);
   });
 
   await test('no credit: the rest of the run fails at once, the run is marked failed and the Runs page says why', async () => {
@@ -1394,8 +1395,8 @@ if (BASE) {
     const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
     assert.equal(r.ok, true, r.error);
     const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    assert.match(page, /<th scope="row">ChatGPT<\/th>[\s\S]*?<td>Failed<\/td>[\s\S]*?<tr class="why-row"><td colspan="4"><p class="run-why">The run of [^<]+ got 0 of \d+ answers, so no page uses it\. \d+ failed: The OpenAI account is out of credit or over its spending limit\.<\/p>/);
-    assert.match(page, /<th scope="row">ChatGPT<\/th><td class="when">[^<]+<span>Named in \d+ of \d+ answers<\/span>/, 'the last good run still shows as last finished');
+    assert.match(page, /class="run-card is-failed" data-engine="chatgpt">[\s\S]*?<p class="rc-state">Failed<\/p>[\s\S]*?<p class="run-why">The run of [^<]+ got 0 of \d+ answers, so no page uses it\. \d+ failed: The OpenAI account is out of credit or over its spending limit\.<\/p>/);
+    assert.match(page, /data-engine="chatgpt">[\s\S]*?<p class="rc-sub">Last finished [^<]+\. Named in \d+ of \d+ answers\.<\/p>/, 'the last good run still shows as last finished');
     // Said at the top of the start screen and the all-clients Runs page too.
     for (const path of ['/admin/', '/admin/runs/']) {
       assert.match(await get(path).then((x) => x.text()), /<div class="runs-notes credit"><p class="aio-note"><b>ChatGPT:<\/b> The OpenAI account is out of credit or over its spending limit\. Its run of [^<]+ failed\. Put that right, then press Run\.<\/p>/, path);
@@ -1413,13 +1414,13 @@ if (BASE) {
     let page = '';
     for (let i = 0; i < 20; i++) {
       page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-      const row = page.match(/<th scope="row">ChatGPT<\/th>[\s\S]*?<\/tr>/)[0];
+      const row = page.match(/data-engine="chatgpt"[\s\S]*?<\/article>/)[0];
       const going = row.match(/data-action="run-stop" data-token="(\d+)"/);
       if (!going) break;
       await post('/admin/action', { action: 'runs-step', token: slug, ids: going[1], turn: 100 + i });
     }
-    const row = page.match(/<th scope="row">ChatGPT<\/th>[\s\S]*?<\/tr>(<tr class="why-row">[\s\S]*?<\/tr>)?/)[0];
-    assert.match(row, /<td>Failed<\/td>/, 'every answer came back, but none was fully scored');
+    const row = page.match(/data-engine="chatgpt"[\s\S]*?<\/article>/)[0];
+    assert.match(row, /<p class="rc-state">Failed<\/p>/, 'every answer came back, but none was fully scored');
     assert.match(row, /got its answers, but \d+ could only be scored by rule, so no page uses it\./);
     const last = row.match(/data-action="rescore" data-token="(\d+)"/);
     assert.ok(last, 'Re-score offered');
