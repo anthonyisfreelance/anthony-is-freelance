@@ -438,6 +438,13 @@ client emails from Gmail).
 `wrangler.jsonc` adds the D1 binding, the vars, a cron trigger (`*/5 * * * *`) and `/report/*` to
 `run_worker_first`. The worker's `scheduled` handler (`worker/index.js`) calls the runner.
 
+**Speed.** Each minute the cron sends one call per assistant with answers waiting to the worker
+itself (the `SELF` service binding in `wrangler.jsonc`, path `/internal/batch`, signed with
+`INSIGHTS_INTERNAL_KEY` or, without it, `DOCS_SECRET`), and each call asks and scores up to 6 of that
+assistant's answers (`INSIGHTS_ENGINE_BATCH`, at most 8) with its own Workers Free limits. A whole
+issue (every assistant) takes about 15 to 20 minutes instead of over two hours. A rate limit pauses
+only that assistant until the next minute. Without the binding or a key, the cron does one batch.
+
 **Limits.** The build is designed for Workers Free: 10 ms of CPU per request and per cron run
 (waiting on OpenAI doesn't count), 50 subrequests and 50 D1 queries per invocation, 5 cron
 triggers per account. A batch of 4 uses about 15 subrequests and queries. Cloudflare says each

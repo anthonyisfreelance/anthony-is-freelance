@@ -5,6 +5,9 @@
   "name": "anthony-is-freelance",
   "compatibility_date": "2026-10-18",
   "main": "./worker/index.js",
+  // The worker calls itself, so the insights cron can work through each assistant's answers in
+  // parallel, each call with its own limits (worker/insights/runner.js, workBatches).
+  "services": [{ "binding": "SELF", "service": "anthony-is-freelance" }],
   // nodejs_compat and the browser binding are for the client documents' PDFs (worker/docs/pdf.js).
   "compatibility_flags": ["nodejs_compat"],
   "browser": { "binding": "BROWSER" },
@@ -57,6 +60,8 @@
       "/report/*",
       // The client's private link to their report on insights.anthonyis.uk (worker/insights/client.js).
       "/c/*",
+      // The insights cron's parallel batches, through the worker's own binding (worker/insights/runner.js).
+      "/internal/*",
       // The sample report anyone can open, to show a prospective client (worker/insights/samples.js).
       "/demo",
       "/demo/*",
