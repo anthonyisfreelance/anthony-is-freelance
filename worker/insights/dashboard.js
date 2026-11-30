@@ -592,8 +592,9 @@ function shortUrl(url) {
 
 // The trend: mention rate per run, overall and for groups A and B, with the launch date marked.
 export function trendChart(trend, brand) {
-  // A run still being asked is left off the line until it finishes (it is in the table below).
-  const points = [...trend].filter((t) => t.n && t.status !== 'running').sort((a, b) => a.started_at.localeCompare(b.started_at));
+  // Only finished runs that count are on the line: one still being asked, stopped short or failed
+  // is in the table below but isn't a result.
+  const points = [...trend].filter((t) => t.n && t.status === 'complete').sort((a, b) => a.started_at.localeCompare(b.started_at));
   if (points.length < 2) {
     return `<p class="muted">The trend line starts after the second run.</p>`;
   }
