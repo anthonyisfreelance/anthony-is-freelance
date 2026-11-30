@@ -222,7 +222,7 @@ export function coverTitle(o) {
   const g = o.pageOne ? dir(o.pageOne.now, o.pageOne.before) : 0;
   const c = o.x?.compare ? dir(found(o), found(o, 'before')) : 0;
   // Coming first is the news, whichever way the rates moved.
-  const first = o.ai?.tied?.length ? 'Joint first' : 'First';
+  const first = o.ai?.tied?.length ? 'Joint 1st' : '1st';
   if (o.ai?.me.answers && o.ai.place === 1) return g < 0 ? `${first} in AI answers, with Google to win back` : c > 0 ? `${first} in AI answers, and more people buying` : `${first} in AI answers`;
   const ups = [ai, g].filter((v) => v > 0).length;
   const downs = [ai, g].filter((v) => v < 0).length;
@@ -241,7 +241,16 @@ function heroBlock(o, h, media) {
   const check = r && r !== 'clean' ? `<p class="ov-badges"><a class="ov-badge check ${esc(r)}" href="${esc(h.check)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a></p>` : '';
   const first = overviewActions(o, h)[0];
   const todo = first ? `<p class="ov-first"><span>First thing to do</span>${first.title}</p>` : '';
-  return `<section class="ov-hero"${media.headline?.key ? ` data-issue="${esc(media.headline.key)}"` : ''}>
+  const issue = media.headline?.key ? ` data-issue="${esc(media.headline.key)}"` : '';
+  // With the homepage on file, it opens the report: the copy on the left, the phone running to
+  // the right edge of the screen.
+  if (media.phone) {
+    return `<section class="ov-hero with-phone"${issue}>
+    <div class="ov-copy">${heading('Search and discovery overview', title, 1)}${lede ? `<p class="ov-stand">${esc(lede)}</p>` : ''}${todo}${check}</div>
+    ${phoneTile(o.brand.name, media.phone)}
+  </section>`;
+  }
+  return `<section class="ov-hero"${issue}>
     <div class="ov-copy">${heading('Search and discovery overview', title, 1)}</div>
     <div class="ov-copy">${lede ? `<p class="ov-stand">${esc(lede)}</p>` : ''}${todo}${check}</div>
   </section>`;
@@ -391,7 +400,7 @@ const tint = (t) => (/^#[0-9a-f]{6}$/i.test(String(t || '')) ? t : '#d8d8d8');
 function floorBlock(o, h, media, days) {
   const b = days?.length ? behaviourOf(days) : null;
   const has = b && b.totals.sessions;
-  if (!media.phone && !has) return '';
+  if (!media.page && !has) return '';
   const w = has ? b.worst[0] : null;
   const pct = (v) => (v == null ? '–' : `${v < 10 && v > 0 ? Math.round(v * 10) / 10 : Math.round(v)}%`);
   const path = (url) => {
@@ -409,7 +418,7 @@ function floorBlock(o, h, media, days) {
       </dl>`
     : '';
   return `<section class="ov-floor">
-    ${media.phone ? phoneTile(o.brand.name, media.phone) : ''}
+    ${media.page ? phoneTile(o.brand.name, { ...media.page, alt: `${o.brand.name}'s ${path(media.page.url)} on a phone${media.page.taken_at ? `, ${fmtDate(media.page.taken_at)}` : ''}` }) : ''}
     <div class="ov-copy">
       ${heading('Behaviour', 'On the shop floor', 2, has ? behaviourHeadline(b) : 'Connect Microsoft Clarity to see where people get stuck: rage clicks, dead clicks and quick backs, page by page.')}
       ${two}
@@ -830,6 +839,13 @@ body.site .sum-nums .verdict.close, body.site .sum-score .verdict.close { border
 body.site .sum-nums .verdict.behind, body.site .sum-score .verdict.behind { border-color: var(--line); }
 body.site .h2h td.beat { color: var(--ink); background: var(--box); }
 html:has(body.site) { background: #ffffff; }
+/* Plain pages (clients, all runs, settings, samples, sign in): full width with the page margin,
+   and the spacing between blocks they had before. */
+body.site.plain .sheet { padding-bottom: 40px; }
+body.site.plain .sheet > * + * { margin-top: 40px; }
+body.site.plain .sheet > .tools { margin-top: auto; }
+body.site.plain .sheet > * { min-width: 0; }
+@media (max-width: 900px) { body.site.plain .sheet > * + * { margin-top: 24px; } }
 
 /* ---- QA round, 29 November 2026 ---- */
 /* The menu stays at the top as the page scrolls; the second row is a light grey band. */
@@ -945,8 +961,47 @@ body.site .site-card .when { margin-top: 16px; }
 body.site .site-form { margin-top: 24px; }
 /* Show the detail: a solid black button. */
 body.site details.ga-more > summary::before { background: var(--ink); border-color: var(--ink); color: #ffffff; }
+
+/* ---- QA round 4, 30 November 2026 ---- */
+/* The menu row: the date and the links share the same centre line, with even room above and below. */
+body.site .tabs-row { align-items: center; }
+body.site .tabs-row > .aside { padding: 8px 0; }
+/* A grey second row is line enough under the menu. */
+body.site .sheet:has(> .sub-tabs) > .tabs-row { border-bottom: 0; }
+/* Every page opens with its heading and copy lined up at the top. */
+.ov-hero.tab { align-items: start; }
+/* Who is named most: the picture already separates it from the next section. */
+.ai-field + .ov-sec { border-top: 0; }
+/* Question by question: each band's heading stays in view under the sticky menu while its list scrolls. */
+@media (min-width: 761px) { .ai-qs .qs-head { position: sticky; top: 96px; align-self: start; } }
+/* The detail: a line and the same room above it as every section below. */
+body.site .detail-h { margin-top: 0; padding-top: 80px; border-top: 1px solid var(--line); }
+/* What to do next: number, heading, then Why, Do and Measure in the right half, on the same
+   centre line as the sections above. Where you win uses the same columns and number size. */
+body.site .steps.wins .n { font-size: 64px; }
+@media (min-width: 1024px) {
+  body.site .steps li { grid-template-columns: 112px minmax(0, 1fr) calc(50% - 12px); column-gap: 24px; }
+  body.site .steps .step { display: contents; }
+  body.site .steps .step h3 { grid-column: 2; margin: 0; }
+  body.site .steps .step .step-rows { grid-column: 3; margin: 0; }
+  body.site .steps .step .step-rows > div:first-child { padding-top: 0; border-top: 0; }
+  body.site .steps.wins .win { grid-column: 2 / -1; }
+}
+/* Closest competitors: bigger figures, the % blue as well. */
+body.site .rcard .big { font-size: 80px; }
+body.site .rcard .big small { font-size: 1em; color: inherit; }
+/* The Overview opens with the homepage: copy on the left, the phone running to the right edge. */
+.ov-hero.with-phone { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; align-items: center; padding: 0; }
+.ov-hero.with-phone > .ov-copy { padding: 80px 0 80px 24px; }
+.ov-hero.with-phone > .ov-phone { margin: 0; }
+/* Cited pages: the address sits under the page title, not under the number. */
+td .pg .n { font: 500 14px/1.5 var(--display); color: var(--muted); }
 @media (max-width: 1023px) {
   .ov-next { grid-template-columns: 64px minmax(0, 1fr); }
+  body.site .rcard .big { font-size: 56px; }
+  body.site .tabs-row > .aside { padding: 12px 0 0; }
+  .ov-hero.with-phone { grid-template-columns: 1fr; gap: 0; }
+  .ov-hero.with-phone > .ov-copy { padding: 48px 24px; }
 }
 @media (max-width: 900px) {
   body.site .sec h2, body.site .sec.full > h2, body.site .detail-h, body.site .summary h2.ov-h2 { font-size: 28px; }

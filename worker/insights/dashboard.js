@@ -278,8 +278,11 @@ export const namesText = (list) => {
   return n.length <= 2 ? n.join(' and ') : `${n[0]}, ${n[1]} and ${n.length - 2} more`;
 };
 export const nameList = (list) => esc(namesText(list));
-const ORD = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
-export const ordWord = (n) => ORD[n - 1] || `number ${n}`;
+// Places as figures (2nd, 3rd, 21st): the pages are full of numbers, so they read better that way.
+export const ordWord = (n) => {
+  const v = Math.abs(n) % 100;
+  return `${n}${(v >= 11 && v <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[v % 10] || 'th')}`;
+};
 
 // The finding, in one sentence a client can repeat: how many answers name them, and how that
 // compares with the business named most. Counts first, because the bases are small.
@@ -302,7 +305,7 @@ export function leadTitle(board) {
   if (!me) return 'Not named yet';
   if (rank === 1) return tied.length ? 'Joint most named' : 'Named more than anyone';
   const w = ordWord(rank);
-  return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
+  return `${tied.length ? 'Joint ' : ''}${w} of ${list.length} businesses`;
 }
 
 export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '', { shop = false, link = null } = {}) {
@@ -541,7 +544,7 @@ const kindPill = (x) => (x.own ? '<span class="pill own">Own site</span>' : TAGS
 
 export function citedTables(m) {
   const pages = m.topPages
-    .map((p, i) => `<tr><td><span class="n">${i + 1}</span>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(shortUrl(p.url))}</span></td><td>${kindPill(p)}</td><td class="r">${p.answers}</td></tr>`)
+    .map((p, i) => `<tr><td><div class="pg"><span class="n">${i + 1}</span><div>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(shortUrl(p.url))}</span></div></div></td><td>${kindPill(p)}</td><td class="r">${p.answers}</td></tr>`)
     .join('');
   const domains = m.topDomains
     .map((d) => `<tr><td>${esc(d.domain)}</td><td>${kindPill(d)}</td><td class="r">${d.answers}</td><td class="r">${pctText(d.answers, m.scored)}</td></tr>`)

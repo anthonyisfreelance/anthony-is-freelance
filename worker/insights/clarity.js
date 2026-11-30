@@ -232,15 +232,17 @@ export async function clarityDays(env, brandId, today) {
 
 /* ---------- Phone screenshots of the pages it flags ---------- */
 
-export async function shootPages(env, brand, urls) {
+// tall: the whole page as well, top to bottom (the shop floor's page scrolls on the Overview).
+export async function shootPages(env, brand, urls, { tall = false } = {}) {
   const d = db(env);
   let taken = 0;
   for (const url of urls.slice(0, SHOTS)) {
-    const { bytes, type, tint } = await capture(env, url, new URL(url).pathname);
+    const shot = await capture(env, url, new URL(url).pathname, { tall });
     await d
-      .prepare(`INSERT INTO page_shots (brand_id, url, type, image, tint, taken_at) VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(brand_id, url) DO UPDATE SET type = excluded.type, image = excluded.image, tint = excluded.tint, taken_at = excluded.taken_at`)
-      .bind(brand.id, url, type, bytes, cleanColour(tint), now())
+      .prepare(`INSERT INTO page_shots (brand_id, url, type, image, tint, taken_at, tall, tall_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(brand_id, url) DO UPDATE SET type = excluded.type, image = excluded.image, tint = excluded.tint, taken_at = excluded.taken_at,
+        tall = coalesce(excluded.tall, page_shots.tall), tall_type = coalesce(excluded.tall_type, page_shots.tall_type)`)
+      .bind(brand.id, url, shot.type, shot.bytes, cleanColour(shot.tint), now(), shot.tall || null, shot.tallType || null)
       .run();
     taken++;
   }
@@ -248,13 +250,50 @@ export async function shootPages(env, brand, urls) {
 }
 
 export async function pageShots(env, brandId) {
-  const { results } = await db(env).prepare(`SELECT url, tint, taken_at FROM page_shots WHERE brand_id = ?`).bind(brandId).all();
+  const { results } = await db(env).prepare(`SELECT url, tint, taken_at, tall IS NOT NULL AS has_tall FROM page_shots WHERE brand_id = ? AND image IS NOT NULL`).bind(brandId).all();
   return new Map(results.map((r) => [r.url, r]));
 }
 
-export async function pageShotImage(env, brandId, url) {
-  const row = await db(env).prepare(`SELECT type, image FROM page_shots WHERE brand_id = ? AND url = ?`).bind(brandId, url).first();
+export async function pageShotImage(env, brandId, url, { tall = false } = {}) {
+  const row = await db(env).prepare(`SELECT type, image, tall, tall_type FROM page_shots WHERE brand_id = ? AND url = ?`).bind(brandId, url).first();
+  if (tall && row?.tall) return { bytes: new Uint8Array(row.tall), type: row.tall_type };
   return row?.image ? { bytes: new Uint8Array(row.image), type: row.type } : null;
+}
+
+// The page on the Overview's shop floor: the most visited page after the homepage, from Clarity.
+// The homepage itself is at the top of the Overview.
+export function floorPage(b) {
+  return (b?.pages || []).find((p) => {
+    try {
+      return new URL(p.url).pathname !== '/';
+    } catch {
+      return false;
+    }
+  }) || null;
+}
+
+// Kept fresh without pressing anything: one client a cron tick whose shop-floor page has no
+// whole-page picture from the last week is photographed. A try that fails is noted, so it waits a
+// day before the next.
+export async function floorSweep(env, today) {
+  if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return null;
+  const d = db(env);
+  const { results } = await d.prepare(`SELECT * FROM brands WHERE active = 1 AND EXISTS (SELECT 1 FROM clarity_days c WHERE c.brand_id = brands.id) ORDER BY id`).all();
+  for (const brand of results) {
+    const p = floorPage(behaviourOf(await clarityDays(env, brand.id, today)));
+    if (!p) continue;
+    const had = await d.prepare(`SELECT taken_at, tall IS NOT NULL AS has_tall FROM page_shots WHERE brand_id = ? AND url = ?`).bind(brand.id, p.url).first();
+    if (had?.has_tall && Date.now() - Date.parse(had.taken_at) < 7 * 864e5) continue;
+    if (had && !had.has_tall && Date.now() - Date.parse(had.taken_at) < 864e5) continue;
+    try {
+      await shootPages(env, brand, [p.url], { tall: true });
+    } catch (e) {
+      console.error('[insights] shop floor shot', brand.id, e.message);
+      await d.prepare(`INSERT INTO page_shots (brand_id, url, taken_at) VALUES (?, ?, ?) ON CONFLICT(brand_id, url) DO UPDATE SET taken_at = excluded.taken_at`).bind(brand.id, p.url, now()).run();
+    }
+    return { brand: brand.id, url: p.url };
+  }
+  return null;
 }
 
 /* ---------- The tab ---------- */

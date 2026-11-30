@@ -18,7 +18,7 @@ import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
 import { sorter, LISTABLE, namesSite } from './sources.js';
 import { cleanSite } from './score.js';
-import { capture, cleanColour } from './screen.js';
+import { capture, cleanColour, BlockedError } from './screen.js';
 import { bigArrow, words, badge } from './tone.js';
 
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
@@ -215,6 +215,7 @@ export async function checkRival(env, brand, key, name, domain) {
     shot = await capture(env, `${base}/`, name, { tall: true });
   } catch (e) {
     checks.shotError = String(e.message || e).slice(0, 160);
+    if (e instanceof BlockedError) checks.shotBlocked = e.status;
   }
   await db(env)
     .prepare(`INSERT INTO rivals (brand_id, rkey, name, domain, checks, type, image, tint, checked_at, tall, tall_type) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -223,6 +224,8 @@ export async function checkRival(env, brand, key, name, domain) {
       tall = CASE WHEN excluded.image IS NOT NULL THEN excluded.tall ELSE rivals.tall END, tall_type = CASE WHEN excluded.image IS NOT NULL THEN excluded.tall_type ELSE rivals.tall_type END`)
     .bind(brand.id, key, name.slice(0, 120), site, JSON.stringify(checks), shot?.type || null, shot?.bytes || null, shot ? cleanColour(shot.tint) : null, now(), shot?.tall || null, shot?.tallType || null)
     .run();
+  // Turned away: an older picture may be of the same error page, so none is kept.
+  if (checks.shotBlocked) await db(env).prepare(`UPDATE rivals SET type = NULL, image = NULL, tall = NULL, tall_type = NULL WHERE brand_id = ? AND rkey = ?`).bind(brand.id, key).run();
   return { ok: true };
 }
 
@@ -358,7 +361,8 @@ export function sitesSection(c, sites, slug, sample) {
       const s = sites.get(r.key);
       const ch = s?.checks || {};
       const p = topPhone({ key: r.key, name: r.name, isBrand: false }, { brand: { slug }, sites });
-      const img = p && !p.placeholder ? phoneTile(r.name, p) : '<div class="noshot">No screenshot yet</div>';
+      const img = p && !p.placeholder ? phoneTile(r.name, p)
+        : `<div class="noshot">${ch.shotBlocked ? 'Their site turns automated browsers away, so there is no screenshot' : 'No screenshot yet'}</div>`;
       const facts = s
         ? `<ul class="checks">
           <li class="${ch.schema?.length ? 'ok' : 'no'}">${ch.schema?.length ? `Schema: ${esc(ch.schema.slice(0, 4).join(', '))}` : 'No schema found on the homepage'}</li>
