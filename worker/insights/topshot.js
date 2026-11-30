@@ -51,6 +51,7 @@ export async function topShots(env, limit = 1) {
 // schema, llms.txt, robots.txt) once a week. Each check is one Browser Rendering screenshot, about
 // 15 seconds of the free 10 minutes a day; the fetches cost nothing.
 const WEEK_MS = 7 * 86400000;
+const DAY_MS = 86400000;
 export async function rivalSweep(env) {
   if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return null;
   const d = db(env);
@@ -73,7 +74,8 @@ export async function rivalSweep(env) {
     const list = run.engine === 'chatgpt' ? c.rivals.slice(0, 5) : c.top && !c.top.isBrand ? [c.top] : [];
     const due = list.find((r) => {
       const was = sites.get(r.key);
-      return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < WEEK_MS);
+      // Checked once a week; a check that got no screenshot (a slow or blocked homepage) is tried again the next day.
+      return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < (was.has_image ? WEEK_MS : DAY_MS));
     });
     if (!due) continue;
     try {
