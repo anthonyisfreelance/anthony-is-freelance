@@ -611,3 +611,33 @@ Everything in the docs Security section applies here too (`worker/docs/README.md
 **Motion.** Bars grow from the left and the line charts draw left to right, on an easy ease, the
 first time each comes into view (the script in `pages.js` adds `grow-in` to the page and `grown` to
 each as it shows). With reduced motion, without scripts and in the PDF they are simply there.
+
+## Prompts page and the prompt finder
+
+Each client has a **Prompts** page in the admin bar (`/admin/brands/<slug>/prompts/`, admin only):
+the prompt finder, the prompt list editor (moved here from Settings) and the questions people
+really ask. A new brand opens on it.
+
+**Find prompts** (`promptfinder.js`) suggests prompts from what people really ask, in three steps
+the cron runs a minute apart through the worker's own binding (`/internal/prompts`, signed), so a
+find takes about three minutes and carries on with the page closed:
+
+1. **Understand.** Claude (web search) reads the client's site: what it sells, shop or service,
+   where it serves, who buys, and four to six short generic phrases buyers use.
+2. **Gather.** Real prompts from DataForSEO's LLM Mentions database (`llm_mentions/search/live`:
+   questions people asked ChatGPT and Google's AI, with about how often a month), for each phrase
+   on both, and for the sites of the client's top three rivals on ChatGPT. UK first; DataForSEO's
+   default (US) when there's no UK data, and the ideas say "US data". Plus the client's whole
+   questions from Search Console (the latest audit) and the searches the assistants ran in the
+   latest runs. About $1.50 of DataForSEO a find.
+3. **Write.** Claude turns the evidence into about 36 prompts across the buying journey (problem,
+   options, shortlist, decision), worded for a shop or a service, each pointing at the evidence it
+   came from. At most six may have no evidence, only to fill a thin stage, and they say so.
+
+Ideas (`prompt_ideas`) wait on the page with their evidence ("Asked about 1,900 times a month in
+ChatGPT", "Your site showed for it on Google 120 times", "The assistants searched this in 6
+answers") and the quotes behind them. Each can be reworded, put in any group (or a new group for
+its stage) and set to Track it or Not useful; Save choices adds the tracked ones to the end of
+their groups through the list editor's own save, so history works as usual. Nothing is added on
+its own, and a new find replaces the ideas still waiting. Claude is used when `ANTHROPIC_API_KEY`
+is set, else OpenAI. Fakes: `INSIGHTS_FAKE_AI=1`.

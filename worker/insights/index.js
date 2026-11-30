@@ -32,7 +32,7 @@ import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError, internalOk, engineBatch } from './runner.js';
 import { visibilityContent, progressOf, answerBody, methodNote, summarise } from './dashboard.js';
 import { headlineFor, saveHeadline } from './headline.js';
-import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runsPage } from './pages.js';
+import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runsPage, promptListSection } from './pages.js';
 import { datePicker } from './dates.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { flagKey } from './score.js';
@@ -61,7 +61,8 @@ import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compar
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
-import { sourceMarks, saveSources, sourcesSection, autoSort } from './sources.js';
+import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
+import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
 import { shopDomain, shopifyReady, shopifyConnected, shopifyConnect, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
@@ -144,6 +145,13 @@ export async function insights(request, env, ctx) {
       if (!ENGINES[engine] || !(await internalOk(env, engine, request.headers.get('x-insights-internal')))) return new Response('Not found', { status: 404 });
       await ensureSchema(env);
       return json({ engine, ...(await processBatch(env, { engine, limit: engineBatch(env) })) });
+    }
+    // One step of a prompt find, called by the cron through the same binding (promptfinder.js).
+    if (parts[0] === 'internal' && parts[1] === 'prompts' && request.method === 'POST') {
+      const id = Number(url.searchParams.get('find')) || 0;
+      if (!id || !(await internalOk(env, `prompts-${id}`, request.headers.get('x-insights-internal')))) return new Response('Not found', { status: 404 });
+      await ensureSchema(env);
+      return json(await stepFind(env, id, (brandId) => finderCtx(env, brandId)));
     }
     // Shopify's install link and approval for a client's store (shopify.js). No login: Shopify signs it.
     if (parts[0] === 'shopify' && request.method === 'GET') {
@@ -437,8 +445,15 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return cleanPage(html(await shell({ ...o, aside: datePicker({ label: issue?.label || 'No issue yet', days: list, as: issue && as ? issue.day : as, href: dateHref }) })), { slug: brand.slug, as });
   };
   if (tab === 'settings' && rest.length === 1) {
-    const [prompts, left, list, audit, ai] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id), latestAudit(env, brand.id), searchesRan(env, brand.id)]);
-    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day, real: { google: audit?.data?.search?.asked?.list || [], ai } }));
+    const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
+    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
+  }
+  if (tab === 'prompts' && rest.length === 1) {
+    const [prompts, find, ideas, audit, ai] = await Promise.all([getPrompts(env, brand.id), latestFind(env, brand.id), ideasOf(env, brand.id), latestAudit(env, brand.id), searchesRan(env, brand.id)]);
+    const content = `<style>${FINDER_CSS}</style>${tabHero({ eyebrow: 'Prompts', title: 'What to ask the assistants', copy: esc(`The questions asked for ${brand.name} every week. Find them from what people really ask, then edit the list.`) })}
+      ${promptsTab({ brand, find, ideas, prompts })}
+      ${promptListSection({ brand, prompts, real: { google: audit?.data?.search?.asked?.list || [], ai } })}`;
+    return html(await shell({ base, brand, active: tab, content }));
   }
   if (tab === 'answers' && rest[1] && rest.length === 2) {
     const a = await db(env)
@@ -865,6 +880,24 @@ async function searchesRan(env, brandId) {
   return [...ran.entries()].map(([query, answers]) => ({ query, answers })).sort((a, b) => b.answers - a.answers || a.query.localeCompare(b.query)).slice(0, 30);
 }
 
+// What a prompt find needs about a client: its prompts, shop or service, its Google questions,
+// the assistants' searches and its main rivals' sites.
+async function finderCtx(env, brandId) {
+  const row = await db(env).prepare(`SELECT slug FROM brands WHERE id = ?`).bind(brandId).first();
+  const brand = row ? await getBrand(env, row.slug) : null;
+  if (!brand) return null;
+  const { results } = await db(env).prepare(`SELECT max(id) AS id FROM runs WHERE brand_id = ? AND status = 'complete' GROUP BY engine`).bind(brand.id).all();
+  const [prompts, audit, ai, marks, rows] = await Promise.all([
+    getPrompts(env, brand.id),
+    latestAudit(env, brand.id),
+    searchesRan(env, brand.id),
+    sourceMarks(env, brand.id),
+    Promise.all((results || []).map((r) => competitorRows(env, r.id))).then((x) => x.flat()),
+  ]);
+  const rivals = sitesIn(rows, sorter(rows, brand, marks)).filter((s) => s.kind === 'rival').map((s) => s.domain).slice(0, 3);
+  return { brand, prompts: prompts.map((p) => p.text), kind: audit ? (goalFor(brand, audit).shop ? 'shop' : 'service') : '', google: audit?.data?.search?.asked?.list || [], ai, rivals };
+}
+
 // The cited sites behind each assistant's newest finished run, sorted by AI where nobody has.
 async function sortBrandSources(env, brand) {
   const { results } = await db(env).prepare(`SELECT max(id) AS id FROM runs WHERE brand_id = ? AND status = 'complete' GROUP BY engine`).bind(brand.id).all();
@@ -1019,7 +1052,7 @@ async function act(env, body, ctx, request, base) {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
       .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
-    return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
+    return json({ ok: true, message: 'Brand added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
   }
 
   // The client's private link: make (or replace) it, or switch it off.
@@ -1123,6 +1156,25 @@ async function act(env, body, ctx, request, base) {
       return json({ ok: true, message: 'Cover image saved.' });
     } catch (e) {
       if (e instanceof CoverError) return json({ ok: false, error: e.message }, 400);
+      throw e;
+    }
+  }
+
+  if (body.action === 'prompts-find') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const r = await startFind(env, brand);
+    return json({ ok: true, message: r.already ? 'A find is already going.' : 'Finding prompts. Ideas show here in about three minutes.', go: `/admin/brands/${brand.slug}/prompts/` });
+  }
+  if (body.action === 'prompts-ideas') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    try {
+      const r = await applyIdeas(env, brand, f);
+      if (!r.added && !r.dropped) return json({ ok: false, error: 'Choose Track it or Not useful for at least one idea.' }, 400);
+      return json({ ok: true, message: `${r.added ? `${r.added === 1 ? 'One prompt' : `${r.added} prompts`} added to the list` : ''}${r.added && r.dropped ? ', ' : ''}${r.dropped ? `${r.dropped} set aside` : ''}.`, go: `/admin/brands/${brand.slug}/prompts/` });
+    } catch (e) {
+      if (e instanceof FinderError) return json({ ok: false, error: e.message }, 400);
       throw e;
     }
   }
@@ -1298,8 +1350,11 @@ export async function insightsCron(env, when) {
   if (!out.topShots.length && (when.getUTCMinutes() % 5 === 0 || env.INSIGHTS_FAKE_AI === '1')) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
   // And on the minute after, the page on each client's shop floor.
   if (!out.topShots.length && !out.rival && (when.getUTCMinutes() % 5 === 1 || env.INSIGHTS_FAKE_AI === '1')) out.floor = await floorSweep(env, ukClock(when).day).catch((e) => (console.error('[insights] shop floor sweep', e.message), null));
-  // And each client's Shopify orders, once a day.
+  // Prompt finds going: a step each, every minute.
+  out.finds = await findsTick(env, (brandId) => finderCtx(env, brandId)).catch((e) => (console.error('[insights] prompt finds', e.message), null));
+  // Cited sites nobody has sorted, a few minutes after a run.
   if (when.getUTCMinutes() % 5 === 3 || env.INSIGHTS_FAKE_AI === '1') out.sources = await sourcesSweep(env).catch((e) => (console.error('[insights] sources sweep', e.message), null));
+  // And each client's Shopify orders, once a day.
   if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify) console.log('[insights] cron', JSON.stringify(out));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds) console.log('[insights] cron', JSON.stringify(out));
 }
