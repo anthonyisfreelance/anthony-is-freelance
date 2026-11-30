@@ -443,7 +443,9 @@ itself (the `SELF` service binding in `wrangler.jsonc`, path `/internal/batch`, 
 `INSIGHTS_INTERNAL_KEY` or, without it, `DOCS_SECRET`), and each call asks and scores up to 6 of that
 assistant's answers (`INSIGHTS_ENGINE_BATCH`, at most 8) with its own Workers Free limits. A whole
 issue (every assistant) takes about 15 to 20 minutes instead of over two hours. A rate limit pauses
-only that assistant until the next minute. Without the binding or a key, the cron does one batch.
+only that assistant until the next minute, and the answer keeps the reason it was turned away. Perplexity
+is asked one question at a time inside its batch, as it turns away several at once (`INSIGHTS_SERIAL`,
+a comma list of assistants, default `perplexity`). Without the binding or a key, the cron does one batch.
 
 **Limits.** The build is designed for Workers Free: 10 ms of CPU per request and per cron run
 (waiting on OpenAI doesn't count), 50 subrequests and 50 D1 queries per invocation, 5 cron
