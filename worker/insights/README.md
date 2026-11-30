@@ -480,14 +480,15 @@ Claude page.
   stops the rest of the run and emails Anthony, like OpenAI's.
 - Locally, `INSIGHTS_FAKE_CLAUDE=1` turns on canned answers read by the same code as real ones.
 
-**Perplexity.** An engine through Perplexity's Sonar API (`perplexityEngine` in `engine.js`), which
-searches the web on every question, located in the UK. It switches on when the secret
+**Perplexity.** An engine through Perplexity's Agent API (`perplexityEngine` in `engine.js`,
+`POST /v1/agent`; its Sonar chat API was retired on 27 September 2026), with the `fast` preset:
+Perplexity's own quick answer with a web search. It switches on when the secret
 `PERPLEXITY_API_KEY` is set (a key from Perplexity's API settings, with credit added there).
-- The model is `sonar`; set `PERPLEXITY_MODEL` to change it. Sources are its search results and
-  citations. It doesn't say what it searched for.
-- Cost (list price, checked 30 Nov 2026): $1 per million tokens in and out, plus $5 to $12 per 1,000
-  questions by how much it reads (medium here). About a dollar a run of 90 answers; the method note
-  works it out.
+- `PERPLEXITY_PRESET` changes the preset. A preset has no location setting, so the method note says
+  the answers aren't set to the UK.
+- Sources are the search results it read and any page the text cites; its searches are kept when
+  the API gives them. An error carries Perplexity's own reason (never the key).
+- Cost: Perplexity bills each answer's searches and tokens together; its API dashboard shows it.
 - Locally, `INSIGHTS_FAKE_PERPLEXITY=1`.
 
 **Shopify** (`shopify.js`). For shops: the store's own orders, so the Visits page can say how many
