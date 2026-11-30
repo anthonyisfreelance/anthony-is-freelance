@@ -321,6 +321,17 @@ await test('Claude and Perplexity: answers, sources, searches and what each erro
   assert.equal(perplexityProblem(503, '').retry, true);
 });
 
+await test('parallel batches: a signature is per assistant and per minute', async () => {
+  const { internalSig, internalOk } = await import('./runner.js');
+  const env = { DOCS_SECRET: 'test-secret' };
+  const m = Math.floor(Date.now() / 60000);
+  const sig = await internalSig(env, 'claude', m);
+  assert.equal(await internalOk(env, 'claude', sig), true);
+  assert.equal(await internalOk(env, 'gemini', sig), false, 'not for another assistant');
+  assert.equal(await internalOk(env, 'claude', await internalSig(env, 'claude', m - 5)), false, 'not an old one');
+  assert.equal(await internalOk({}, 'claude', sig), false, 'not without a key');
+});
+
 await test('Shopify: an install link is only taken when Shopify signed it', async () => {
   const { signedByShopify } = await import('./shopify.js');
   const { createHmac } = await import('node:crypto');
@@ -1621,6 +1632,13 @@ if (BASE) {
     assert.equal(redo.ok, true, redo.error);
     const t3 = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.ok(!t3.includes('Top of the list'), 'replaced by the new draft');
+  });
+
+  await test('parallel batches: the internal address only takes the worker\'s own signed calls', async () => {
+    const res = await fetch(`${BASE}/internal/batch?engine=chatgpt`, { method: 'POST', headers: { 'x-insights-internal': 'guess', 'cf-connecting-ip': ip() } });
+    assert.equal(res.status, 404);
+    const none = await fetch(`${BASE}/internal/batch?engine=chatgpt`, { method: 'POST', headers: { 'cf-connecting-ip': ip() } });
+    assert.equal(none.status, 404);
   });
 
   await test('Shopify connect: the open install address turns away what Shopify did not send', async () => {

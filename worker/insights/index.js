@@ -29,7 +29,7 @@ import { resend } from '../docs/mail.js';
 import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf, parse } from './db.js';
 import { parsePromptList, savePromptList } from './prompts.js';
 import { ENGINES, engineName, enginesOn } from './engine.js';
-import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError } from './runner.js';
+import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError, internalOk, engineBatch } from './runner.js';
 import { visibilityContent, progressOf, answerBody, methodNote, summarise } from './dashboard.js';
 import { headlineFor, saveHeadline } from './headline.js';
 import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runStrip, runsPage } from './pages.js';
@@ -138,6 +138,13 @@ export async function insights(request, env, ctx) {
     if (parts[0] === 'admin') return await withQa(request, env, await admin(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'report') return await withQa(request, env, await reportRoute(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'c') return await withQa(request, env, await clientLink(request, env, url, parts.slice(1), ctx));
+    // One assistant's batch of answers, called by the cron through the worker's own binding (runner.js).
+    if (parts[0] === 'internal' && parts[1] === 'batch' && request.method === 'POST') {
+      const engine = String(url.searchParams.get('engine') || '').slice(0, 40);
+      if (!ENGINES[engine] || !(await internalOk(env, engine, request.headers.get('x-insights-internal')))) return new Response('Not found', { status: 404 });
+      await ensureSchema(env);
+      return json({ engine, ...(await processBatch(env, { engine, limit: engineBatch(env) })) });
+    }
     // Shopify's install link and approval for a client's store (shopify.js). No login: Shopify signs it.
     if (parts[0] === 'shopify' && request.method === 'GET') {
       const r = await shopifyConnect(env, url, parts.slice(1), request.headers.get('cookie') || '');

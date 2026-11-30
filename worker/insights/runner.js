@@ -99,17 +99,18 @@ async function startSearchRun(env, brand, { kind, week }) {
 }
 
 // Asks and scores up to `limit` answers. Returns what it did.
-export async function processBatch(env, { limit = batchSize(env), runId = null } = {}) {
+// engine: only that assistant's answers (one of the cron's parallel batches, below).
+export async function processBatch(env, { limit = batchSize(env), runId = null, engine = null } = {}) {
   const d = db(env);
   const at = now();
   const stale = new Date(Date.now() - STALE_MS).toISOString();
   // A watched run's page works on its own run first; the cron takes whatever is next.
   const { results: claimed } = await d
     .prepare(`UPDATE answers SET status = 'working', claimed_at = ?, tries = tries + 1
-      WHERE id IN (SELECT id FROM answers WHERE (status = 'pending' OR (status = 'working' AND claimed_at < ?))
+      WHERE id IN (SELECT id FROM answers WHERE (status = 'pending' OR (status = 'working' AND claimed_at < ?))${engine ? ' AND engine = ?' : ''}
         ORDER BY ${runId ? 'run_id = ? DESC,' : ''} id LIMIT ?)
       RETURNING id, run_id, brand_id, prompt_id, prompt_text, grp, attempt, tries, engine`)
-    .bind(...[at, stale, ...(runId ? [runId] : []), limit])
+    .bind(...[at, stale, ...(engine ? [engine] : []), ...(runId ? [runId] : []), limit])
     .all();
 
   const done = { asked: 0, failed: 0, retry: 0, rescored: 0 };
@@ -306,6 +307,50 @@ export function isoWeek(day) {
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 
+// Each assistant's answers in parallel, each in an invocation of its own. On Workers Free one
+// invocation may make 50 subrequests, so one batch of 4 a minute took over two hours for a whole
+// issue; the worker calling itself (the SELF service binding) gives every assistant its own batch
+// and its own limits, so an issue takes about 15 to 20 minutes. The calls are signed with a key
+// only the worker has. Without the binding or a key, it falls back to one batch.
+const internalKey = (env) => String(env.INSIGHTS_INTERNAL_KEY || env.DOCS_SECRET || '');
+export const engineBatch = (env) => Math.min(8, Math.max(1, Number(env.INSIGHTS_ENGINE_BATCH) || 6));
+export async function internalSig(env, engine, minute) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(internalKey(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`insights-batch:${engine}:${minute}`));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function internalOk(env, engine, sig) {
+  if (!internalKey(env) || typeof sig !== 'string') return false;
+  const m = Math.floor(Date.now() / 60000);
+  for (const minute of [m, m - 1]) if ((await internalSig(env, engine, minute)) === sig) return true;
+  return false;
+}
+export async function workBatches(env) {
+  if (!env.SELF?.fetch || !internalKey(env)) return processBatch(env);
+  const stale = new Date(Date.now() - STALE_MS).toISOString();
+  const { results } = await db(env)
+    .prepare(`SELECT engine, count(*) AS n FROM answers WHERE status = 'pending' OR (status = 'working' AND claimed_at < ?) GROUP BY engine`)
+    .bind(stale)
+    .all();
+  const minute = Math.floor(Date.now() / 60000);
+  const parts = await Promise.all(
+    results.slice(0, 8).map(async ({ engine }) => {
+      try {
+        const res = await env.SELF.fetch(new Request(`https://${env.INSIGHTS_HOST || 'insights.anthonyis.uk'}/internal/batch?engine=${encodeURIComponent(engine)}`, {
+          method: 'POST',
+          headers: { 'x-insights-internal': await internalSig(env, engine, minute) },
+        }));
+        return res.ok ? res.json() : { engine, error: res.status };
+      } catch (e) {
+        return { engine, error: e.message };
+      }
+    }),
+  );
+  // Scoring that needs doing again, and anything the parallel batches couldn't reach, here.
+  const own = await processBatch(env, { limit: 2 });
+  return { parallel: parts, ...own, claimed: own.claimed + parts.reduce((t, p) => t + (p.claimed || 0), 0) };
+}
+
 export async function cron(env, when = new Date()) {
   const d = db(env);
   const clock = ukClock(when);
@@ -340,7 +385,7 @@ export async function cron(env, when = new Date()) {
       }
     }
   }
-  if (s.answers || s.scores || out.started.length) out.batch = await processBatch(env);
+  if (s.answers || s.scores || out.started.length) out.batch = await workBatches(env);
   // Clarity: once an hour from 7am UK, a snapshot for each brand that has a token and none saved
   // for yesterday. Two of Clarity's 10 calls a day; a failure is tried again the next hour.
   if (clock.hour >= 7 && when.getUTCMinutes() === 0) {
