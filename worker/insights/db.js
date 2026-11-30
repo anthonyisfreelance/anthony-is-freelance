@@ -311,6 +311,11 @@ export const STEPS = [
   // The ones already saved as complete are marked the same way, so no page reads them.
   [`UPDATE runs SET status = CASE WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status = 'cancelled') THEN 'cancelled' ELSE 'failed' END
     WHERE status = 'complete' AND total > 0 AND (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND a.status IN ('done', 'none')) * 2 < total`],
+  // 24: answers scored by rule only don't count either (runner.js RUN_ENDED), so a run already
+  // saved as complete on mostly rule-only scores is marked failed. Re-score brings it back.
+  [`UPDATE runs SET status = 'failed'
+    WHERE status = 'complete' AND total > 0 AND (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND (a.status = 'none'
+      OR (a.status = 'done' AND EXISTS (SELECT 1 FROM scores s WHERE s.answer_id = a.id AND s.status = 'done')))) * 2 < total`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
