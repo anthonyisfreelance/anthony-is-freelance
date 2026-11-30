@@ -267,15 +267,17 @@ await test('place is by how many answers name a business, and a tie is said as a
   assert.match(leadSentence(leaderboard([row(false, 'Rival')], BRAND)), /didn't name you in any of the 1 answers\. Rival was named most, in 1 of 1\./);
 });
 
-await test('trend chart: plain SVG, launch date marked', () => {
+await test('trend chart: plain SVG, launch date marked, finished runs only', () => {
   const t = [
-    { id: 2, started_at: '2026-11-09T06:00:00Z', n: 90, named: 30, na: 18, nameda: 3, nb: 12, namedb: 8 },
-    { id: 1, started_at: '2026-11-02T06:00:00Z', n: 90, named: 20, na: 18, nameda: 1, nb: 12, namedb: 6 },
+    { id: 3, status: 'failed', started_at: '2026-11-16T06:00:00Z', n: 90, named: 80, na: 18, nameda: 18, nb: 12, namedb: 12 },
+    { id: 2, status: 'complete', started_at: '2026-11-09T06:00:00Z', n: 90, named: 30, na: 18, nameda: 3, nb: 12, namedb: 8 },
+    { id: 1, status: 'complete', started_at: '2026-11-02T06:00:00Z', n: 90, named: 20, na: 18, nameda: 1, nb: 12, namedb: 6 },
   ];
   const svg = trendChart(t, { ...BRAND, launch_date: '2026-11-05' });
   assert.match(svg, /^<figure class="chart">\s*<svg/);
   assert.match(svg, /Launch/);
   assert.ok(!svg.includes('<script'));
+  assert.ok(!/16 Nov/.test(svg), 'a failed run is not a point on the line');
 });
 
 await test('phone frame: status bar colour kept to a plain colour, text colour from it', async () => {
