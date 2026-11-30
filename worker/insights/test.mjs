@@ -304,10 +304,17 @@ await test('Claude and Perplexity: answers, sources, searches and what each erro
   assert.equal(claudeProblem(401, '').fatal, true);
   assert.equal(claudeProblem(429, '').rateLimited, true);
   assert.equal(claudeProblem(529, '').retry, true);
-  const p = readPerplexity({ model: 'sonar', choices: [{ message: { content: 'Use Example Studio [1].' } }], search_results: [{ url: 'https://one.example/', title: 'One' }], citations: ['https://one.example/', 'https://two.example/x'], usage: { prompt_tokens: 3, completion_tokens: 9 } }, 'sonar');
+  const p = readPerplexity({ model: 'sonar', status: 'completed', output: [
+    { type: 'search_results', queries: ['best shopify designer uk'], results: [{ url: 'https://one.example/', title: 'One' }, { url: 'https://two.example/x?utm_source=y', title: 'Two' }] },
+    { type: 'message', content: [{ type: 'output_text', text: 'Use Example Studio [1].', annotations: [{ type: 'url_citation', url: 'https://one.example/', title: 'One' }] }] },
+  ], usage: { input_tokens: 3, output_tokens: 9, tool_calls_details: { search_web: { invocation: 2 } } } }, 'perplexity-fast');
   assert.equal(p.text, 'Use Example Studio [1].');
   assert.deepEqual(p.citations.map((x) => x.url), ['https://one.example/', 'https://two.example/x']);
   assert.deepEqual(p.usage, { input: 3, output: 9 });
+  assert.equal(p.searches, 2);
+  assert.deepEqual(p.queries, ['best shopify designer uk']);
+  const refused = perplexityProblem(401, JSON.stringify({ error: { message: 'Invalid API key pplx-abc123', type: 'invalid_api_key' } }));
+  assert.match(refused.message, /did not accept the key \(401\)[\s\S]*Perplexity said: Invalid API key the key/, 'says why, never the key');
   assert.equal(perplexityProblem(402, '').fatal, true);
   assert.equal(perplexityProblem(401, '').fatal, true);
   assert.equal(perplexityProblem(429, '').rateLimited, true);

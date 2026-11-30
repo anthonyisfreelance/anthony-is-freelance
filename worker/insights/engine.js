@@ -283,7 +283,7 @@ export function claudeEngine(env) {
       try {
         res = await fetch(env.ANTHROPIC_URL || ANTHROPIC, {
           method: 'POST',
-          headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          headers: { 'x-api-key': String(env.ANTHROPIC_API_KEY).trim(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
           body: JSON.stringify({
             model,
             max_tokens: 2048,
@@ -349,76 +349,95 @@ export function readClaude(json, model) {
   };
 }
 
-/* ---------- Perplexity, through the Sonar API ---------- */
+/* ---------- Perplexity, through its Agent API ---------- */
 
-// Sonar searches the web on every question and returns its sources, located in the UK.
-// PERPLEXITY_MODEL picks the model (default "sonar"). Cost (Perplexity's list price, checked 30 Nov
-// 2026): tokens at $1 per million in and out, plus a fee per question by how much it reads
-// ($5 to $12 per 1,000 for Sonar).
-const PERPLEXITY = 'https://api.perplexity.ai/chat/completions';
-export const DEFAULT_PERPLEXITY_MODEL = 'sonar';
+// Perplexity's Agent API (its Sonar chat API was retired on 27 September 2026), with the "fast"
+// preset: Perplexity's own quick answer with a web search, the closest to its app's default.
+// PERPLEXITY_PRESET changes it. The API has no location setting for a preset, so the method note
+// says the answers aren't located. Cost: Perplexity gives each answer's cost, kept on the answer.
+const PERPLEXITY = 'https://api.perplexity.ai/v1/agent';
+export const DEFAULT_PERPLEXITY_PRESET = 'fast';
 
 export function perplexityEngine(env) {
-  const model = env.PERPLEXITY_MODEL || DEFAULT_PERPLEXITY_MODEL;
+  const preset = env.PERPLEXITY_PRESET || DEFAULT_PERPLEXITY_PRESET;
   return {
     id: 'perplexity',
-    async ask({ prompt, country = 'GB' }) {
-      if (!env.PERPLEXITY_API_KEY) throw new EngineError('PERPLEXITY_API_KEY is not set in Cloudflare.', { fatal: true });
+    async ask({ prompt }) {
+      const key = String(env.PERPLEXITY_API_KEY || '').trim();
+      if (!key) throw new EngineError('PERPLEXITY_API_KEY is not set in Cloudflare.', { fatal: true });
       let res;
       try {
         res = await fetch(env.PERPLEXITY_URL || PERPLEXITY, {
           method: 'POST',
-          headers: { authorization: `Bearer ${env.PERPLEXITY_API_KEY}`, 'content-type': 'application/json' },
-          body: JSON.stringify({
-            model,
-            messages: [{ role: 'user', content: String(prompt).slice(0, 4000) }],
-            web_search_options: { search_context_size: 'medium', user_location: { country } },
-          }),
+          headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+          body: JSON.stringify({ preset, input: String(prompt).slice(0, 4000) }),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch (e) {
         throw new EngineError(e?.name === 'TimeoutError' ? 'Perplexity took too long to answer.' : 'Could not reach Perplexity.');
       }
       if (!res.ok) throw perplexityProblem(res.status, await res.text().catch(() => ''));
-      return readPerplexity(await res.json(), model);
+      return readPerplexity(await res.json(), `perplexity-${preset}`);
     },
   };
 }
 
+// The reason in Perplexity's own words goes on the end, so a refusal says why (never the key).
 export function perplexityProblem(status, text) {
   let detail = '';
   try {
     const j = JSON.parse(text);
-    detail = j?.error?.message || j?.detail || '';
-  } catch {}
-  if (status === 402 || /insufficient (?:credit|funds|balance)|credit balance|out of credit|quota|payment/i.test(detail || text)) {
-    return new EngineError('The Perplexity account is out of credit. Top it up in the Perplexity API settings.', { fatal: true });
+    detail = String(j?.error?.message || j?.detail?.message || (typeof j?.detail === 'string' ? j.detail : '') || j?.message || '');
+  } catch {
+    detail = /<html/i.test(text) ? 'a web page, not the API' : String(text || '');
   }
-  if (status === 401 || status === 403) return new EngineError('Perplexity did not accept the key. Check PERPLEXITY_API_KEY in Cloudflare.', { fatal: true });
+  detail = detail.replace(/pplx-[A-Za-z0-9]+/g, 'the key').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const why = detail ? ` Perplexity said: ${detail}` : '';
+  if (status === 402 || /insufficient (?:credit|funds|balance)|credit balance|out of credit|no credits|quota|payment required/i.test(detail)) {
+    return new EngineError(`The Perplexity account is out of credit. Top it up in the Perplexity API settings.${why}`, { fatal: true });
+  }
+  if (status === 401 || status === 403) return new EngineError(`Perplexity did not accept the key (${status}). Check PERPLEXITY_API_KEY in Cloudflare.${why}`, { fatal: true });
   if (status === 429) return new EngineError('Perplexity rate limit. Will try again later.', { rateLimited: true });
-  return new EngineError(`Perplexity said ${status}${detail ? `: ${String(detail).slice(0, 200)}` : ''}`, { retry: status >= 500 || status === 408 });
+  return new EngineError(`Perplexity said ${status}${detail ? `: ${detail}` : ''}`, { retry: status >= 500 || status === 408 });
 }
 
+// The answer is the message's text; the sources, every search result it read (one search_results
+// item per search) and any page the text cites.
 export function readPerplexity(json, model) {
-  const text = String(json?.choices?.[0]?.message?.content || '').trim();
-  if (!text) throw new EngineError('Perplexity returned an empty answer.');
+  if (json?.status && json.status !== 'completed') throw new EngineError(`Perplexity returned a ${json.status} response.`);
+  let text = '';
+  let searches = 0;
+  const queries = [];
   const seen = new Map();
-  const results = Array.isArray(json.search_results) ? json.search_results : [];
-  for (const r of results) {
-    const u = cleanUrl(r?.url);
-    if (u && !seen.has(u)) seen.set(u, { url: u, title: String(r.title || '').slice(0, 300) });
+  const add = (url, title) => {
+    const u = cleanUrl(url);
+    if (u && !seen.has(u)) seen.set(u, { url: u, title: String(title || '').slice(0, 300) });
+  };
+  for (const item of json?.output || []) {
+    if (item.type === 'message') {
+      for (const c of item.content || []) {
+        if (c.type !== 'output_text') continue;
+        text += (text ? '\n\n' : '') + (c.text || '');
+        for (const a of c.annotations || []) if (a.url) add(a.url, a.title);
+      }
+    } else if (/search/.test(item.type || '')) {
+      searches++;
+      if (Array.isArray(item.queries)) queries.push(...item.queries);
+      for (const list of [item.results, item.search_results, item.content, item.data]) {
+        if (Array.isArray(list)) for (const r of list) if (r?.url) add(r.url, r.title);
+      }
+    }
   }
-  for (const c of Array.isArray(json.citations) ? json.citations : []) {
-    const u = cleanUrl(typeof c === 'string' ? c : c?.url);
-    if (u && !seen.has(u)) seen.set(u, { url: u, title: '' });
-  }
+  if (!text && typeof json?.output_text === 'string') text = json.output_text;
+  text = text.trim();
+  if (!text) throw new EngineError('Perplexity returned an empty answer.');
   const u = json.usage || {};
   return {
     text: text.slice(0, 60000),
     citations: [...seen.values()].slice(0, 60),
-    searches: 1,
-    queries: [],
-    usage: { input: int(u.prompt_tokens), output: int(u.completion_tokens) },
+    searches: int(u.tool_calls_details?.search_web?.invocation) || searches || 1,
+    queries: cleanQueries(queries),
+    usage: { input: int(u.input_tokens), output: int(u.output_tokens) },
     model: String(json.model || model).slice(0, 80),
   };
 }
@@ -578,7 +597,7 @@ export function fakeOther(id, model) {
           usage: { input_tokens: 900, output_tokens: 380, server_tool_use: { web_search_requests: 1 } },
         }, model);
       }
-      return readPerplexity({ model, choices: [{ message: { content: a.text } }], search_results: a.citations.map((c) => ({ url: c.url, title: c.title })), usage: { prompt_tokens: 30, completion_tokens: 360 } }, model);
+      return readPerplexity({ model, status: 'completed', output: [{ type: 'search_results', results: a.citations.map((c) => ({ url: c.url, title: c.title })) }, { type: 'message', content: [{ type: 'output_text', text: a.text, annotations: [] }] }], usage: { input_tokens: 30, output_tokens: 360 } }, model);
     },
   };
 }
