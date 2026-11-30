@@ -21,7 +21,7 @@ export function sections(brand, { engines = ['chatgpt'], admin = true } = {}) {
     { key: 'competitors', label: 'Competitors', pages: [{ key: 'competitors', label: 'Competitors' }] },
     { key: 'visits', label: `Visits and ${sales(brand)}`, pages: [{ key: 'ga4', label: `Visits and ${sales(brand)}` }] },
     { key: 'site', label: 'On your site', pages: [{ key: 'behaviour', label: 'Behaviour' }, { key: 'walkthrough', label: 'Site checks' }] },
-    ...(admin ? [{ key: 'admin', label: 'Admin', pages: [{ key: 'runs', label: 'Runs' }, { key: 'edit', label: 'Edit' }, { key: 'reports', label: 'Reports' }, { key: 'schedule', label: 'Schedule' }, { key: 'settings', label: 'Settings' }] }] : []),
+    ...(admin ? [{ key: 'admin', label: 'Admin', pages: [{ key: 'runs', label: 'Runs' }, { key: 'prompts', label: 'Prompts' }, { key: 'edit', label: 'Edit' }, { key: 'reports', label: 'Reports' }, { key: 'schedule', label: 'Schedule' }, { key: 'settings', label: 'Settings' }] }] : []),
   ];
 }
 

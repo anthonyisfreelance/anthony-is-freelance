@@ -440,7 +440,11 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${infoPanels(content)}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
-  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a>${[['runs', 'Runs'], ['prompts', 'Prompts'], ['edit', 'Edit'], ['reports', 'Reports'], ['schedule', 'Schedule']].map(([k, l]) => `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/${k}/"${active === k ? ' aria-current="page"' : ''}>${l}</a>`).join('')}`}<a class="adm-link" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
+  const adminLinks = sample ? [] : [['client/report.pdf', 'Download PDF'], ['runs/', 'Runs'], ['prompts/', 'Prompts'], ['edit/', 'Edit'], ['reports/', 'Reports'], ['schedule/', 'Schedule']].map(([k, l]) => [`/admin/brands/${brand.slug}/${k}`, l, active === k.replace('/', '')]);
+  adminLinks.push([settingsHref || `/admin/brands/${brand.slug}/settings/`, 'Settings', active === 'settings']);
+  // On a phone the links fold into one Admin button at the top, always in reach.
+  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${adminLinks.map(([h, l, on]) => `<a class="adm-link" href="${esc(h)}"${on ? ' aria-current="page"' : ''}>${l}</a>`).join('')}<button type="button" class="adm-btn" popovertarget="adm-menu">Admin</button>
+    <div class="adm-menu" id="adm-menu" popover aria-label="Admin"><div class="menu-top"><p>Admin</p><button type="button" popovertarget="adm-menu" popovertargetaction="hide">Close</button></div><ul>${adminLinks.map(([h, l, on]) => `<li><a href="${esc(h)}"${on ? ' aria-current="page"' : ''}>${l}</a></li>`).join('')}</ul></div>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }
 

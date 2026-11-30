@@ -585,7 +585,7 @@ async function runsOf(env, brand, { detail = false } = {}) {
     let method = '';
     if (detail && done) {
       const { results: rows } = await db(env)
-        .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
+        .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, (SELECT pr.intent FROM prompts pr WHERE pr.id = a.prompt_id) AS intent, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
           s.status AS s_status, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
           FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
         .bind(done.id)
@@ -944,7 +944,7 @@ async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt'], 
   const prompt = Number(url.searchParams.get('prompt')) || null;
   const named = (url.searchParams.get('named') || '').slice(0, 80) || null;
   const { results: rows } = await d
-    .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
+    .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, (SELECT pr.intent FROM prompts pr WHERE pr.id = a.prompt_id) AS intent, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
       ${prompt ? 'CASE WHEN a.prompt_id = ? THEN a.text END AS text,' : ''}
       s.status AS s_status, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
       FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
@@ -1164,15 +1164,15 @@ async function act(env, body, ctx, request, base) {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     const r = await startFind(env, brand);
-    return json({ ok: true, message: r.already ? 'A find is already going.' : 'Finding prompts. Ideas show here in about three minutes.', go: `/admin/brands/${brand.slug}/prompts/` });
+    return json({ ok: true, message: r.already ? 'A find is already going.' : 'Finding prompts. Ideas show here in about five minutes.', go: `/admin/brands/${brand.slug}/prompts/` });
   }
   if (body.action === 'prompts-ideas') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     try {
       const r = await applyIdeas(env, brand, f);
-      if (!r.added && !r.dropped) return json({ ok: false, error: 'Choose Track it or Not useful for at least one idea.' }, 400);
-      return json({ ok: true, message: `${r.added ? `${r.added === 1 ? 'One prompt' : `${r.added} prompts`} added to the list` : ''}${r.added && r.dropped ? ', ' : ''}${r.dropped ? `${r.dropped} set aside` : ''}.`, go: `/admin/brands/${brand.slug}/prompts/` });
+      if (!r.added && !r.dropped) return json({ ok: false, error: 'Choose Track it or Not useful for at least one intent.' }, 400);
+      return json({ ok: true, message: `${r.added ? `${r.added === 1 ? 'One intent' : `${r.added} intents`} added as ${r.prompts === 1 ? 'one prompt' : `${r.prompts} prompts`}` : ''}${r.added && r.dropped ? ', ' : ''}${r.dropped ? `${r.dropped} set aside` : ''}.`, go: `/admin/brands/${brand.slug}/prompts/` });
     } catch (e) {
       if (e instanceof FinderError) return json({ ok: false, error: e.message }, 400);
       throw e;
