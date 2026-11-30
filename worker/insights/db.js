@@ -373,6 +373,9 @@ export const STEPS = [
     )`,
     `CREATE INDEX IF NOT EXISTS prompt_ideas_brand ON prompt_ideas (brand_id, status, position)`,
   ],
+  // 30: intents. An idea is one thing a buyer wants to know, worded up to three ways; each wording
+  // added becomes a prompt tagged with the intent, so the AI page can add its answers up.
+  [`ALTER TABLE prompt_ideas ADD COLUMN wordings TEXT NOT NULL DEFAULT '[]'`, `ALTER TABLE prompts ADD COLUMN intent TEXT`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

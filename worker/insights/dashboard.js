@@ -156,7 +156,7 @@ export function summarise(rows, brand, marks = new Map()) {
   const prompts = [];
   for (const r of all) {
     let p = prompts.find((x) => x.prompt_id === r.prompt_id);
-    if (!p) prompts.push((p = { prompt_id: r.prompt_id, text: r.prompt_text, grp: r.grp, answers: [] }));
+    if (!p) prompts.push((p = { prompt_id: r.prompt_id, text: r.prompt_text, grp: r.grp, intent: r.intent || null, answers: [] }));
     p.answers.push(r);
   }
   for (const p of prompts) p.answers.sort((a, b) => a.attempt - b.attempt);
@@ -419,8 +419,19 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   // Question by question. Each one is asked more than once, so "named in some answers" is the
   // closest to won and goes first; then never named; then the ones already won.
   const asked = Math.max(0, ...open.map((p) => done(p).length));
-  const qs = open.filter((p) => done(p).length).map((p) => ({ p, n: done(p).length, k: done(p).filter((x) => x.brand_named).length, lead: leaderboard(done(p), brand).leader }));
-  const qRow = (q, rival = true) => `<li>${link ? `<a href="${esc(link({ prompt: q.p.prompt_id, group: null, named: null }))}">${esc(q.p.text)}</a>` : `<span>${esc(q.p.text)}</span>`}<span class="qs-c">${q.k} of ${q.n}</span>${rival && q.lead ? `<span class="qs-w">${esc(q.lead.name)} is named most, in ${q.lead.answers} of ${q.n}</span>` : ''}</li>`;
+  // Prompts worded several ways for one intent (from the prompt finder) count as one question: all
+  // their answers together, under the intent's name.
+  const units = [];
+  for (const p of open.filter((x) => done(x).length)) {
+    const u = p.intent && units.find((x) => x.intent === p.intent);
+    if (u) u.list.push(p);
+    else units.push({ intent: p.intent, list: [p] });
+  }
+  const qs = units.map((u) => {
+    const ans = u.list.flatMap(done);
+    return { p: u.list[0], label: u.list.length > 1 ? `${u.intent} (${u.list.length} wordings)` : u.list[0].text, n: ans.length, k: ans.filter((x) => x.brand_named).length, lead: leaderboard(ans, brand).leader };
+  });
+  const qRow = (q, rival = true) => `<li>${link ? `<a href="${esc(link({ prompt: q.p.prompt_id, group: null, named: null }))}">${esc(q.label)}</a>` : `<span>${esc(q.label)}</span>`}<span class="qs-c">${q.k} of ${q.n}</span>${rival && q.lead ? `<span class="qs-w">${esc(q.lead.name)} is named most, in ${q.lead.answers} of ${q.n}</span>` : ''}</li>`;
   const band = (title, sub, list, max, rival = true) => (list.length
     ? `<div class="qs-band"><div class="qs-head"><h3>${title}</h3><p>${plural(list.length, 'question')}. ${sub}</p></div><ul>${list.slice(0, max).map((q) => qRow(q, rival)).join('')}${list.length > max ? `<li class="qs-more">And ${list.length - max} more, in Every answer below.</li>` : ''}</ul></div>`
     : '');

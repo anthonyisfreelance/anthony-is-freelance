@@ -29,6 +29,14 @@ export const DATES_CSS = `
 @media print { .dates-list, .dates .caret { display: none; } }
 .bar > .grow { flex: 1 1 auto; }
 .bar a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
-/* On a phone the Admin links are in the Menu panel, so the bar keeps just the way back. */
-@media (max-width: 900px) { .bar .adm-link { display: none; } }
+/* On a phone the Admin links fold into one Admin button in the bar, opening a panel of them. */
+.bar .adm-btn { display: none; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.adm-menu { position: fixed; inset: 0 0 0 auto; width: min(420px, 100%); height: 100dvh; max-height: none; margin: 0 !important; padding: 0; border: 0; background: #111111; color: #ffffff; overflow-y: auto; }
+.adm-menu::backdrop { background: rgba(0, 0, 0, 0.4); }
+.adm-menu ul { list-style: none; margin: 0; padding: 8px 24px 40px; }
+.adm-menu li { border-bottom: 1px solid #393939; }
+.adm-menu li a { display: block; padding: 18px 0; font: 500 26px/1.15 var(--display); text-transform: uppercase; color: #ffffff; text-decoration: none; }
+.adm-menu a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 900px) { .bar .adm-link { display: none; } .bar .adm-btn { display: inline-block; } }
+@media print { .bar .adm-btn, .adm-menu { display: none !important; } }
 `;
