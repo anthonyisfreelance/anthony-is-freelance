@@ -48,8 +48,11 @@ export const DATA: CaseStudyPageData = {
     sector: 'Beauty',
     services: [SERVICE.bespoke, SERVICE.ux, SERVICE.cro],
     builtBy: BUILDER.ecomplete,
-    // TBC: the month the bespoke theme went live (doc, 23 November 2026).
-    live: '2026',
+    // September 2026 (30 November 2026): the split test ended on 25 August with traffic back on the old
+    // theme (Jake's email of 24 August), and the web archive shows the new theme (Noted-2.0) as the live
+    // theme on 23 September. No email records the switch itself: confirm with Jake.
+    live: 'September 2026',
+    liveIso: '2026-09',
     // No extra rows. "My part" came out (24 November 2026): every case study here is design only, so no
     // other page says it. A Results row goes here once Jake has a figure.
     rows: [],

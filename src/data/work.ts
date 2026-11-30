@@ -89,7 +89,7 @@ const RECORDS: Omit<CaseStudy, 'image' | 'screen' | 'screenVideo'>[] = [
     unlisted: true,
   },
   {
-    client: 'Noted. Aromas', brand: 'noted-aromas', meta: 'Beauty · 2026',
+    client: 'Noted. Aromas', brand: 'noted-aromas', meta: 'Beauty · September 2026',
     claim: 'A bespoke store built around finding the right scent',
     proof: 'Designed with eComplete for a fragrance brand with over a million customers.',
     href: p('noted-aromas'),
@@ -99,7 +99,7 @@ const RECORDS: Omit<CaseStudy, 'image' | 'screen' | 'screenVideo'>[] = [
     unlisted: true,
   },
   {
-    client: 'Dr David Jack', brand: 'dr-david-jack', meta: 'Beauty · 2026',
+    client: 'Dr David Jack', brand: 'dr-david-jack', meta: 'Beauty · October 2026',
     claim: 'One Shopify store for the skincare and the six clinics',
     proof: 'Designed with eComplete: shop and clinic each get half the menu.',
     href: p('dr-david-jack'),

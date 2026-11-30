@@ -2,6 +2,7 @@
 // A run of lifestyle photos between work rows, edge to edge, no text on the photos (23 November 2026,
 // first used on Noted. Aromas). Layouts:
 //  - grid    four photos: 2x2 on phones, one row of four on desktop (a 2x2 there would be 1,800px of photo).
+//  - grid2   four photos, 2x2 at 4:5 on every screen, 2px apart (30 November 2026).
 //  - trio    three photos, 2px apart (24 November 2026). Phones: the first full width, the other two side
 //            by side under it. Desktop: one row of three.
 //  - mosaic  2px apart, like the trio (24 November 2026). One large portrait, two small portraits beside it and a landscape under those. Desktop: the
@@ -22,6 +23,14 @@ const rows = layout === 'drift' ? [photos.slice(0, half), photos.slice(half)] : 
   <section class:list={['grid grid-cols-2 gap-0.5 lg:grid-cols-4', className]} aria-label={label}>
     {photos.map((m) => (
       <Media media={m} fit="cover" sizes="(min-width: 1024px) 25vw, 50vw" class="aspect-[4/5] w-full" />
+    ))}
+  </section>
+)}
+
+{layout === 'grid2' && (
+  <section class:list={['grid grid-cols-2 gap-0.5', className]} aria-label={label}>
+    {photos.slice(0, 4).map((m) => (
+      <Media media={m} fit="cover" sizes="50vw" class="aspect-[4/5] w-full" />
     ))}
   </section>
 )}

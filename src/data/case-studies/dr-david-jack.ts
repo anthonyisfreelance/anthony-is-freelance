@@ -30,7 +30,9 @@ export const DATA: CaseStudyPageData = {
   hero: {
     eyebrow: 'Dr David Jack Shopify case study',
     // No result figure: there are no before and after analytics on record (fact sheet, question 16).
-    heading: 'Skincare and six clinics in one Shopify store',
+    // The blue figure is the clinic count (30 November 2026). Swap it for a bookings figure if Jake has one.
+    figure: '6',
+    heading: 'clinics and skincare in one store',
     standfirst:
       'Dr David Jack is a doctor-led skincare brand with six aesthetic clinics, in London, Edinburgh and the Cotswolds. Shop and clinic shared one Shopify store and competed for the same space. Working with eComplete, I designed a bespoke store that gives each side its own half of the menu, keeps the other one tap away, and feels as considered as the clinics do.',
     image: {
@@ -55,8 +57,11 @@ export const DATA: CaseStudyPageData = {
     sector: 'Beauty',
     services: [SERVICE.bespoke, SERVICE.ux, SERVICE.cro],
     builtBy: BUILDER.ecomplete,
-    // TBC: the real go-live date. Launch was planned for early October 2026 (fact sheet, question 6).
-    live: '2026',
+    // October 2026, from the emails (30 November 2026): Mollie's notes of 24 September set go-live for
+    // 6 or 7 October, Tim finished the build and polish on the preview on 5 October, and the weekly check-in
+    // was cancelled on 13 October. No email records the switch itself: confirm with Jake.
+    live: 'October 2026',
+    liveIso: '2026-10',
     rows: [],
   },
   showcase: {
@@ -66,16 +71,16 @@ export const DATA: CaseStudyPageData = {
     phones: [
       // Always still, recording, still, recording. Phones 1 and 3 are stills, so they must never have an .mp4.
       slot(B, 'showcase-phone-1', 'The Dr David Jack homepage on mobile on its Art of Gifting slide, with Skincare and Clinics side by side under the logo.', 'Homepage'),
-      slot(B, 'showcase-phone-2', 'The Dr David Jack skincare collection on mobile: category row, filters and product cards.', 'Collection'),
+      slot(B, 'showcase-phone-2', 'The Dr David Jack Skin Cushion product page on mobile, from the photos down to the price and Add to bag.', 'Product page'),
       slot(B, 'showcase-phone-3', 'The Dr David Jack Microbiome Facial treatment page on mobile: price, Book now and Get in touch.', 'Treatment page'),
       slot(B, 'showcase-phone-4', 'The Dr David Jack Serums collection on mobile, from the header down to the products.', 'Serums collection'),
     ],
   },
   workIntro: {
     eyebrow: 'Dr David Jack Shopify store design',
-    heading: 'A premium feel, built from restraint',
+    heading: 'A store designed to feel like the clinics',
     body:
-      'The store had to feel as premium as the clinics and the products. So the design holds back. Generous space. Black, white and grey on a warm off-white. Serif capitals with wide spacing, square corners, and photography that runs edge to edge with the header laid over it. Colour is saved for one thin line. The products, the results and the people carry the page.',
+      'The store had to feel as premium as the clinics and the products. Generous space. Black, white and grey on a warm off-white. Serif capitals with wide spacing, square corners, and photography that runs edge to edge with the header laid over it. Colour is saved for one thin line. The products, the results and the people carry the page.',
   },
   highlights: [
     {
@@ -93,14 +98,14 @@ export const DATA: CaseStudyPageData = {
     },
     {
       eyebrow: 'Skincare collection page design',
-      heading: 'A collection page that sells.',
-      body: 'A shopper can choose and add without leaving the grid. A category row sits under the heading. Every card carries its review score, a one-line description, the concern it treats and a quick add. A free samples line sits above the grid, and a free virtual consultation is offered to anyone still unsure.',
+      heading: 'Choose and add from the grid.',
+      body: 'A category row sits under the collection heading, and every card carries its review score, a one-line description, the concern it treats and a quick add. A free samples line sits above the grid, and a free virtual consultation is offered to anyone still unsure.',
       media: slot(B, 'work-03', 'The Dr David Jack Moisturisers and SPFs collection on mobile: the header, category row, filters and free samples line, then the first product card.', 'Collection'),
     },
     {
       eyebrow: 'Shop by skin concern',
       heading: 'One colour per concern.',
-      body: 'It was hard to match a product to a skin concern. Now each of the four concerns has a colour, and it follows the shopper from the menu to the basket: a line beside the concern in Shop by Concern, the same line on every card, and again under the name on the product page. It is the only colour in the interface, so a shopper can scan a grid and find their concern.',
+      body: 'It was hard to match a product to a skin concern. Now each of the four concerns has a colour, and it follows the shopper from the menu to the product page: a line beside the concern in Shop by Concern, the same line on every card, and again under the name on the product page. It is the only colour in the interface, so a shopper can scan a grid and find their concern.',
       media: slot(B, 'work-04', 'Shop by Concern in the Dr David Jack mobile menu, each concern with its colour line, then the Pigmentation page and the Oriel product page carrying the same yellow line.', 'Shop by concern'),
     },
     {
@@ -141,7 +146,8 @@ export const DATA: CaseStudyPageData = {
     {
       // The four concern colours, in the brand's own product photography. Follows the product page row,
       // one row after "One colour per concern" (the desktop 50/50 sits between them).
-      after: 5, layout: 'grid', label: 'Dr David Jack product photography',
+      // 2x2 at 4:5 on every screen (30 November 2026)
+      after: 5, layout: 'grid2', label: 'Dr David Jack product photography',
       photos: [
         pic('band-grid-1', 'A Dr David Jack Yellow Peel jar on a yellow set'),
         pic('band-grid-2', 'A Dr David Jack Stellar eye cream on red steps'),
