@@ -387,7 +387,7 @@ export function runStrip(brand, runs = []) {
   return `<section class="run-strip" data-brand="${esc(brand.slug)}" aria-live="polite">
     <p class="run-strip-h">Run in progress</p>
     ${lines}
-    <p class="note">These finish on their own, a few answers a minute, one assistant after another. You can close the page. Keeping it open makes them faster.</p>
+    <p class="note">These finish on their own, all assistants at once, about 6 to 8 answers a minute each. You can close the page.</p>
   </section>`;
 }
 
