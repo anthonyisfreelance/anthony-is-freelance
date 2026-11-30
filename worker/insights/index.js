@@ -61,6 +61,7 @@ import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compar
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
+import { sourceMarks, saveSources, sourcesSection } from './sources.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -469,7 +470,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const [run = null, prev = null] = done;
     const [rows, prevRows, sites, shot] = run ? await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null, rivalSites(env, brand.id), screenInfo(env, brand.id)]) : [[], null, new Map(), null];
     const screen = shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, taken_at: shot.taken_at } : null;
-    return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, runLink: run ? `/admin/brands/${brand.slug}/` : null }) });
+    return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, marks: await sourceMarks(env, brand.id), runLink: run ? `/admin/brands/${brand.slug}/` : null }) });
   }
   if (tab === 'overview' && rest.length === 1) {
     const { run, rows, prevRows, audit, cover, shot, days: clarity, today } = await overviewData(env, brand, as);
@@ -598,11 +599,13 @@ async function editOf(env, url, brand) {
   const slug = esc(brand.slug);
   const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
   const hl = run || audit ? await headlineFor(env, overviewOf({ brand, run, rows, prevRows, audit, today })) : null;
-  const [shot, cover, checks, sites, walks, engines] = await Promise.all([homepageOf(brand) ? screenInfo(env, brand.id) : null, coverInfo(env, brand.id), descChecks(env, brand.id), rivalSites(env, brand.id), walkthroughs(env, brand.id), aiEngines(env, brand, { client: true })]);
-  const described = (await Promise.all(engines.map(async (engine) => {
+  const [shot, cover, checks, sites, walks, engines, marks] = await Promise.all([homepageOf(brand) ? screenInfo(env, brand.id) : null, coverInfo(env, brand.id), descChecks(env, brand.id), rivalSites(env, brand.id), walkthroughs(env, brand.id), aiEngines(env, brand, { client: true }), sourceMarks(env, brand.id)]);
+  // Each assistant's latest finished run: for how it describes the client, and where it reads.
+  const latest = await Promise.all(engines.map(async (engine) => {
     const done = (await trendOf(env, brand.id, engine)).find((r) => r.status === 'complete' && r.n);
-    return done ? describedBlock({ rows: await competitorRows(env, done.id), brand, checks, who: engineName(engine) }) : '';
-  }))).join('');
+    return { engine, rows: done ? await competitorRows(env, done.id) : [] };
+  }));
+  const described = latest.map((x) => (x.rows.length ? describedBlock({ rows: x.rows, brand, checks, who: engineName(x.engine) }) : '')).join('');
   const c = run ? competitorsOf(rows, brand, prevRows) : null;
   const pick = Number(url.searchParams.get('w')) || null;
   const sec = (id, title, note, body) => `<section class="sec full edit-sec" id="${id}"><h2>${title}</h2>${note ? `<p class="sec-note">${note}</p>` : ''}${body}</section>`;
@@ -619,6 +622,7 @@ async function editOf(env, url, brand) {
   ${sec('headline', "This issue's headline", '', headline)}
   ${sec('pictures', 'Pictures', '', pictures)}
   ${described || sec('described', 'How the AI describes you', '', '<p class="empty">Descriptions show once a run has finished.</p>')}
+  ${sourcesSection({ rows: latest.flatMap((x) => x.rows), brand, marks, slug: brand.slug })}
   ${c ? sitesSection(c, sites, brand.slug, false) : sec('sites', 'Their sites', '', '<p class="empty">Competitors show once a ChatGPT run has finished.</p>')}
   ${sec('site-checks', 'Site checks', '', walkthroughAdmin({ brand, list: walks, shop: goalFor(brand, audit).shop, pick, today: ukClock().day }))}`;
 }
@@ -830,8 +834,8 @@ async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt'], 
   const screen = homepageOf(brand)
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
-  const [checks, sites] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id)]);
-  return { engine, run, content: visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites }) };
+  const [checks, sites, marks, audit] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id), sourceMarks(env, brand.id), latestAudit(env, brand.id, until(as))]);
+  return { engine, run, content: visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites, marks, shop: goalFor(brand, audit).shop }) };
 }
 
 // The AI assistants with a page in the menu. For Anthony: every one that's switched on, plus any
@@ -933,6 +937,12 @@ async function act(env, body, ctx, request, base) {
     return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer }, r.error ? 400 : 200);
   }
 
+  if (body.action === 'sources-save') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    await saveSources(env, brand, f);
+    return json({ ok: true, message: 'Saved.', go: `/admin/brands/${brand.slug}/edit/#sources` });
+  }
   if (body.action === 'desc-check') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);

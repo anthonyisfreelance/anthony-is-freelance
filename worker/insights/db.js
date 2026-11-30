@@ -302,6 +302,9 @@ export const STEPS = [
     `ALTER TABLE runs ADD COLUMN top_key TEXT`,
     `ALTER TABLE runs ADD COLUMN top_shot_at TEXT`,
   ],
+  // 21: how each site the answers cite is sorted, by hand (sources.js): a competitor's own site,
+  // somewhere to get listed, or nothing to do. A site with no row is sorted by rule.
+  [`CREATE TABLE IF NOT EXISTS sources (brand_id INTEGER NOT NULL, domain TEXT NOT NULL, kind TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (brand_id, domain))`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
