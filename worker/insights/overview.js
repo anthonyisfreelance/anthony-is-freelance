@@ -996,7 +996,33 @@ body.site .rcard .big small { font-size: 1em; color: inherit; }
 .ov-hero.with-phone > .ov-phone { margin: 0; }
 /* Cited pages: the address sits under the page title, not under the number. */
 td .pg .n { font: 500 14px/1.5 var(--display); color: var(--muted); }
+
+/* ---- QA round 5, 30 November 2026 ---- */
+/* The menu row: the current page's underline sits on the row's line; a soft shadow only once the
+   row is stuck to the top (it starts as the masthead scrolls away; no script). */
+body.site .tabs-row > .doc-tabs { align-self: stretch; align-items: stretch; }
+body.site .tabs-row > .doc-tabs > a { display: flex; align-items: center; }
+body.site .tabs-row > .aside { align-self: center; }
+body.site .sheet { timeline-scope: --mast; }
+body.site .sheet > .mast { view-timeline: --mast block; }
+@keyframes stuck { from { box-shadow: none; } to { box-shadow: 0 6px 16px rgba(17, 17, 17, 0.08); } }
+@supports (animation-timeline: view()) {
+  body.site .sheet > .tabs-row { animation: stuck linear both; animation-timeline: --mast; animation-range: exit 80% exit 100%; }
+}
+/* The Overview opens with the same room above it as between the logo and the menu. */
+.ov-hero.with-phone { padding-top: 32px; align-items: start; }
+.ov-hero.with-phone > .ov-copy { padding: 0 0 80px 24px; }
+/* What to do next: Why, Do and Measure in ink and a size up; Where you win set apart from its line,
+   its wins the size of the labels under the numbers. */
+body.site .step-rows dt { font-size: 14px; color: var(--ink); }
+body.site .sum-wins .wins-h { margin-bottom: 32px; }
+body.site .steps.wins .win { font-size: 18px; line-height: 1.4; }
+/* A note only Anthony sees (taken out of the client's pages), boxed and labelled so it doesn't
+   read as part of the page. */
+.owner-note { max-width: 676px; margin: 24px 0 0; padding: 16px 20px; background: var(--box); font: 400 15px/1.5 var(--serif); color: var(--ink); }
+.owner-note::before { content: 'Only you see this'; display: block; margin-bottom: 6px; font: 500 12px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 @media (max-width: 1023px) {
+  .ov-hero.with-phone > .ov-copy { padding: 0 24px 48px; }
   .ov-next { grid-template-columns: 64px minmax(0, 1fr); }
   body.site .rcard .big { font-size: 56px; }
   body.site .tabs-row > .aside { padding: 12px 0 0; }

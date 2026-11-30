@@ -793,7 +793,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
     assert.equal(step('Get listed where ChatGPT reads'), '', 'nothing sorted is left to list');
     assert.match(step('Build a page for the 1 question'), /for “Who can move my widgets\?” it cites Rival Works Agency \(<a [^>]+>rivalworks\.example\/moving\/<\/a>\) in 3 of 3, and no page of yours/);
     assert.match(step('Build a page for the 1 question'), /a case study, the numbers, a named client/);
-    assert.match(sb, /<p class="sum-note" data-owner>1 site behind these answers isn't sorted yet[^<]*<a href="\/admin\/brands\/test\/edit\/#sources">/);
+    assert.match(sb, /<p class="owner-note" data-owner>1 site behind these answers isn't sorted yet[^<]*<a href="\/admin\/brands\/test\/edit\/#sources">/);
     const marked = summaryBlock(summarise(rws, b, new Map([['blogsite.example', 'list']])), null, null, b, 'chatgpt', new Map(), '', { link, shop: true });
     assert.match(marked, /Those answers read <a [^>]+>blogsite\.example<\/a> \(2\), <a [^>]+>clutch\.co<\/a> \(2\)/);
     assert.match(marked, /a collection or a guide/, 'a shop is told about its collection pages');
