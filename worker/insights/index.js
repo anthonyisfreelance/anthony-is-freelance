@@ -37,7 +37,7 @@ import { datePicker } from './dates.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { flagKey } from './score.js';
 import { list } from './text.js';
-import { samples } from './samples.js';
+import { samples, demo } from './samples.js';
 import { takeScreen, screenInfo, screenImage, homepageOf } from './screen.js';
 import { runRows, freezeRun, listReports, getReport, defaultTitle, reportPage, reportsTab, reportEditor, isShared } from './reports.js';
 import { reportEmail } from './emails.js';
@@ -137,6 +137,8 @@ export async function insights(request, env, ctx) {
     if (parts[0] === 'admin') return await withQa(request, env, await admin(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'report') return await withQa(request, env, await reportRoute(request, env, url, parts.slice(1), ctx));
     if (parts[0] === 'c') return await withQa(request, env, await clientLink(request, env, url, parts.slice(1), ctx));
+    // The sample, as a client sees it, for anyone with the link (samples.js).
+    if (parts[0] === 'demo') return await withQa(request, env, await demo(request, env, url, parts.slice(1), ctx));
     return null;
   } catch (e) {
     if (!(e instanceof RunError)) console.error('[insights]', e);

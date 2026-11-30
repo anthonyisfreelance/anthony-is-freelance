@@ -178,6 +178,41 @@ export function clientPage(response, { brand, tabs, current, engines = ['chatgpt
     .transform(response);
 }
 
+// The sample, as a client would see it, at a link anyone can open (/demo/): the client view of the
+// made-up brand, with the sample's links pointed at the demo and a line saying it is a sample.
+// tabs: the client tabs on show; current: the page key (nav.js pageKey).
+export const DEMO_ROOT = '/demo/';
+export const DEMO_PAGES = { 'ai-overview': '', 'ai-ai-all': 'ai', 'ai-visibility': 'assistant', 'ai-google': 'google', 'ai-competitors': 'competitors', 'ai-ga4': 'visits', 'ai-behaviour': 'behaviour', 'ai-answer': 'answers' };
+export function demoPage(response, { brand, tabs, current, engines }) {
+  const nav = clientNav(brand, tabs, current, DEMO_ROOT, engines);
+  const toDemo = (href) => {
+    const m = href.match(/^\/admin\/samples\/([a-z0-9-]+)\/(.*)$/);
+    if (m && m[1] in DEMO_PAGES) return `${DEMO_ROOT}${DEMO_PAGES[m[1]] ? `${DEMO_PAGES[m[1]]}/` : ''}${m[2]}`;
+    return href.startsWith('/admin/') ? null : href;
+  };
+  const bar = `<div class="bar client-bar"><span class="client-name">A sample report</span><span class="client-flag">Saltwater Supply Co. is a made-up business. Every number here is made up.</span><a href="${DEMO_ROOT}report.pdf">Download PDF</a></div>`;
+  let rewriter = new HTMLRewriter();
+  for (const sel of [...STRIP, ...OWNER_ONLY, 'script[src="/feedback.js"]']) rewriter = rewriter.on(sel, { element: (el) => el.remove() });
+  return rewriter
+    .on('head', { element: (el) => el.append('<meta name="robots" content="noindex, nofollow">', { html: true }) })
+    .on('body > div.bar', { element: (el) => el.replace(bar, { html: true }) })
+    .on('nav.doc-tabs', { element: (el) => el.replace(nav.top, { html: true }) })
+    .on('#site-menu', { element: (el) => el.replace(nav.sheet, { html: true }) })
+    .on('nav.sub-tabs', { element: (el) => el.replace(nav.sub, { html: true }) })
+    .on('body', { element: (el) => el.setAttribute('class', `${el.getAttribute('class') || ''} client-view`.trim()) })
+    .on('a[href]', {
+      element: (el) => {
+        const to = toDemo(el.getAttribute('href'));
+        if (to === null) {
+          el.removeAttribute('href');
+          el.setAttribute('class', `${el.getAttribute('class') || ''} dead`.trim());
+        } else el.setAttribute('href', to);
+      },
+    })
+    .on('title', { text: (t) => { if (t.lastInTextNode) t.after(' (sample)'); } })
+    .transform(response);
+}
+
 export const CLIENT_CSS = `
 .client-bar { display: flex; align-items: center; gap: 24px; }
 .client-bar .grow { flex: 1; }
