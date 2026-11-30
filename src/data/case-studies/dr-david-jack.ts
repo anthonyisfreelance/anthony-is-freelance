@@ -30,9 +30,12 @@ export const DATA: CaseStudyPageData = {
   hero: {
     eyebrow: 'Dr David Jack Shopify case study',
     // No result figure: there are no before and after analytics on record (fact sheet, question 16).
-    // The blue figure is the clinic count (30 November 2026). Swap it for a bookings figure if Jake has one.
-    figure: '6',
-    heading: 'clinics and skincare in one store',
+    // PLACEHOLDER (30 November 2026): XX% is not a real figure. First orders were the measure eComplete set
+    // for the project (fact sheet, question 2); Anthony is asking Jake for the figure, with its period and
+    // source. Do not go live with XX%. Without a figure, delete `figure` and use the heading
+    // 'Skincare and six clinics in one Shopify store'.
+    figure: 'XX%',
+    heading: 'more first orders after launch',
     standfirst:
       'Dr David Jack is a doctor-led skincare brand with six aesthetic clinics, in London, Edinburgh and the Cotswolds. Shop and clinic shared one Shopify store and competed for the same space. Working with eComplete, I designed a bespoke store that gives each side its own half of the menu, keeps the other one tap away, and feels as considered as the clinics do.',
     image: {
