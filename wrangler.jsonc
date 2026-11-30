@@ -57,6 +57,9 @@
       "/report/*",
       // The client's private link to their report on insights.anthonyis.uk (worker/insights/client.js).
       "/c/*",
+      // The sample report anyone can open, to show a prospective client (worker/insights/samples.js).
+      "/demo",
+      "/demo/*",
       "/admin",
       "/admin/*",
       // Old WordPress images, 301 to their new copies (oldImage in worker/index.js)

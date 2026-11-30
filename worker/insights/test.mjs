@@ -1515,6 +1515,30 @@ if (BASE) {
     assert.ok(!t3.includes('Top of the list'), 'replaced by the new draft');
   });
 
+  await test('demo: the sample as a client sees it, at a link with no login', async () => {
+    const open = (path) => fetch(BASE + path, { redirect: 'manual', headers: { 'cf-connecting-ip': ip() } });
+    const home = await open('/demo/');
+    assert.equal(home.status, 200);
+    const ov = await home.text();
+    assert.match(ov, /Saltwater Supply Co\. is a made-up business/);
+    assert.match(ov, /<meta name="robots" content="noindex, nofollow">/);
+    assert.match(ov, /<section class="ov-hero with-phone"/);
+    assert.doesNotMatch(ov, /feedback\.js|data-action=|href="\/admin\//, 'no comment tool, buttons or admin links');
+    assert.match(ov, /href="\/demo\/ai\/"/);
+    for (const path of ['/demo/ai/', '/demo/assistant/?engine=gemini', '/demo/google/', '/demo/competitors/', '/demo/visits/', '/demo/behaviour/']) {
+      const r = await open(path);
+      assert.equal(r.status, 200, path);
+      const t = await r.text();
+      assert.match(t, /Saltwater Supply/, path);
+      assert.doesNotMatch(t, /href="\/admin\//, path);
+    }
+    const answer = (await open('/demo/assistant/').then((x) => x.text())).match(/href="(\/demo\/answers\/\?id=\d+)"/);
+    assert.ok(answer, 'answers link into the demo');
+    assert.equal((await open(answer[1])).status, 200);
+    assert.equal((await open('/demo/settings/')).status, 404);
+    assert.equal((await open('/demo/runs/')).status, 404);
+  });
+
   await test('samples: every page loads with the made-up brand and the comment tool', async () => {
     const index = await get('/admin/samples/').then((x) => x.text());
     const slugs = [...index.matchAll(/href="\/admin\/samples\/([a-z0-9-]+)\/"/g)].map((m) => m[1]);

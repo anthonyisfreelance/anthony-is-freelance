@@ -121,6 +121,11 @@ lead event (empty for a shop), a UK-only switch, how many times each
   the same code as the real pages and never touch the database or OpenAI. The comment tool runs on
   these pages only: its comments are public GitHub issues. Insights comments carry their host, so
   docs and insights each list only their own.
+- **The demo** at `/demo/` (no login, `demo` in `samples.js`, `demoPage` in `client.js`): the
+  same sample, as a client sees it, for a prospective client. The client's pages only (Overview,
+  Found in AI and each assistant, Found on Google, Competitors, Visits, Behaviour, an answer in
+  full), with the buttons, forms, admin notes and comment tool taken out, a line saying the business
+  and numbers are made up, `noindex`, and its PDF at `/demo/report.pdf`. Nothing real is ever in it.
 
 ## Reports (phase 2)
 

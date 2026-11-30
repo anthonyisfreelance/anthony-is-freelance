@@ -27,6 +27,8 @@ import { freezeRun, reportPage, reportsTab, reportEditor, defaultTitle } from '.
 import { reportEmail } from './emails.js';
 import { renderPdfs } from '../docs/pdf.js';
 import { cachedPdf, allowed, headers } from '../docs/security.js';
+import { CLIENT_TABS, demoPage, printPage } from './client.js';
+import { pageKey } from './nav.js';
 
 const P = '/admin/samples/';
 const FEEDBACK = '<script>window.__aifFeedbackLogin = true;</script><script src="/feedback.js" defer></script>';
@@ -318,6 +320,25 @@ export async function samples(request, env, url, parts, ctx) {
     return html(withFeedback(insightsLoginNotice({ host: url.host, when: fmtDateTime('2026-11-27T09:12:00Z'), ip: '203.0.113.7', place: 'Falmouth, GB', ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_6) Safari/605.1.15' }).html));
   }
   return html(notFound(base), 404);
+}
+
+// The sample at a link anyone can open, to show a prospective client what they would get: the
+// client's pages for the made-up brand, nothing else (no admin pages, no comment tool), and its PDF.
+const DEMO = { '': ['ai-overview', 'overview'], ai: ['ai-ai-all', 'ai-all'], assistant: ['ai-visibility', ''], google: ['ai-google', 'google'], competitors: ['ai-competitors', 'competitors'], visits: ['ai-ga4', 'ga4'], behaviour: ['ai-behaviour', 'behaviour'], answers: ['ai-answer', ''] };
+export async function demo(request, env, url, parts, ctx) {
+  if (request.method !== 'GET') return null;
+  const pdf = parts.length === 1 && parts[0] === 'report.pdf';
+  const seg = pdf ? '' : parts[0] || '';
+  if (parts.length > 1 || !(seg in DEMO)) return html(notFound(url.origin), 404);
+  const [slug, adminKey] = DEMO[seg];
+  const engine = SAMPLE_ENGINES.includes(url.searchParams.get('engine')) ? url.searchParams.get('engine') : 'chatgpt';
+  const tabs = CLIENT_TABS.filter(([k]) => k !== 'checks');
+  const page = demoPage(await samples(request, env, url, [slug], ctx), { brand: SAMPLE_BRAND, tabs, current: pageKey(adminKey, engine), engines: SAMPLE_ENGINES });
+  if (!pdf) return page;
+  const printed = await printPage(page, { brand: SAMPLE_BRAND, origin: url.origin, image: async () => null });
+  const bytes = await cachedPdf(env, ctx, url.origin, printed, async (h) => (await renderPdfs(env, [h]))[0], () => allowed(env, 'DOCS_RL_PDF', request, 'insights'));
+  if (!bytes) return html(notFound(url.origin), 429);
+  return new Response(bytes, { headers: { 'content-type': 'application/pdf', 'content-disposition': 'inline; filename="Sample_search_and_discovery_report.pdf"', ...headers() } });
 }
 
 function withFeedback(page) {
