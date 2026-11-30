@@ -62,6 +62,7 @@ import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js'
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection } from './sources.js';
+import { creditBlock } from './credit.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError } from './clarity.js';
@@ -170,12 +171,12 @@ async function admin(request, env, url, parts, ctx) {
     }
     if (action === 'samples') return samples(request, env, url, parts.slice(1), ctx);
     await ensureSchema(env);
-    if (!action) return html(brandsPage({ base, brands: await listBrands(env) }));
+    if (!action) return html(brandsPage({ base, brands: await listBrands(env), notes: await creditBlock(env) }));
     if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
     if (action === 'runs' && parts.length === 1) {
       const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
       const blocks = await Promise.all(brands.map((b) => runsOf(env, b)));
-      return html(runsPage({ base, notes: runsNotes(env), blocks }));
+      return html(runsPage({ base, notes: (await creditBlock(env, { full: true })) + runsNotes(env), blocks }));
     }
     if (action === 'qa' && parts[1] === 'export' && parts.length === 2) return qaExport(await qaNotes(env), ukClock().day);
     // Download everything: every client, or one (below, under its brand).

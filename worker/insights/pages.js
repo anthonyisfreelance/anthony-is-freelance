@@ -252,7 +252,7 @@ export function loginPage({ base, to }) {
 
 // The start screen: Anthony's own. Each client, with the way into its client view (what the client
 // sees, read-only), its admin tabs and its settings.
-export function brandsPage({ base, brands, sample = false }) {
+export function brandsPage({ base, brands, sample = false, notes = '' }) {
   const rows = brands
     .map((b) => {
       const admin = b.href || `/admin/brands/${b.slug}/overview/`;
@@ -266,6 +266,7 @@ export function brandsPage({ base, brands, sample = false }) {
   const body = `
   ${masthead('Insights', 'Admin')}
   <h1>${eyebrow('Anthony is Freelance')}Clients</h1>
+  ${notes}
   <p class="sec-note">Open shows a client's pages exactly as they see them; their Runs, Edit and Settings are under Admin in the menu. Download gives everything for one client as one file, for keeping or for Claude to read; Download everything does every client.</p>
   <div class="adm brand-list"><div>${rows || '<p class="empty">No clients yet. Add the first one.</p>'}</div></div>
   <p class="btn-row"><a class="ghost primary" href="${sample ? '#' : '/admin/brands/new/'}">Add a client</a>${sample ? '' : '<a class="ghost" href="/admin/export/" download>Download everything</a>'}</p>

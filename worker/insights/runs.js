@@ -36,7 +36,7 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
       ? `<button type="button" class="ghost small" data-action="run-stop" data-token="${last.id}" data-label="Stop" data-confirm="Stop this run?">Stop</button>`
       : `<button type="button" class="ghost small primary" data-action="run-now" data-token="${slug}" data-value="${esc(engine)}" data-label="Run" data-confirm="Run ${name} now?" data-wait="Starting ${name}…">Run</button>
          ${done ? `<button type="button" class="ghost small" data-action="rescore" data-token="${done.id}" data-label="Re-score" data-confirm="Score every answer again?" data-wait="Re-scoring…">Re-score</button>` : ''}`;
-    return `<tr><th scope="row">${name}</th><td class="when">${when}</td><td class="when">${now}${notes.map((n) => `<span class="run-why">${n}</span>`).join('')}</td><td class="run-act">${buttons}</td></tr>`;
+    return `<tr${notes.length ? ' class="has-why"' : ''}><th scope="row">${name}</th><td class="when">${when}</td><td>${now}</td><td class="run-act">${buttons}</td></tr>${notes.length ? `<tr class="why-row"><td colspan="4">${notes.map((n) => `<p class="run-why">${n}</p>`).join('')}</td></tr>` : ''}`;
   };
   const ga4Row = (() => {
     if (!brand.ga4_property) return `<tr><th scope="row">GA4 audit</th><td class="when"><span>Add the GA4 property in Settings first.</span></td><td></td><td></td></tr>`;
@@ -79,7 +79,9 @@ export const RUNS_CSS = `
 .runs-head p { margin: 0; font-size: 14px; color: var(--muted); }
 .runs-table th[scope=row] { font: 500 15px/1.3 var(--display); white-space: nowrap; }
 .runs-table .when span { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
-.runs-table .run-why { max-width: 44ch; color: var(--ink); }
+.runs-table tr.has-why > * { border-bottom: 0; padding-bottom: 6px; }
+.runs-table .why-row td { padding-top: 0; }
+.runs-table .run-why { margin: 0 0 4px; max-width: 70ch; font-size: 14px; line-height: 1.4; }
 .runs-table .run-act { text-align: right; white-space: nowrap; }
 .runs-table .run-act .ghost + .ghost { margin-left: 8px; }
 .runs-table .form-row td { padding: 0; border: 0; }

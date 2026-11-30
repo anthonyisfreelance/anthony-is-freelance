@@ -681,6 +681,32 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
   assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
   assert.equal(shareWords(31), 'About a third of');
+  // Out of credit is read from the words, whatever status it comes under; a busy minute is not.
+  {
+    const { openaiProblem, geminiProblem } = await import('./engine.js');
+    const { balanceOf } = await import('./credit.js');
+    for (const [status, body] of [[429, '{"error":{"code":"insufficient_quota"}}'], [402, '{"error":{"code":"credit_balance_exhausted","message":"No credits"}}'], [400, '{"error":{"code":"billing_hard_limit_reached"}}']]) {
+      const e = openaiProblem(status, body);
+      assert.equal(e.fatal, true, body);
+      assert.equal(e.retry, false);
+      assert.match(e.message, /out of credit/);
+    }
+    assert.equal(openaiProblem(429, '{"error":{"code":"rate_limit_exceeded"}}').rateLimited, true);
+    assert.equal(openaiProblem(429, '{"error":{"code":"rate_limit_exceeded"}}').fatal, false);
+    assert.equal(openaiProblem(401, '').fatal, true);
+    assert.equal(openaiProblem(500, '{"error":{"message":"boom"}}').retry, true);
+    assert.match(openaiProblem(400, '{"error":{"message":"bad <b>input</b>"}}').message, /^OpenAI said 400: bad/);
+    const spent = geminiProblem(429, '{"error":{"code":429,"status":"RESOURCE_EXHAUSTED","message":"Your prepayment credits are depleted. Please go to AI Studio to manage your billing."}}');
+    assert.equal(spent.fatal, true, 'spent credit comes back as 429, like a busy minute');
+    assert.equal(spent.rateLimited, false);
+    assert.equal(geminiProblem(429, '{"error":{"status":"RESOURCE_EXHAUSTED","message":"Quota exceeded for requests per minute"}}').rateLimited, true);
+    assert.equal(geminiProblem(402, '').fatal, true);
+    assert.equal(geminiProblem(400, '{"error":{"message":"API key not valid. Please pass a valid API key."}}').fatal, true);
+    assert.equal(geminiProblem(503, '').retry, true);
+    assert.equal(balanceOf({ tasks: [{ result: [{ login: 'x', money: { total: 50, balance: 12.3456 } }] }] }), 12.35);
+    assert.equal(balanceOf({ tasks: [{ result: [{ login: 'x' }] }] }), null);
+    assert.equal(balanceOf(null), null);
+  }
   // The real questions: whole questions from Search Console, and the searches an assistant ran.
   {
     const { askedOf } = await import('./audit.js');
@@ -1240,7 +1266,7 @@ if (BASE) {
     assert.match(g.label, /^Stopped: \d+ of \d+ answered, so no page uses this run\.$/);
     assert.equal(g.left, 'Stopped');
     const after = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    assert.match(after, /<td class="when">Stopped<span class="run-why">The run of [^<]+ got \d+ of \d+ answers, so no page uses it\./);
+    assert.match(after, /<td>Stopped<\/td>[\s\S]*?<tr class="why-row"><td colspan="4"><p class="run-why">The run of [^<]+ got \d+ of \d+ answers, so no page uses it\./);
   });
 
   await test('no credit: the rest of the run fails at once, the run is marked failed and the Runs page says why', async () => {
@@ -1250,8 +1276,13 @@ if (BASE) {
     const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
     assert.equal(r.ok, true, r.error);
     const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-    assert.match(page, /<th scope="row">ChatGPT<\/th>[\s\S]*?<td class="when">Failed<span class="run-why">The run of [^<]+ got 0 of \d+ answers, so no page uses it\. \d+ failed: The OpenAI account is out of credit or over its spending limit\.<\/span>/);
+    assert.match(page, /<th scope="row">ChatGPT<\/th>[\s\S]*?<td>Failed<\/td>[\s\S]*?<tr class="why-row"><td colspan="4"><p class="run-why">The run of [^<]+ got 0 of \d+ answers, so no page uses it\. \d+ failed: The OpenAI account is out of credit or over its spending limit\.<\/p>/);
     assert.match(page, /<th scope="row">ChatGPT<\/th><td class="when">[^<]+<span>Named in \d+ of \d+ answers<\/span>/, 'the last good run still shows as last finished');
+    // Said at the top of the start screen and the all-clients Runs page too.
+    for (const path of ['/admin/', '/admin/runs/']) {
+      assert.match(await get(path).then((x) => x.text()), /<div class="runs-notes credit"><p class="aio-note"><b>ChatGPT:<\/b> The OpenAI account is out of credit or over its spending limit\. Its run of [^<]+ failed\. Put that right, then press Run\.<\/p>/, path);
+    }
+    assert.match(await get('/admin/runs/').then((x) => x.text()), /Turn on automatic top-up on each/);
     assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
   });
 
