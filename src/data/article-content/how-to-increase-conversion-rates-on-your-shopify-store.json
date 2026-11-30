@@ -222,7 +222,7 @@
     },
     {
       "type": "html",
-      "html": "<p>- Use product recommendation apps like <a href=\"https://limespot.com/\">LimeSpot</a> to show “Recommended for You” products.\n</p><p>– Raise order value with bundles and volume discounts on the product page, using an app like <a href=\"https://apps.shopify.com/add-upsell-cross-sell\">Libautech Bundles &amp; Upsell</a>.</p>\n<p>– <a href=\"https://www.shopbox.ai/\">Shopbox</a> takes AI to the next level, integrating personalisation at every touchpoint, from a dedicated Shopify section to a chatbot-style button and even fully tailored emails.</p>\n<p>– Enable personalised discount pop-ups based on user behaviour.</p>\n<p>– Implement a chatbot (like <a href=\"https://www.tidio.com/integrations/shopify/\">Tidio</a>) to offer real-time support.</p>"
+      "html": "<p>- Use product recommendation apps like <a href=\"https://limespot.com/\">LimeSpot</a> to show “Recommended for You” products.\n</p><p>– Raise order value with bundles, volume discounts and cart upsells, using an app like <a href=\"https://apps.shopify.com/add-upsell-cross-sell\">Libautech Bundles &amp; Upsell</a>. A/B test cart upsells before you keep them, as they don’t suit every store.</p>\n<p>– <a href=\"https://www.shopbox.ai/\">Shopbox</a> takes AI to the next level, integrating personalisation at every touchpoint, from a dedicated Shopify section to a chatbot-style button and even fully tailored emails.</p>\n<p>– Enable personalised discount pop-ups based on user behaviour.</p>\n<p>– Implement a chatbot (like <a href=\"https://www.tidio.com/integrations/shopify/\">Tidio</a>) to offer real-time support.</p>"
     },
     {
       "type": "h2",
