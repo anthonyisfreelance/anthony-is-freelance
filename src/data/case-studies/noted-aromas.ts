@@ -26,7 +26,7 @@ export const DATA: CaseStudyPageData = {
     figure: 'XX%',
     heading: 'more shoppers finding their scent',
     standfirst:
-      'Noted. Aromas is a Durham fragrance brand selling designer-inspired perfumes and aftershaves, made in the UK, to more than a million customers. The brand had outgrown its Shopify theme. Working with eComplete, I designed a bespoke store where every screen has a job: prove the value, shorten the route to a bottle and raise the basket.',
+      'Noted. Aromas is a Durham fragrance brand selling designer-inspired perfumes and aftershaves, made in the UK, to more than a million customers. Working with eComplete, I designed its new Shopify store, from the structure and wireframes to the UI and the design system.',
     // The brand's claw machine film, cut to one full sway (frames 39 to 101 of the original, 2.6s):
     // the last frame runs into the first, so it loops with no jump and no reverse.
     image: {
@@ -72,38 +72,37 @@ export const DATA: CaseStudyPageData = {
   },
   workIntro: {
     eyebrow: 'Noted. Aromas Shopify store design',
-    heading: 'Conversion designed in, not bolted on',
+    heading: 'A refined brand, a calmer store, easier to explore',
     body:
-      'Most stores add conversion features after launch. This one was designed around them. Trust sits in the header. The price comparison sits on every card. Size, saving and add to basket are one tap apart. The basket shows the next offer before you ask. Shoppers arrive knowing a designer fragrance, a mood, or nothing at all, and each one gets a short route to a bottle, one-handed on a phone.',
+      'The redesign kept what made Noted. Aromas work and gave it more space, with fewer competing messages. Shoppers arrive knowing a designer fragrance, a mood or nothing at all, and each one gets a short route to a bottle, one-handed on a phone. The selling still happens, at the header, the product page and the basket, without shouting over the brand.',
   },
   highlights: [
     {
       eyebrow: 'Shopify navigation design',
       heading: 'A header that sells before you scroll.',
       body: 'The bespoke header puts proof first: customer numbers, delivery, the guarantee and reviews all sit above the first image. The mobile menu is rebuilt around how people choose a fragrance: who it is for, the occasion and the scent family. The second level brings in the brand’s own photography, so the menu sells as well as sorts.',
-      media: slot(B, 'work-01', 'The Noted. Aromas header on mobile, then the menu opening and going into Women’s: a photo, then shop by occasion and by scent.', 'Header and menu'),
+      media: slot(B, 'work-01', 'The Noted. Aromas homepage on mobile, then the menu opening into Women’s, with a photo, shop by occasion and shop by scent.', 'Header and menu'),
     },
     {
       // Added 24 November 2026 at Anthony's request. Copy checked against the live search panel the same day.
       eyebrow: 'Shopify search design',
       heading: 'Search that helps before you type.',
-      body: 'Open search on a phone and the routes into the range are already there, before a single letter is typed. Gender, occasion and scent family sit as one-tap groups, with the bestsellers underneath. A shopper who knows a designer fragrance types its name and the match comes up first, with its rating and price. One who doesn’t still has somewhere to go.',
+      body: 'Open search on a phone and the routes into the range are already there, before a single letter is typed. The same ways in as the menu sit as one-tap groups, with the bestsellers underneath. A shopper with a fragrance already in mind types its name and the match comes up first, with its rating and price. One who doesn’t still has somewhere to go.',
       media: slot(B, 'work-08', 'Search on the Noted. Aromas mobile store: gender, occasion and scent family groups, then a search for a designer fragrance bringing up its match.', 'Search'),
     },
     {
       eyebrow: 'Shopify homepage design',
       heading: 'Full-portrait photography, the button always in reach.',
-      body: 'The homepage is rebuilt around lifestyle photography. Section headings and buttons stick as you scroll, so images run full portrait and the call to action never leaves the screen. A Shop by Scent panel fits eight scent families into a strip 120px high. An image-led footer closes the page.',
+      body: 'The homepage now leads with lifestyle photography. Section headings and buttons stick as you scroll, so images run full portrait and the call to action never leaves the screen. A Shop by Scent panel fits eight scent families into a strip 120px high. An image-led footer closes the page.',
       media: slot(B, 'work-02', 'The Noted. Aromas homepage on mobile: headings and buttons stay put while the portrait photos scroll past, down to the product cards.', 'Homepage'),
     },
     {
       eyebrow: 'Collection page filtering',
       heading: 'Filters under the thumb, a next step in every grid.',
-      // FIGURES NEED JAKE'S OK (24 November 2026). 5.8%, 87.7%, 4.7% and 21.5% are from eComplete's CRO
-      // scorecard (last 30 days on the old store), which is theirs and not public. Anthony asked for them here.
-      // If Jake says no, the fallback first lines are: 'The old store sold well to shoppers who knew what
-      // they wanted. Cold traffic was the leak: most visits never reached the basket.'
-      body: 'The old store already converted at 5.8%, about twice the average for fragrance. Shoppers who knew what they wanted bought. The leak was earlier: 87.7% of visits never reached the basket, and cold traffic from social added to basket at 4.7%, against 21.5% from search. So the collection page stopped being a list. On mobile the filter bar is fixed to the bottom of every collection, always one tap away. Shop by Scent and a quiz prompt sit inside the grid, so a shopper who stalls has somewhere to go. Intro copy and FAQs are structured for search engines and AI search.',
+      // 30 November 2026: the eComplete scorecard figures and the AI search line came out (Anthony: they
+      // don't help explain the filtering). Filter groups checked on the live Women's collection that day.
+      // If Jake supplies a filter-use figure (old store against new), it belongs here.
+      body: 'On a phone, the filter bar is fixed to the bottom of every collection, one tap away however far a shopper scrolls. It narrows the range by occasion, scent, season, gender or the original a scent is based on. A scent family panel and a quiz prompt sit inside the grid, so a shopper who stalls gets a way forward.',
       media: slot(B, 'work-03', 'A Noted. Aromas collection on mobile: Shop by Scent and a quiz prompt in the grid, the filter bar fixed at the bottom.', 'Collection'),
     },
     {
@@ -119,13 +118,13 @@ export const DATA: CaseStudyPageData = {
     {
       eyebrow: 'Fragrance product page design',
       heading: 'The value case, made in the first screen.',
-      body: 'Product pages lead with the fragrance it is inspired by, the price against the original’s RRP and the price per ml. The size choice is clear and the top pick is marked. Notes are grouped under their scent family. The live pages use part of what I designed so far.',
-      media: slot(B, 'work-05', 'A Noted. Aromas product page on mobile: price against the RRP, sizes, then notes grouped by scent family.', 'Product page'),
+      body: 'The top of each product page answers the value question before the scroll: the original behind the scent, the saving against it and the price per ml. Three sizes sit side by side with one highlighted, and Add to basket follows straight after. The live pages use part of what I designed so far.',
+      media: slot(B, 'work-05', 'The top of a Noted. Aromas product page on mobile: price against the RRP, sizes and Add to basket.', 'Product page'),
     },
     {
       eyebrow: 'Shopify basket design',
       heading: 'A basket that raises the order.',
-      body: 'Stepped progress shows which offer you have unlocked and exactly what the next one takes, free delivery included. Recommendations add in one tap, without leaving the basket. I designed the steps around a free gift threshold. The live store adapts them for sale events.',
+      body: 'Stepped progress shows which offer you have unlocked and exactly what the next one takes, free delivery included. Recommendations add in one tap, from inside the basket. I designed the steps around a free gift threshold. The live store adapts them for sale events.',
       media: slot(B, 'work-06', 'The Noted. Aromas basket on mobile: the offer steps fill as the quantity goes from one to three.', 'Basket'),
     },
     {
@@ -172,7 +171,7 @@ export const DATA: CaseStudyPageData = {
   feature: {
     eyebrow: 'Shopify design system',
     heading: 'Campaign pages without a new design project.',
-    body: 'Everything sits in one mobile-first design system in Figma: type, colour, components and page blocks. The brand team can combine blocks to build campaign pages without commissioning new designs each time.',
+    body: 'Everything sits in one design system in Figma: type, colour, components and page blocks. The brand team can combine blocks into a new page whenever a campaign needs one.',
     media: slot(B, 'feature', 'The Noted. Aromas Christmas gift shop on mobile, a campaign page on the live store.', 'Campaign page'),
   },
   // DUMMY (24 November 2026), so the section can be seen in place. These are not Jake's words. Swap in his

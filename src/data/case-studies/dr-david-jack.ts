@@ -74,9 +74,9 @@ export const DATA: CaseStudyPageData = {
     phones: [
       // Always still, recording, still, recording. Phones 1 and 3 are stills, so they must never have an .mp4.
       slot(B, 'showcase-phone-1', 'The Dr David Jack homepage on mobile on its Art of Gifting slide, with Skincare and Clinics side by side under the logo.', 'Homepage'),
-      slot(B, 'showcase-phone-2', 'The Dr David Jack Skin Cushion product page on mobile, from the photos down to the price and Add to bag.', 'Product page'),
+      slot(B, 'showcase-phone-2', 'The Dr David Jack skincare collection on mobile: category row, filters and product cards.', 'Collection'),
       slot(B, 'showcase-phone-3', 'The Dr David Jack Microbiome Facial treatment page on mobile: price, Book now and Get in touch.', 'Treatment page'),
-      slot(B, 'showcase-phone-4', 'The Dr David Jack Serums collection on mobile, from the header down to the products.', 'Serums collection'),
+      slot(B, 'showcase-phone-4', 'The Dr David Jack Skin Cushion product page on mobile, from the photos down to the price and Add to bag.', 'Product page'),
     ],
   },
   workIntro: {
