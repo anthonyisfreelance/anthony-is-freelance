@@ -29,13 +29,16 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
     const why = (t) => (t.why ? `: ${esc(String(t.why).replace(/\.$/, ''))}.` : '.');
     const notes = [];
     if (last && (last.status === 'failed' || last.status === 'cancelled')) {
-      notes.push(`The run of ${esc(fmtDateTime(last.started_at))} got ${last.n} of ${last.total} answers, so no page uses it.${f ? ` ${f.n} failed${why(f)}` : ''}`);
+      notes.push(`The run of ${esc(fmtDateTime(last.started_at))} ${trouble?.partial?.n && !f ? `got its answers, but ${trouble.partial.n} could only be scored by rule` : `got ${last.n} of ${last.total} answers`}, so no page uses it.${f ? ` ${f.n} failed${why(f)}` : ''}`);
     } else if (f) notes.push(`${f.n} ${f.n === 1 ? 'answer' : 'answers'} failed${running ? ' so far' : ''}${why(f)}`);
     if (trouble?.partial?.n) notes.push(`${trouble.partial.n} scored by rule only${why(trouble.partial)} Press Re-score once that is fixed.`);
+    // Re-score works on the newest finished run, or on a newer one that failed because its answers
+    // could only be scored by rule.
+    const rescore = last && last.status === 'failed' && trouble?.partial?.n ? last : done;
     const buttons = running
       ? `<button type="button" class="ghost small" data-action="run-stop" data-token="${last.id}" data-label="Stop" data-confirm="Stop this run?">Stop</button>`
       : `<button type="button" class="ghost small primary" data-action="run-now" data-token="${slug}" data-value="${esc(engine)}" data-label="Run" data-confirm="Run ${name} now?" data-wait="Starting ${name}…">Run</button>
-         ${done ? `<button type="button" class="ghost small" data-action="rescore" data-token="${done.id}" data-label="Re-score" data-confirm="Score every answer again?" data-wait="Re-scoring…">Re-score</button>` : ''}`;
+         ${rescore ? `<button type="button" class="ghost small" data-action="rescore" data-token="${rescore.id}" data-label="Re-score" data-confirm="Score every answer again?" data-wait="Re-scoring…">Re-score</button>` : ''}`;
     return `<tr${notes.length ? ' class="has-why"' : ''}><th scope="row">${name}</th><td class="when">${when}</td><td>${now}</td><td class="run-act">${buttons}</td></tr>${notes.length ? `<tr class="why-row"><td colspan="4">${notes.map((n) => `<p class="run-why">${n}</p>`).join('')}</td></tr>` : ''}`;
   };
   const ga4Row = (() => {

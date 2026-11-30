@@ -40,6 +40,8 @@ export async function capture(env, url, name, { tall = false } = {}) {
     await page.evaluate(closeBanners).catch(() => {});
     await page.keyboard.press('Escape').catch(() => {});
     await new Promise((r) => setTimeout(r, 600));
+    // Some banners slide in late, so a second pass catches them.
+    await page.evaluate(closeBanners).catch(() => {});
     const tint = await page.evaluate(topColour).catch(() => '#ffffff');
     const bytes = new Uint8Array(await page.screenshot({ type: 'jpeg', quality: 70 }));
     const out = { bytes, type: 'image/jpeg', tint };
@@ -73,6 +75,14 @@ function closeBanners() {
   const near = buttons.filter((b) => /cookie|consent|gdpr|privacy|banner/i.test((b.closest('[id], [class]') || b).outerHTML.slice(0, 400) + (b.closest('section, div, dialog')?.innerText || '').slice(0, 400)));
   const pick = near.find((b) => prefer.test((b.innerText || '').trim())) || near[0];
   if (pick) pick.click();
+  // The common consent tools by name (OneTrust, Cookiebot, Shopify, CookieYes, Complianz, Usercentrics,
+  // Didomi, Quantcast, Osano, iubenda, Termly and the WordPress plugins), gone whether or not a button
+  // was found, with the scroll lock some of them put on the page lifted.
+  const known = ['#onetrust-consent-sdk', '#onetrust-banner-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '#shopify-pc__banner', '.shopify-pc__banner__dialog', '#shopify-pc__prefs', '.cky-consent-container', '.cky-overlay', '.cmplz-cookiebanner', '#usercentrics-root', '#usercentrics-cmp-ui', '#didomi-host', '.qc-cmp2-container', '.osano-cm-window', '#iubenda-cs-banner', '#termly-code-snippet-support', '#cookie-notice', '#cookie-law-info-bar', '#moove_gdpr_cookie_info_bar', '#cookiescript_injected', '.cc-window', '.cc-banner', '#hs-eu-cookie-confirmation', '.klaro', '[aria-label*="cookie" i][role="dialog"]', '[aria-label*="consent" i][role="dialog"]'];
+  for (const el of document.querySelectorAll(known.join(','))) el.style.setProperty('display', 'none', 'important');
+  for (const el of [document.documentElement, document.body]) {
+    if (getComputedStyle(el).overflow === 'hidden') el.style.setProperty('overflow', 'visible', 'important');
+  }
   for (const el of document.querySelectorAll('body *')) {
     const st = getComputedStyle(el);
     if ((st.position === 'fixed' || st.position === 'sticky') && /cookie|consent|newsletter|sign up|subscribe/i.test(el.innerText || '') && el.getBoundingClientRect().height < window.innerHeight * 0.9) el.style.setProperty('display', 'none', 'important');

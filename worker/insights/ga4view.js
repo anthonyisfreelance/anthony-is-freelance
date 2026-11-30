@@ -60,6 +60,16 @@ const parts = (d) => {
   const t = new Date(`${d}T12:00:00Z`);
   return { d: t.getUTCDate(), m: MONTHS[t.getUTCMonth()], y: t.getUTCFullYear() };
 };
+// "27 to 28 Nov 2026", "29 Aug to 26 Nov 2026": the period at the top of a page, in sentence case
+// so it fits. The month and year show once when they are shared.
+const cap = (m) => m[0] + m.slice(1).toLowerCase();
+export function rangeShort(start, end) {
+  const a = parts(start);
+  const b = parts(end);
+  if (a.y !== b.y) return `${a.d} ${cap(a.m)} ${a.y} to ${b.d} ${cap(b.m)} ${b.y}`;
+  if (a.m !== b.m) return `${a.d} ${cap(a.m)} to ${b.d} ${cap(b.m)} ${b.y}`;
+  return a.d === b.d ? `${b.d} ${cap(b.m)} ${b.y}` : `${a.d} to ${b.d} ${cap(b.m)} ${b.y}`;
+}
 // "29 AUG TO 26 NOV 2026", with both years when they differ.
 export function rangeCaps(start, end) {
   const a = parts(start);
@@ -216,7 +226,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
   }
   return `<section class="rp ga2" aria-label="Summary">
     <div class="ga-head">
-      <div><p class="ga-when">${rangeCaps(x.period.start, x.period.end)}</p>${vs}</div>
+      <div><p class="ga-when">${rangeShort(x.period.start, x.period.end)}</p>${vs}</div>
       ${checkBadge}
     </div>
     <p class="ga-headline">${esc(headline(x))}</p>
@@ -620,7 +630,7 @@ export function funnelDetail(x, report = false) {
 export const FUNNEL_CSS = `
 .fn-parts .div { display: block; height: 12px; }
 .fn-parts .div .one { display: block; height: 100%; background: var(--line); }
-.fn-parts .div .one > span { display: block; height: 100%; background: var(--ink, #111111); }
+.fn-parts .div .one > span { display: block; height: 100%; background: var(--blue); }
 .fn-note { margin: 0 0 32px; padding: 20px 24px; border: 1px solid var(--ink); max-width: 676px; }
 .fn-note-h { margin: 0 0 8px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
 .fn-note ul { margin: 0; padding-left: 18px; font: 400 15px/1.5 var(--serif); }
@@ -772,7 +782,7 @@ export function trafficSection(tr) {
 // Shared by the tab and the report: the trust block, levels and small lists.
 export const GA4_CSS = `
 .ga2 .ga-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
-.ga-when { font: 500 44px/1 var(--display); letter-spacing: -0.01em; text-transform: uppercase; }
+.ga-when { font: 500 44px/1 var(--display); letter-spacing: -0.01em; }
 .ga-vs { margin-top: 10px; font: 500 15px/1.3 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--d-mute, #9a9a9a); }
 .ga-badge { display: inline-flex; align-items: center; gap: 8px; flex: none; padding: 10px 14px; border: 1px solid var(--d-mid, #6b6b6b); font: 500 13px/1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-desk); text-decoration: none; white-space: nowrap; }
 .ga-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--d-mid, #6b6b6b); }
@@ -819,8 +829,8 @@ export const GA4_CSS = `
 .parts .div { display: grid; grid-template-columns: 1fr 1fr; height: 12px; border-left: 0; }
 .parts .div > span { display: flex; height: 100%; }
 .parts .div .neg { justify-content: flex-end; border-right: 1px solid var(--ink); }
-.parts .div .neg > span { background: transparent; box-shadow: inset 0 0 0 1px var(--ink, #111111); }
-.parts .div .pos > span { background: var(--ink, #111111); }
+.parts .div .neg > span { background: transparent; box-shadow: inset 0 0 0 1px var(--blue); }
+.parts .div .pos > span { background: var(--blue); }
 .parts .vl, .movers-src .vl { text-align: right; white-space: nowrap; }
 .movers-src li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font: 500 16px/1.3 var(--display); }
 .ga-changed .sec-note { margin-top: 12px; }

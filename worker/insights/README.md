@@ -56,8 +56,11 @@ lead event (empty for a shop), a UK-only switch, how many times each
   don't use up a try. An error nothing in the run can get past (no credit, no key, a refused login:
   `EngineError` with `fatal`) fails the rest of that run at once, so it doesn't hold up the
   assistants queued behind it. A run is finished when nothing in it is pending. One that ends with
-  fewer than half its answers isn't a result: it is marked `failed` (or `cancelled`, when stopped by
-  hand) and no page, trend or issue date reads it. The Runs page says what went wrong in each
+  fewer than half its answers counted isn't a result: it is marked `failed` (or `cancelled`, when stopped by
+  hand) and no page, trend or issue date reads it. An answer counts once it is fully scored (or,
+  for Google, when no AI Overview showed): one scored by rule only has no list of who was named,
+  so a run scored that way fails too, and Re-score on that run brings it back once the scoring
+  model can be reached. The email to Anthony says which of the two it was. The Runs page says what went wrong in each
   assistant's newest run: how many answers failed and the reason given most, and how many were
   scored by rule only (the scoring model couldn't be reached), with Re-score to put that right. **Stop run** cancels what is
   still waiting, and any answer stuck mid-ask for over two minutes (a request cut off before it

@@ -229,8 +229,12 @@ async function rescoreBatch(env, limit, stale) {
 
 // A finished run with at least half its answers is complete. With fewer it isn't a result: it is
 // cancelled when it was stopped by hand, failed otherwise.
+// Scored by rule only (the scoring model couldn't be reached) finds the brand by name but not who
+// else was named, so those answers don't count towards it: a run that is mostly rule-only would
+// say the client is "named more than anyone" with no competitors at all. Re-score brings it back.
 export const RUN_ENDED = `CASE
-  WHEN (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND a.status IN ('done', 'none')) * 2 >= runs.total THEN 'complete'
+  WHEN (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND (a.status = 'none'
+    OR (a.status = 'done' AND EXISTS (SELECT 1 FROM scores s WHERE s.answer_id = a.id AND s.status = 'done')))) * 2 >= runs.total THEN 'complete'
   WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status = 'cancelled') THEN 'cancelled'
   ELSE 'failed' END`;
 
@@ -272,7 +276,8 @@ export async function stopRun(env, runId) {
 // Queues every answer in a run to be scored again from its saved text.
 export async function rescoreRun(env, runId) {
   const r = await db(env).prepare(`UPDATE scores SET status = 'pending', tries = 0 WHERE run_id = ?`).bind(runId).run();
-  await db(env).prepare(`UPDATE runs SET status = 'running', completed_at = NULL WHERE id = ? AND status = 'complete'`).bind(runId).run();
+  // A run that failed only because it was scored by rule only comes back once it is scored again.
+  await db(env).prepare(`UPDATE runs SET status = 'running', completed_at = NULL WHERE id = ? AND status IN ('complete', 'failed')`).bind(runId).run();
   return r.meta?.changes || 0;
 }
 

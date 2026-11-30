@@ -16,7 +16,7 @@ import { info } from './info.js';
 import { db, now, parse } from './db.js';
 import { capture, cleanColour } from './screen.js';
 import { phoneTile } from './parts.js';
-import { num } from './ga4view.js';
+import { num, rangeShort } from './ga4view.js';
 
 const API = 'https://www.clarity.ms/export-data/api/v1/project-live-insights';
 const DAYS = 28;
@@ -346,7 +346,7 @@ export function behaviourTab({ brand, ready, days, shots = new Map(), today, sec
   return `<div class="run-bar"><div class="grow">${t.days === 1 ? 'One day saved' : `${t.days} days saved`}, ${esc(fmtDate(t.first))} to ${esc(fmtDate(t.last))}<span>A snapshot is saved every morning. The page reads the last ${DAYS} days.</span></div>${fetchBtn}</div>
   ${tabHero({ eyebrow: 'What people do on your site', title: 'How people use the site', copy: esc(behaviourHeadline(b)) })}
   <section class="summary ga2 ov" aria-label="Behaviour">
-    <div class="ga-head"><div><p class="ga-when">${esc(`${fmtDate(t.first, 'long')} to ${fmtDate(t.last, 'long')}`.toUpperCase())}</p></div>
+    <div class="ga-head"><div><p class="ga-when">${esc(rangeShort(t.first, t.last))}</p></div>
       <a class="ga-badge clean" href="${esc(clarityLink)}" rel="noopener noreferrer" target="_blank"><span class="dot"></span>Open Clarity</a></div>
     <div class="ga-cards">
       ${card('Visits', num(t.sessions), `Recorded by Clarity over ${t.days === 1 ? 'one day' : `${t.days} days`}, bots left out.`, true)}
