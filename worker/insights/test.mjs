@@ -1519,7 +1519,7 @@ if (BASE) {
   await test('prompt finder: runs in steps from the cron, ideas with their evidence, added to the list edited or set aside', async () => {
     const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     assert.match(before, /id="find"><h2>Find prompts<\/h2>/);
-    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-label="Find prompts"/);
+    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-label="Find prompts" data-wait="Starting…">Find prompts<svg/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const r = await act('prompts-find', slug);
     assert.equal(r.ok, true, r.error);
