@@ -63,6 +63,7 @@ import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection } from './sources.js';
 import { creditBlock } from './credit.js';
+import { shopDomain, shopifyReady, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
 import { behaviourTab, behaviourOf, clarityDays, clarityReady, claritySecret, snapshot, shootPages, pageShots, pageShotImage, ClarityError, floorPage, floorSweep } from './clarity.js';
@@ -455,7 +456,15 @@ async function brandPages(env, url, brand, rest, view = {}) {
   }
   if (tab === 'ga4' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
-    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env) }) });
+    // Shopify's orders for the audit's period, or the 28 days to the date shown.
+    let shop = null;
+    if (brand.shopify_domain) {
+      const end = audit?.data?.period?.end || as || ukClock().day;
+      const start = audit?.data?.period?.start || new Date(Date.parse(`${end}T00:00:00Z`) - 27 * 864e5).toISOString().slice(0, 10);
+      const days = await shopifyDays(env, brand.id, start, end);
+      if (days.length) shop = { start, end, t: shopTotals(days) };
+    }
+    return page({ base, brand, active: tab, content: ga4Tab({ brand, audits: [], audit, ready: googleReady(env), email: serviceEmail(env), shop }) });
   }
   if (tab === 'behaviour' && rest.length === 1) {
     const today = as || ukClock().day;
@@ -578,10 +587,12 @@ async function runsOf(env, brand, { detail = false } = {}) {
     db(env).prepare(`SELECT count(*) AS n FROM prompts WHERE brand_id = ? AND active = 1`).bind(brand.id).first(),
     db(env).prepare(`SELECT max(day) AS last, count(*) AS days FROM clarity_days WHERE brand_id = ?`).bind(brand.id).first(),
   ]);
+  const shop = brand.shopify_domain ? { ready: shopifyReady(env, brand), last: (await shopifyLast(env, brand.id))?.saved || null, secrets: shopifySecrets(brand.slug) } : null;
   return runsSection({
     brand, items, audit, detail, promptCount: prompts.n, strip: runStrip(brand, strip),
     ga4: { ready: googleReady(env), email: serviceEmail(env) },
     clarity: { ready: clarityReady(env, brand), last: last?.last || null, days: last?.days || 0, secret: brand.clarity_project ? claritySecret(brand.slug) : '' },
+    shop,
   });
 }
 
@@ -601,6 +612,15 @@ async function issueExtras(env, brand) {
       said.push(`The GA4 audit didn't run: ${e instanceof GoogleError ? e.message : 'try it on its own from the Runs page'}.`);
     }
   }
+  if (shopifyReady(env, brand)) {
+    try {
+      await syncShopify(env, brand, { today: ukClock().day });
+      said.push('Shopify orders read.');
+    } catch (e) {
+      console.error('[insights] issue shopify', brand.slug, e.message);
+      said.push(`Shopify wasn't read: ${e instanceof ShopifyError ? e.message : 'try it on its own from the Runs page'}.`);
+    }
+  }
   if (clarityReady(env, brand)) {
     try {
       const r = await snapshot(env, brand, ukClock().day);
@@ -617,6 +637,8 @@ function runsNotes(env) {
   const on = enginesOn(env);
   const lines = [];
   if (!on.includes('gemini')) lines.push("Gemini is off: this worker can't see GEMINI_API_KEY. Make a key in Google AI Studio on a Google Cloud project with billing on (search grounding isn't on the free tier), then add it in Cloudflare as a Secret named GEMINI_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).");
+  if (!on.includes('claude')) lines.push('Claude is off: this worker can\'t see ANTHROPIC_API_KEY. Make a key in the Claude Console (platform.claude.com, API keys) and buy some credit there, then add it in Cloudflare as a Secret named ANTHROPIC_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).');
+  if (!on.includes('perplexity')) lines.push('Perplexity is off: this worker can\'t see PERPLEXITY_API_KEY. Make a key in Perplexity\'s API settings and add some credit there, then add it in Cloudflare as a Secret named PERPLEXITY_API_KEY on the anthony-is-freelance worker (Settings, Variables and Secrets).');
   if (!on.includes('google_ai_mode')) lines.push(`Google AI Mode and AI Overviews are off: this worker can't see ${['DATAFORSEO_LOGIN', 'DATAFORSEO_PASSWORD'].filter((k) => !env[k]).join(' or ')}. Add ${env.DATAFORSEO_LOGIN || env.DATAFORSEO_PASSWORD ? 'it' : 'both'} in Cloudflare as a Secret on the anthony-is-freelance worker (Settings, Variables and Secrets), not as a build variable.`);
   return lines.length ? `<div class="runs-notes">${lines.map((l) => `<p class="aio-note">${esc(l)}</p>`).join('')}</div>` : '';
 }
@@ -934,6 +956,7 @@ function brandFields(f, { isNew }) {
     enquiry_value: Math.min(Math.max(parseInt(String(f.enquiry_value ?? '').replace(/[£,\s]/g, ''), 10) || 0, 0), 1000000),
     cover_url: /^https:\/\/[^\s"'<>]+$/.test(clip(f.cover_url, 1000)) ? clip(f.cover_url, 1000) : '',
     clarity_project: /^[A-Za-z0-9]{1,40}$/.test(clip(f.clarity_project, 40)) ? clip(f.clarity_project, 40) : '',
+    shopify_domain: shopDomain(clip(f.shopify_domain, 120)),
     ignore_list: String(f.ignore_list || '').split(/\r?\n/).map((l) => l.trim().toLowerCase()).map((t) => (/\s/.test(t) ? t : t.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, ''))).filter(Boolean).slice(0, 100).join('\n').slice(0, 4000),
     uk_only: f.uk_only ? 1 : 0,
     asks_per_week: Math.min(10, Math.max(1, Math.round(Number(f.asks_per_week) || 3))),
@@ -957,9 +980,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, shopify_domain, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now paste in the prompt list.', go: `/admin/brands/${v.slug}/settings/` });
   }
@@ -1069,6 +1092,18 @@ async function act(env, body, ctx, request, base) {
     }
   }
 
+  if (body.action === 'shopify-sync') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    if (!shopifyReady(env, brand)) return json({ ok: false, error: `Add the store's address in Settings and its app in Cloudflare (${shopifySecrets(brand.slug).id} and ${shopifySecrets(brand.slug).secret}) first.` }, 400);
+    try {
+      const r = await syncShopify(env, brand, { today: ukClock().day });
+      return json({ ok: true, message: `Read ${r.orders} orders over ${r.days} days.`, go: `/admin/brands/${brand.slug}/runs/` });
+    } catch (e) {
+      if (e instanceof ShopifyError) return json({ ok: false, error: e.message }, 400);
+      throw e;
+    }
+  }
   if (body.action === 'clarity-fetch' || body.action === 'clarity-shots') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
@@ -1096,8 +1131,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, shopify_domain = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {
@@ -1217,5 +1252,7 @@ export async function insightsCron(env, when) {
   if (!out.topShots.length && (when.getUTCMinutes() % 5 === 0 || env.INSIGHTS_FAKE_AI === '1')) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
   // And on the minute after, the page on each client's shop floor.
   if (!out.topShots.length && !out.rival && (when.getUTCMinutes() % 5 === 1 || env.INSIGHTS_FAKE_AI === '1')) out.floor = await floorSweep(env, ukClock(when).day).catch((e) => (console.error('[insights] shop floor sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor) console.log('[insights] cron', JSON.stringify(out));
+  // And each client's Shopify orders, once a day.
+  if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify) console.log('[insights] cron', JSON.stringify(out));
 }

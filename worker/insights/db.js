@@ -319,6 +319,17 @@ export const STEPS = [
   // 25: the whole page, top to bottom, for the page on the Overview's shop floor (clarity.js), so
   // it scrolls like the homepage does.
   [`ALTER TABLE page_shots ADD COLUMN tall BLOB`, `ALTER TABLE page_shots ADD COLUMN tall_type TEXT`],
+  // 26: Shopify (shopify.js): the store's address on the brand, and each day's order totals.
+  [
+    `ALTER TABLE brands ADD COLUMN shopify_domain TEXT NOT NULL DEFAULT ''`,
+    `CREATE TABLE IF NOT EXISTS shopify_days (
+      brand_id INTEGER NOT NULL,
+      day TEXT NOT NULL,
+      data TEXT NOT NULL,
+      saved_at TEXT NOT NULL,
+      PRIMARY KEY (brand_id, day)
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

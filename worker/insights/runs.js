@@ -14,7 +14,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // items: [{ engine, last, done, method }] (last: the newest run, any status; done: the newest
 // finished one; method: its method note, on the client's own page). audit: the latest audit.
 // clarity: { ready, last, days, secret }. strip: the runs in progress (pages.js runStrip).
-export function runsSection({ brand, items = [], audit = null, ga4 = { ready: false, email: '' }, clarity = { ready: false }, strip = '', detail = false, promptCount = 0 }) {
+export function runsSection({ brand, items = [], audit = null, ga4 = { ready: false, email: '' }, clarity = { ready: false }, shop = null, strip = '', detail = false, promptCount = 0 }) {
   const slug = esc(brand.slug);
   const engineRow = ({ engine, last, done, trouble }) => {
     const name = esc(engineName(engine));
@@ -57,6 +57,12 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
     : brand.clarity_project || clarity.secret
       ? `<tr><th scope="row">Clarity</th><td class="when"><span>Add the Clarity token in Cloudflare as ${esc(clarity.secret)}.</span></td><td></td><td></td></tr>`
       : '';
+  const shopRow = !shop
+    ? ''
+    : shop.ready
+      ? `<tr><th scope="row">Shopify</th><td class="when">${shop.last ? `${esc(fmtDateTime(shop.last))}<span>Orders are read each morning</span>` : '<span>Not read yet</span>'}</td><td>Ready</td>
+      <td class="run-act"><button type="button" class="ghost small" data-action="shopify-sync" data-token="${slug}" data-label="Read orders now" data-wait="Reading Shopify…">Read orders now</button></td></tr>`
+      : `<tr><th scope="row">Shopify</th><td class="when"><span>Add the store's app in Cloudflare as ${esc(shop.secrets.id)} and ${esc(shop.secrets.secret)}.</span></td><td></td><td></td></tr>`;
   const method = detail
     ? items.filter((i) => i.method).map((i) => `<details class="runs-more"><summary>How the ${esc(engineName(i.engine))} run of ${esc(fmtDate(i.done.started_at, 'long'))} was made</summary>${i.method}</details>`).join('')
       + (audit?.data?.check ? `<details class="runs-more"><summary>GA4 data check: ${esc(fmtDate(audit.data.period.start))} to ${esc(fmtDate(audit.data.period.end, 'long'))}</summary>${checkSection(audit.data, false)}</details>` : '')
@@ -69,7 +75,7 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
     ${strip}
     <div class="table-wrap"><table class="runs-table">
       <thead><tr><th>What</th><th>Last finished</th><th>Now</th><th></th></tr></thead>
-      <tbody>${items.map(engineRow).join('')}${ga4Row}${clarityRow}</tbody></table></div>
+      <tbody>${items.map(engineRow).join('')}${ga4Row}${shopRow}${clarityRow}</tbody></table></div>
     ${method}
   </section>`;
 }

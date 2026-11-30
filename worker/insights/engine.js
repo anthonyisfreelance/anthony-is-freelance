@@ -28,14 +28,18 @@ export const DEFAULT_ENGINE_MODEL = 'chat-latest';
 const TIMEOUT_MS = 120 * 1000;
 
 // The engines, by the id saved on runs and answers. ChatGPT always runs; Gemini runs once
-// GEMINI_API_KEY is set in Cloudflare (or INSIGHTS_FAKE_GEMINI=1 for local tests); Google AI Mode
-// and AI Overviews once the DataForSEO login is set (or INSIGHTS_FAKE_GOOGLE_AI=1).
-export const ENGINES = { chatgpt: 'ChatGPT', gemini: 'Gemini', google_ai_mode: 'Google AI Mode', google_aio: 'Google AI Overviews' };
+// GEMINI_API_KEY is set in Cloudflare (or INSIGHTS_FAKE_GEMINI=1 for local tests); Claude once
+// ANTHROPIC_API_KEY is (INSIGHTS_FAKE_CLAUDE=1); Perplexity once PERPLEXITY_API_KEY is
+// (INSIGHTS_FAKE_PERPLEXITY=1); Google AI Mode and AI Overviews once the DataForSEO login is set
+// (or INSIGHTS_FAKE_GOOGLE_AI=1).
+export const ENGINES = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', perplexity: 'Perplexity', google_ai_mode: 'Google AI Mode', google_aio: 'Google AI Overviews' };
 export const engineName = (id) => ENGINES[id] || ENGINES.chatgpt;
 
 export function enginesOn(env) {
   const on = ['chatgpt'];
   if (env.GEMINI_API_KEY || env.INSIGHTS_FAKE_GEMINI === '1') on.push('gemini');
+  if (env.ANTHROPIC_API_KEY || env.INSIGHTS_FAKE_CLAUDE === '1') on.push('claude');
+  if (env.PERPLEXITY_API_KEY || env.INSIGHTS_FAKE_PERPLEXITY === '1') on.push('perplexity');
   // AI Overviews also needs Search Console on the brand, for the searches to check; the run
   // start skips it when there isn't one.
   if ((env.DATAFORSEO_LOGIN && env.DATAFORSEO_PASSWORD) || env.INSIGHTS_FAKE_GOOGLE_AI === '1') on.push('google_ai_mode', 'google_aio');
@@ -47,6 +51,8 @@ export function engineFor(env, id = 'chatgpt') {
   if (id === 'google_ai_mode') return fake ? fakeGoogleEngine : dataforseoEngine(env);
   if (id === 'google_aio') return fake ? fakeAioEngine : aioEngine(env);
   if (id === 'gemini') return env.INSIGHTS_FAKE_AI === '1' || env.INSIGHTS_FAKE_GEMINI === '1' ? fakeGeminiEngine : geminiEngine(env);
+  if (id === 'claude') return env.INSIGHTS_FAKE_AI === '1' || env.INSIGHTS_FAKE_CLAUDE === '1' ? fakeOther('claude', 'claude-sonnet-fake') : claudeEngine(env);
+  if (id === 'perplexity') return env.INSIGHTS_FAKE_AI === '1' || env.INSIGHTS_FAKE_PERPLEXITY === '1' ? fakeOther('perplexity', 'sonar-fake') : perplexityEngine(env);
   if (env.INSIGHTS_FAKE_AI === '1') return fakeEngine;
   return openaiEngine(env);
 }
@@ -258,6 +264,165 @@ export function readGemini(json, model) {
   };
 }
 
+/* ---------- Claude, through Anthropic's Messages API ---------- */
+
+// Claude with the web search tool on, located in the UK, so it searches before it answers as the
+// app does. CLAUDE_MODEL picks the model (default below, the one the Claude app answers with by
+// default). Cost (Anthropic's list price, checked 30 Nov 2026): the tokens at the model's rate,
+// plus $10 per 1,000 searches.
+const ANTHROPIC = 'https://api.anthropic.com/v1/messages';
+export const DEFAULT_CLAUDE_MODEL = 'claude-sonnet-5-5';
+
+export function claudeEngine(env) {
+  const model = env.CLAUDE_MODEL || DEFAULT_CLAUDE_MODEL;
+  return {
+    id: 'claude',
+    async ask({ prompt, country = 'GB' }) {
+      if (!env.ANTHROPIC_API_KEY) throw new EngineError('ANTHROPIC_API_KEY is not set in Cloudflare.', { fatal: true });
+      let res;
+      try {
+        res = await fetch(env.ANTHROPIC_URL || ANTHROPIC, {
+          method: 'POST',
+          headers: { 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            max_tokens: 2048,
+            messages: [{ role: 'user', content: String(prompt).slice(0, 4000) }],
+            tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 5, user_location: { type: 'approximate', country } }],
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+      } catch (e) {
+        throw new EngineError(e?.name === 'TimeoutError' ? 'Claude took too long to answer.' : 'Could not reach Claude.');
+      }
+      if (!res.ok) throw claudeProblem(res.status, await res.text().catch(() => ''));
+      return readClaude(await res.json(), model);
+    },
+  };
+}
+
+// What an Anthropic error means for the run. A spent balance comes back as a 400 ("Your credit
+// balance is too low"), so the words decide.
+export function claudeProblem(status, text) {
+  let detail = '';
+  try {
+    detail = JSON.parse(text)?.error?.message || '';
+  } catch {}
+  if (/credit balance is too low|purchase credits|billing|spend limit|usage limit/i.test(detail || text)) {
+    return new EngineError('The Anthropic account is out of credit or over its spending limit. Top it up in the Claude Console.', { fatal: true });
+  }
+  if (status === 401 || status === 403) return new EngineError('Claude did not accept the key. Check ANTHROPIC_API_KEY in Cloudflare.', { fatal: true });
+  if (status === 429) return new EngineError('Claude rate limit. Will try again later.', { rateLimited: true });
+  if (status === 529 || status >= 500) return new EngineError(`Claude is busy (${status}). Will try again later.`, { rateLimited: status === 529 });
+  return new EngineError(`Claude said ${status}${detail ? `: ${detail.slice(0, 200)}` : ''}`, { retry: status === 408 });
+}
+
+// The answer is the text blocks; what it searched for, the web_search calls; its sources, the pages
+// it cites in the text (or, when it cites none, the results it read).
+export function readClaude(json, model) {
+  let text = '';
+  const queries = [];
+  const cited = new Map();
+  const read = new Map();
+  const add = (map, url, title) => {
+    const u = cleanUrl(url);
+    if (u && !map.has(u)) map.set(u, { url: u, title: String(title || '').slice(0, 300) });
+  };
+  for (const b of json?.content || []) {
+    if (b.type === 'server_tool_use' && b.name === 'web_search') queries.push(b.input?.query);
+    if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const r of b.content) if (r.type === 'web_search_result') add(read, r.url, r.title);
+    if (b.type === 'text') {
+      text += b.text || '';
+      for (const c of b.citations || []) if (c.url) add(cited, c.url, c.title);
+    }
+  }
+  text = text.trim();
+  if (!text) throw new EngineError(json?.stop_reason === 'refusal' ? 'Claude declined to answer.' : 'Claude returned an empty answer.');
+  const u = json.usage || {};
+  return {
+    text: text.slice(0, 60000),
+    citations: [...(cited.size ? cited : read).values()].slice(0, 60),
+    searches: int(u.server_tool_use?.web_search_requests) || queries.length,
+    queries: cleanQueries(queries),
+    usage: { input: int(u.input_tokens) + int(u.cache_read_input_tokens) + int(u.cache_creation_input_tokens), output: int(u.output_tokens) },
+    model: String(json.model || model).slice(0, 80),
+  };
+}
+
+/* ---------- Perplexity, through the Sonar API ---------- */
+
+// Sonar searches the web on every question and returns its sources, located in the UK.
+// PERPLEXITY_MODEL picks the model (default "sonar"). Cost (Perplexity's list price, checked 30 Nov
+// 2026): tokens at $1 per million in and out, plus a fee per question by how much it reads
+// ($5 to $12 per 1,000 for Sonar).
+const PERPLEXITY = 'https://api.perplexity.ai/chat/completions';
+export const DEFAULT_PERPLEXITY_MODEL = 'sonar';
+
+export function perplexityEngine(env) {
+  const model = env.PERPLEXITY_MODEL || DEFAULT_PERPLEXITY_MODEL;
+  return {
+    id: 'perplexity',
+    async ask({ prompt, country = 'GB' }) {
+      if (!env.PERPLEXITY_API_KEY) throw new EngineError('PERPLEXITY_API_KEY is not set in Cloudflare.', { fatal: true });
+      let res;
+      try {
+        res = await fetch(env.PERPLEXITY_URL || PERPLEXITY, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${env.PERPLEXITY_API_KEY}`, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            model,
+            messages: [{ role: 'user', content: String(prompt).slice(0, 4000) }],
+            web_search_options: { search_context_size: 'medium', user_location: { country } },
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+      } catch (e) {
+        throw new EngineError(e?.name === 'TimeoutError' ? 'Perplexity took too long to answer.' : 'Could not reach Perplexity.');
+      }
+      if (!res.ok) throw perplexityProblem(res.status, await res.text().catch(() => ''));
+      return readPerplexity(await res.json(), model);
+    },
+  };
+}
+
+export function perplexityProblem(status, text) {
+  let detail = '';
+  try {
+    const j = JSON.parse(text);
+    detail = j?.error?.message || j?.detail || '';
+  } catch {}
+  if (status === 402 || /insufficient (?:credit|funds|balance)|credit balance|out of credit|quota|payment/i.test(detail || text)) {
+    return new EngineError('The Perplexity account is out of credit. Top it up in the Perplexity API settings.', { fatal: true });
+  }
+  if (status === 401 || status === 403) return new EngineError('Perplexity did not accept the key. Check PERPLEXITY_API_KEY in Cloudflare.', { fatal: true });
+  if (status === 429) return new EngineError('Perplexity rate limit. Will try again later.', { rateLimited: true });
+  return new EngineError(`Perplexity said ${status}${detail ? `: ${String(detail).slice(0, 200)}` : ''}`, { retry: status >= 500 || status === 408 });
+}
+
+export function readPerplexity(json, model) {
+  const text = String(json?.choices?.[0]?.message?.content || '').trim();
+  if (!text) throw new EngineError('Perplexity returned an empty answer.');
+  const seen = new Map();
+  const results = Array.isArray(json.search_results) ? json.search_results : [];
+  for (const r of results) {
+    const u = cleanUrl(r?.url);
+    if (u && !seen.has(u)) seen.set(u, { url: u, title: String(r.title || '').slice(0, 300) });
+  }
+  for (const c of Array.isArray(json.citations) ? json.citations : []) {
+    const u = cleanUrl(typeof c === 'string' ? c : c?.url);
+    if (u && !seen.has(u)) seen.set(u, { url: u, title: '' });
+  }
+  const u = json.usage || {};
+  return {
+    text: text.slice(0, 60000),
+    citations: [...seen.values()].slice(0, 60),
+    searches: 1,
+    queries: [],
+    usage: { input: int(u.prompt_tokens), output: int(u.completion_tokens) },
+    model: String(json.model || model).slice(0, 80),
+  };
+}
+
 /* ---------- Google AI Mode, through DataForSEO ---------- */
 
 // Live mode: one request, an answer in about 6 seconds, $0.004 each (checked 28 Nov 2026). Waiting
@@ -394,6 +559,29 @@ export const fakeGeminiEngine = {
     }, 'fake-gemini');
   },
 };
+
+// Claude and Perplexity for local tests: canned answers through each reader, so the readers run too.
+export function fakeOther(id, model) {
+  return {
+    id,
+    async ask({ prompt, brand, attempt }) {
+      if (/\bfail-always\b/i.test(prompt)) throw new EngineError('Canned failure for testing.');
+      const a = fakeAnswer(prompt, brand, (attempt || 0) + (id === 'claude' ? 500 : 700));
+      if (id === 'claude') {
+        return readClaude({
+          model,
+          content: [
+            { type: 'server_tool_use', name: 'web_search', input: { query: String(prompt) } },
+            { type: 'web_search_tool_result', content: a.citations.map((c) => ({ type: 'web_search_result', url: c.url, title: c.title })) },
+            { type: 'text', text: a.text, citations: a.citations.slice(0, 2).map((c) => ({ type: 'web_search_result_location', url: c.url, title: c.title })) },
+          ],
+          usage: { input_tokens: 900, output_tokens: 380, server_tool_use: { web_search_requests: 1 } },
+        }, model);
+      }
+      return readPerplexity({ model, choices: [{ message: { content: a.text } }], search_results: a.citations.map((c) => ({ url: c.url, title: c.title })), usage: { prompt_tokens: 30, completion_tokens: 360 } }, model);
+    },
+  };
+}
 
 // AI Overviews for local tests: about two searches in five show none.
 export const fakeAioEngine = {

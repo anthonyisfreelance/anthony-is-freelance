@@ -21,6 +21,7 @@ import { sections, navParts, pageKey, NAV_CSS } from './nav.js';
 import { workSettings } from './work.js';
 import { DESCRIBED_CSS } from './described.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
+import { shopifySecrets } from './shopify.js';
 import { engineName } from './engine.js';
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -306,7 +307,7 @@ function realQuestions(real, prompts) {
 }
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '', real = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -321,6 +322,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('GA4 property', `<input name="ga4_property" inputmode="numeric" maxlength="20" value="${esc(b.ga4_property || '')}">`, { hint: 'Optional. The property number, for the GA4 audit.' })}
     ${field('Search Console property', `<input name="gsc_site" maxlength="200" placeholder="sc-domain:example.com" value="${esc(b.gsc_site || '')}">`, { hint: 'Optional. A domain property (sc-domain:example.com) or a URL prefix (https://www.example.com/). Read alongside GA4.' })}
     ${field('Cover image', `<input name="cover_url" type="url" maxlength="1000" placeholder="https://" value="${esc(b.cover_url || '')}">`, { hint: 'Optional. A lifestyle image from the brand\'s own site for the Overview. Left empty, the image the homepage shares is used.' })}
+    ${field('Shopify store', `<input name="shopify_domain" maxlength="120" placeholder="name.myshopify.com" value="${esc(b.shopify_domain || '')}">`, { hint: `Optional, for shops: the store's own address (name.myshopify.com), so the Visits page can count orders from AI assistants from Shopify's records. In the store's Shopify Dev Dashboard, make an app with the read_orders scope and install it on the store, then add its Client ID and Client Secret in Cloudflare as secrets${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${shopifySecrets(b.slug).id} and ${shopifySecrets(b.slug).secret}`}. An older Admin API token works too${isNew ? '' : `, as ${shopifySecrets(b.slug).token}`}.` })}
     ${field('Clarity project id', `<input name="clarity_project" maxlength="40" pattern="[A-Za-z0-9]+" value="${esc(b.clarity_project || '')}">`, { hint: `Optional, for links into Clarity: the code in the project's address (clarity.microsoft.com/projects/view/<this>/). The Clarity token goes in Cloudflare as a secret${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${claritySecret(b.slug)}`}.` })}
     ${field('Shop or service', `<input name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty: the audit works it out from GA4. Purchases mean a shop; otherwise the key event the site records (a form sent) means a service, counted as enquiries. Only fill this in to override it: "purchase" for a shop, or the event to count as an enquiry, such as generate_lead.' })}
     ${field('What an enquiry is worth (£)', `<input name="enquiry_value" inputmode="numeric" maxlength="7" placeholder="Not set" value="${b.enquiry_value ? esc(String(b.enquiry_value)) : ''}">`, { hint: 'Services only, and only if the client has told you. Whole pounds. When set, the report says what the enquiries from search and AI are worth at this value. Leave empty to show no value.' })}

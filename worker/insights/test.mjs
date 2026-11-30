@@ -280,6 +280,68 @@ await test('trend chart: plain SVG, launch date marked, finished runs only', () 
   assert.ok(!/16 Nov/.test(svg), 'a failed run is not a point on the line');
 });
 
+await test('Claude and Perplexity: answers, sources, searches and what each error means', async () => {
+  const { readClaude, claudeProblem, readPerplexity, perplexityProblem } = await import('./engine.js');
+  const c = readClaude({
+    model: 'claude-x',
+    content: [
+      { type: 'server_tool_use', name: 'web_search', input: { query: 'best shopify designer uk' } },
+      { type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://read.example/a?utm_source=x', title: 'Read' }] },
+      { type: 'text', text: 'Try ', citations: [] },
+      { type: 'text', text: 'Example Studio.', citations: [{ type: 'web_search_result_location', url: 'https://cited.example/b', title: 'Cited' }] },
+    ],
+    usage: { input_tokens: 10, cache_read_input_tokens: 5, output_tokens: 7, server_tool_use: { web_search_requests: 2 } },
+  }, 'claude-x');
+  assert.equal(c.text, 'Try Example Studio.');
+  assert.deepEqual(c.citations.map((x) => x.url), ['https://cited.example/b'], 'cited pages, not every page read');
+  assert.equal(c.searches, 2);
+  assert.deepEqual(c.queries, ['best shopify designer uk']);
+  assert.deepEqual(c.usage, { input: 15, output: 7 });
+  const uncited = readClaude({ content: [{ type: 'web_search_tool_result', content: [{ type: 'web_search_result', url: 'https://read.example/a', title: 'Read' }] }, { type: 'text', text: 'An answer.' }], usage: {} }, 'm');
+  assert.deepEqual(uncited.citations.map((x) => x.url), ['https://read.example/a'], 'the pages read when none is cited');
+  assert.throws(() => readClaude({ content: [] }, 'm'), /empty answer/);
+  assert.equal(claudeProblem(400, JSON.stringify({ error: { message: 'Your credit balance is too low to access the Anthropic API.' } })).fatal, true);
+  assert.equal(claudeProblem(401, '').fatal, true);
+  assert.equal(claudeProblem(429, '').rateLimited, true);
+  assert.equal(claudeProblem(529, '').retry, true);
+  const p = readPerplexity({ model: 'sonar', choices: [{ message: { content: 'Use Example Studio [1].' } }], search_results: [{ url: 'https://one.example/', title: 'One' }], citations: ['https://one.example/', 'https://two.example/x'], usage: { prompt_tokens: 3, completion_tokens: 9 } }, 'sonar');
+  assert.equal(p.text, 'Use Example Studio [1].');
+  assert.deepEqual(p.citations.map((x) => x.url), ['https://one.example/', 'https://two.example/x']);
+  assert.deepEqual(p.usage, { input: 3, output: 9 });
+  assert.equal(perplexityProblem(402, '').fatal, true);
+  assert.equal(perplexityProblem(401, '').fatal, true);
+  assert.equal(perplexityProblem(429, '').rateLimited, true);
+  assert.equal(perplexityProblem(503, '').retry, true);
+});
+
+await test('Shopify: which orders came from an assistant, by day and in total', async () => {
+  const { assistantOf, daysOf, shopTotals, shopDomain } = await import('./shopify.js');
+  assert.equal(assistantOf({ app: { name: 'ChatGPT' } }), 'ChatGPT');
+  assert.equal(assistantOf({ app: { name: 'Microsoft Copilot' } }), 'Copilot');
+  assert.equal(assistantOf({ app: { name: 'Online Store' }, customerJourneySummary: { lastVisit: { referrerUrl: 'https://www.perplexity.ai/search/x' } } }), 'Perplexity');
+  assert.equal(assistantOf({ app: { name: 'Online Store' }, customerJourneySummary: { lastVisit: { referrerUrl: '', landingPage: '/products/a?utm_source=chatgpt.com' } } }), 'ChatGPT');
+  assert.equal(assistantOf({ app: { name: 'Online Store' }, customerJourneySummary: { firstVisit: { referrerUrl: 'https://gemini.google.com/' }, lastVisit: { referrerUrl: 'https://www.google.com/' } } }), 'Gemini');
+  assert.equal(assistantOf({ app: { name: 'Online Store' }, customerJourneySummary: { lastVisit: { referrerUrl: 'https://www.google.com/', utmParameters: { source: 'newsletter' } } } }), null);
+  assert.equal(assistantOf({ app: { name: 'Google & YouTube' } }), null, 'a shopping channel is not an assistant');
+  const money = (n) => ({ shopMoney: { amount: String(n), currencyCode: 'GBP' } });
+  const days = daysOf([
+    { createdAt: '2026-11-29T23:30:00Z', currentTotalPriceSet: money(50), app: { name: 'ChatGPT' } },
+    { createdAt: '2026-11-29T10:00:00Z', currentTotalPriceSet: money(20), app: { name: 'Online Store' } },
+    { createdAt: '2026-11-29T11:00:00Z', currentTotalPriceSet: money(99), app: { name: 'ChatGPT' }, test: true },
+    { createdAt: '2026-11-29T12:00:00Z', currentTotalPriceSet: money(99), app: { name: 'ChatGPT' }, cancelledAt: '2026-11-29T13:00:00Z' },
+  ]);
+  assert.deepEqual(Object.keys(days), ['2026-11-29'], '23:30 UTC on 29 November is still the 29th in the UK in winter');
+  assert.equal(days['2026-11-29'].orders, 2);
+  assert.equal(days['2026-11-29'].ai.ChatGPT.revenue, 50);
+  const t = shopTotals([{ day: '2026-11-28', orders: 3, revenue: 100, currency: 'GBP', ai: { Perplexity: { orders: 1, revenue: 10 } } }, { day: '2026-11-29', ...days['2026-11-29'] }]);
+  assert.equal(t.orders, 5);
+  assert.equal(t.aiOrders, 2);
+  assert.equal(t.aiRevenue, 60);
+  assert.deepEqual(t.ai.map((a) => a.name), ['ChatGPT', 'Perplexity']);
+  assert.equal(shopDomain('https://Example-Shop.myshopify.com/admin'), 'example-shop.myshopify.com');
+  assert.equal(shopDomain('example.com'), '');
+});
+
 await test('places as figures, and the shop floor page is the most visited after the homepage', async () => {
   const { ordWord } = await import('./dashboard.js');
   assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 112].map(ordWord), ['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '112th']);
@@ -1137,10 +1199,11 @@ if (BASE) {
   await test('Run now: one engine on its own, from its view', async () => {
     // Step every engine's run until the AI Mode one has finished (more engines, more steps).
     let page = '';
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 120; i++) {
       page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
-      if (!page.includes('data-action="run-stop"')) break;
-      await post('/admin/action', { action: 'runs-step', token: slug, ids: '1,2,3,4,5,6', turn: i });
+      const going = [...page.matchAll(/data-action="run-stop" data-token="(\d+)"/g)].map((m) => m[1]);
+      if (!going.length) break;
+      await post('/admin/action', { action: 'runs-step', token: slug, ids: going.join(','), turn: i });
     }
     if (!page.includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
     assert.match(page, /data-action="run-now" data-token="[^"]+" data-value="google_ai_mode"[^>]*>Run</);
@@ -1434,6 +1497,32 @@ if (BASE) {
     assert.match(g, /No AI Overview/);
     assert.match(g, /sailing search 1</);
     assert.match(g, /Your top Google searches|>S</);
+  });
+
+  await test('Shopify: the store in Settings, orders read, and orders from assistants on the Visits page', async () => {
+    const day = String(new Date().getUTCDay());
+    const base = { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example' };
+    assert.equal((await act('brand-save', slug, { ...base, shopify_domain: 'https://Test-Widget.myshopify.com/admin' })).ok, true);
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(settings, /value="test-widget\.myshopify\.com"/);
+    assert.match(settings, /SHOPIFY_ID_TEST_WIDGET|SHOPIFY_ID_/);
+    const runs = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    if (!runs.includes('Read orders now')) {
+      assert.match(runs, /SHOPIFY_ID_/);
+      await act('brand-save', slug, base);
+      return console.log('     (orders skipped: set INSIGHTS_FAKE_SHOPIFY=1 in .dev.vars to test it)');
+    }
+    const r = await act('shopify-sync', slug);
+    assert.equal(r.ok, true, r.error);
+    assert.match(r.message, /Read \d+ orders over 90 days/);
+    const v = await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text());
+    assert.match(v, /<section class="sec full shop-ai" id="shopify">[\s\S]*Orders from AI assistants/);
+    assert.match(v, /<td>ChatGPT<\/td>/);
+    assert.match(v, /<td>Perplexity<\/td>/);
+    assert.match(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text()), /Orders are read each morning/);
+    assert.equal((await act('brand-save', slug, { ...base, shopify_domain: 'not a store' })).ok, true);
+    assert.doesNotMatch(await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text()), /id="shopify"/, 'no store, no section');
+    await act('brand-save', slug, base);
   });
 
   await test('Clarity: setup steps without a token; a snapshot and screenshots with the fake', async () => {
