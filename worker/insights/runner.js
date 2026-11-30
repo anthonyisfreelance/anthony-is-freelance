@@ -118,8 +118,7 @@ export async function processBatch(env, { limit = batchSize(env), runId = null, 
     const brands = await brandsById(env, claimed.map((a) => a.brand_id));
     // A rate limit pauses only the engine that hit it.
     const paused = new Set();
-    await Promise.all(
-      claimed.map(async (a) => {
+    const handle = async (a) => {
         const brand = brands.get(a.brand_id);
         if (!brand) return fail(d, a, 'The brand was not found.', done);
         if (a.tries > MAX_TRIES) return fail(d, a, 'Timed out on every try.', done);
@@ -143,7 +142,7 @@ export async function processBatch(env, { limit = batchSize(env), runId = null, 
         } catch (e) {
           if (e instanceof EngineError && e.rateLimited) {
             paused.add(a.engine);
-            return requeue(d, a, true, done);
+            return requeue(d, a, true, done, e.message);
           }
           if (e instanceof EngineError && e.fatal) {
             // No credit or no key: every other answer in this run would fail the same way.
@@ -154,8 +153,16 @@ export async function processBatch(env, { limit = batchSize(env), runId = null, 
           if (e instanceof EngineError && e.retry && a.tries < MAX_TRIES) return requeue(d, a, false, done, e.message);
           return fail(d, a, e.message || String(e), done);
         }
-      }),
-    );
+    };
+    // Assistants that turn away several questions at once (Perplexity) are asked one at a time;
+    // the rest all together.
+    const serial = new Set(String(env.INSIGHTS_SERIAL ?? 'perplexity').split(',').map((s) => s.trim()).filter(Boolean));
+    await Promise.all([
+      ...claimed.filter((a) => !serial.has(a.engine)).map(handle),
+      (async () => {
+        for (const a of claimed.filter((x) => serial.has(x.engine))) await handle(a);
+      })(),
+    ]);
   }
 
   // Spare room in the batch goes to answers waiting to be scored again.
