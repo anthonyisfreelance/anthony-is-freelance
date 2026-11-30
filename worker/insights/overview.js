@@ -930,6 +930,21 @@ body.site details.ga-more > summary { margin: 40px -24px 0; padding: 32px 24px; 
 .ov-none span { font: 400 14px/1.4 var(--serif); color: var(--muted); overflow-wrap: anywhere; }
 /* The footer: "prepared for" on two rows beside the logo, and a smaller logo on a phone. */
 @media (max-width: 900px) { .ov-prepared { gap: 12px; } .ov-prepared .logo { height: 24px; } .ov-small.right { text-align: left; } }
+
+/* ---- QA round 3, 30 November 2026 ---- */
+/* Reading text never runs wider than half the page, as on anthonyis.uk (676px at 1440). */
+body.site :is(.sec-note, .sec > p, .ov-body, .ga-headline, .answer-text, .fine p, .empty, .step-rows dd), body.site .summary .sum-note { max-width: 676px; }
+/* GA4 cards and the closest competitors: the same gaps as every other row of numbers, figures in blue. */
+body.site .ga-cards { gap: 40px; }
+body.site .rcards { gap: 56px 40px; }
+body.site .rcard .big { color: var(--blue); }
+/* Their sites: room between the name, each check, the date and the form. */
+body.site .site-card .lbl + .checks { margin-top: 16px; }
+body.site .checks li + li { margin-top: 8px; }
+body.site .site-card .when { margin-top: 16px; }
+body.site .site-form { margin-top: 24px; }
+/* Show the detail: a solid black button. */
+body.site details.ga-more > summary::before { background: var(--ink); border-color: var(--ink); color: #ffffff; }
 @media (max-width: 1023px) {
   .ov-next { grid-template-columns: 64px minmax(0, 1fr); }
 }

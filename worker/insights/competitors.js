@@ -16,7 +16,7 @@ import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
-import { sorter, LISTABLE } from './sources.js';
+import { sorter, LISTABLE, namesSite } from './sources.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
 import { bigArrow, words, badge } from './tone.js';
@@ -90,6 +90,23 @@ export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   };
   const me = board.me ? entry(board.me) : { key: '\u0000brand', name: brand.name, isBrand: true, score: 0, answers: 0, rate: 0, position: null, before: null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n, rate: g.board.n ? 0 : null })), descriptions: [], site: (brand.match_domains || [])[0] || '' };
   const rivals = board.list.filter((e) => !e.isBrand).slice(0, TOP).map(entry);
+  // A competitor the answers never give a website for may still be cited: the most cited site
+  // whose name matches theirs (swanky.co.uk for Swanky) is taken as their own, so their homepage
+  // can be screenshot and checked without anyone typing it in.
+  const cited = new Map();
+  for (const r of open) {
+    for (const c of r.citations || []) {
+      const d = domainOf(c.url);
+      if (!d || isOwnDomain(d, brand.match_domains) || marks.get(d) && marks.get(d) !== 'rival') continue;
+      for (const x of rivals) {
+        if (x.site || !namesSite(d, [x.name])) continue;
+        const m = cited.get(x.key) || new Map();
+        m.set(d, (m.get(d) || 0) + 1);
+        cited.set(x.key, m);
+      }
+    }
+  }
+  for (const x of rivals) if (!x.site && cited.has(x.key)) x.site = top(cited.get(x.key), 1)[0];
 
   // Where to get listed: third-party pages cited in answers that name a competitor and not the
   // brand. The brand's own sites and the competitors' own sites are left out.
