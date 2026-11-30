@@ -288,7 +288,21 @@ export function runsPage({ base, notes = '', blocks = [] }) {
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
 const lines = (list) => esc((list || []).join('\n'));
 
-export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '' }) {
+// Questions people really ask: whole questions from Search Console, and the searches the assistants
+// ran themselves. Ideas for the prompt list, each marked when it is already there.
+function realQuestions(real, prompts) {
+  if (!real || (!real.google.length && !real.ai.length)) return '';
+  const key = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').replace(/\s+/g, ' ').trim();
+  const have = new Set(prompts.map((p) => key(p.text)));
+  const table = (head, list, cell) => `<div class="table-wrap"><table><thead><tr><th>${head[0]}</th><th class="r">${head[1]}</th><th></th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(r.query)}</td><td class="r">${cell(r)}</td><td>${have.has(key(r.query)) ? '<span class="pill own">In your list</span>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<section class="sec full" id="real"><h2>Questions people really ask</h2>
+    <p class="sec-note">Nobody outside the AI companies sees the real prompts. These are the two nearest things you own. Copy any that fit into the prompt list above.</p>
+    ${real.google.length ? `<h3 class="sub-h">Asked on Google, in full</h3><p class="sec-note">From the latest audit: UK searches of six words or more, or a whole question, that showed the site. Google counts its AI Mode here too.</p>${table(['Search', 'Times shown'], real.google, (r) => Number(r.impressions).toLocaleString('en-GB'))}` : ''}
+    ${real.ai.length ? `<h3 class="sub-h">What the assistants searched for</h3><p class="sec-note">The web searches the assistants ran most while answering your prompts, from each one's latest run.</p>${table(['Search', 'Answers'], real.ai, (r) => r.answers)}` : ''}
+  </section>`;
+}
+
+export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '', real = null }) {
   const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
@@ -326,7 +340,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
       <label class="wide"><span>${prompts.length} prompts</span><textarea class="tall" name="list" maxlength="40000" spellcheck="false" placeholder="A. Recommendation, no modifier&#10;1. Who is the best … in the UK?&#10;&#10;B. Same question with freelance or independent&#10;2. Best freelance … UK">${esc(formatPromptList(b.groups || {}, prompts))}</textarea></label>
       <div class="wide"><button type="submit" class="btn">Save prompt list</button></div>
       <p class="status wide" role="status" hidden></p>
-    </form></section>`;
+    </form></section>${realQuestions(real, prompts)}`;
   const body = `
   ${masthead('Insights', isNew ? 'New brand' : b.name)}
   <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>

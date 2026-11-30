@@ -143,6 +143,9 @@ await test('OpenAI response: text, url_citation links, search count, usage, mode
   const r = readResponse(res, 'chat-latest');
   assert.equal(r.text, 'Try Example Studio.');
   assert.equal(r.searches, 2);
+  assert.deepEqual(r.queries, ['x'], 'what it searched for; opening a page is not a search');
+  const two = readResponse({ ...res, output: [{ type: 'web_search_call', action: { type: 'search', query: ' Best  widget designer UK ', queries: ['best widget designer uk', 'widget designer reviews', 7] } }, ...res.output.slice(2)] }, 'm');
+  assert.deepEqual(two.queries, ['Best widget designer UK', 'widget designer reviews'], 'tidied, no repeats, text only');
   assert.deepEqual(r.citations.map((c) => c.url), ['https://example.com/work/', 'https://list.example.org/top-10/']);
   assert.deepEqual(r.usage, { input: 12034, output: 410 });
   assert.equal(r.model, 'chat-latest-2026-10-26');
@@ -673,6 +676,25 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
   assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
   assert.equal(shareWords(31), 'About a third of');
+  // The real questions: whole questions from Search Console, and the searches an assistant ran.
+  {
+    const { askedOf } = await import('./audit.js');
+    const { searchedTable } = await import('./dashboard.js');
+    const g = (q, impressions, clicks = 0) => ({ keys: [q], impressions, clicks, position: 4.26 });
+    const asked = askedOf([g('widget designer', 900), g('who mends old widgets near me', 40, 3), g('best widget designer for a small shop in cornwall', 120), g('yes go on', 50), g('how much does example studio charge for widgets', 300), g('what is a widget', 10), g('cheap widget makers that deliver to scotland quickly', 5)], { name: 'Example Studio', match_names: [], ignore_list: 'scotland' });
+    assert.deepEqual(asked.list.map((r) => r.query), ['best widget designer for a small shop in cornwall', 'who mends old widgets near me', 'what is a widget'], 'long or a whole question, no brand name, nothing left out, most seen first');
+    assert.equal(asked.total, 3);
+    assert.equal(asked.list[0].position, 4.26);
+    const b = { name: 'Test Widget Studio', match_names: [], match_domains: [], flags: [], groups: { A: 'a' } };
+    const row = (id, named, queries) => ({ id, prompt_id: id, prompt_text: `q${id}`, grp: 'A', attempt: 1, status: 'done', s_status: 'done', brand_named: named ? 1 : 0, recommended: [], above: [], flags: [], citations: [], queries: JSON.stringify(queries) });
+    const m = summarise([row(1, true, ['Best widget designer UK', 'best widget designer uk']), row(2, false, ['best widget designer uk', 'widget <b>reviews</b>']), row(3, false, [])], b);
+    assert.deepEqual(m.searched.map((s) => [s.query, s.answers, s.named]), [['Best widget designer UK', 2, 1], ['widget <b>reviews</b>', 1, 0]], 'once per answer');
+    const table = searchedTable(m, 'Gemini');
+    assert.match(table, /<h2>What Gemini searched for<\/h2>/);
+    assert.match(table, /Best widget designer UK<\/td><td class="r">2<\/td><td class="r">1 of 2<\/td>/);
+    assert.ok(!table.includes('<b>reviews'), 'escaped');
+    assert.equal(searchedTable(summarise([row(4, true, [])], b), 'ChatGPT'), '', 'nothing shown when the engine gives no searches');
+  }
   // Sources are sorted by who owns them: a competitor's own site is never somewhere to get listed.
   {
     const { sorter, sitesIn } = await import('./sources.js');
@@ -1129,6 +1151,7 @@ if (BASE) {
     assert.equal(r.text, 'Try Example Studio.');
     assert.deepEqual(r.citations.map((c) => c.url), ['https://lists.example/', 'https://direct.example/page/']);
     assert.equal(r.searches, 2);
+    assert.deepEqual(r.queries, ['a', 'b']);
     assert.deepEqual(r.usage, { input: 10, output: 25 });
     assert.throws(() => readGemini({ candidates: [{ content: { parts: [] }, finishReason: 'SAFETY' }] }, 'm'), /stopped early \(SAFETY\)/);
     if (!(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text())).includes('data-value="gemini"')) return console.log('     (skipped: set INSIGHTS_FAKE_GEMINI=1 in .dev.vars to test it)');
@@ -1266,6 +1289,15 @@ if (BASE) {
     assert.match(google, /Google positions, UK/);
     assert.match(google, /Biggest climbs/);
     assert.match(google, /Top searches/);
+    assert.match(google, /What people ask in full<\/h2><p class="ov-body">3 of the searches that showed your site/);
+    assert.match(google, /what is the best sailing jacket for a beginner<\/td><td class="r">\d+<\/td>/);
+    // The same questions, and what the assistants searched for, as ideas beside the prompt list.
+    const ideas = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(ideas, /id="real"><h2>Questions people really ask<\/h2>/);
+    assert.match(ideas, /Asked on Google, in full[\s\S]*where can i buy a waterproof smock online/);
+    assert.match(ideas, /What the assistants searched for[\s\S]*<td>who is the best widget designer in the uk<\/td><td class="r">\d+<\/td><td><span class="pill own">In your list<\/span>/);
+    const ai = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    assert.match(ai, /id="searched"><h2>What ChatGPT searched for<\/h2>/);
     // Worked out as a shop from GA4, with the funnel and its row in the data check.
     assert.match(runs, /GA4 records purchases, so this is read as a shop/);
     assert.match(tab, /id="funnel"/);

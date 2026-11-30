@@ -64,6 +64,7 @@ export function summarise(rows, brand, marks = new Map()) {
     recommended: typeof r.recommended === 'string' ? parse(r.recommended, []) : r.recommended || [],
     above: typeof r.above === 'string' ? parse(r.above, []) : r.above || [],
     flags: typeof r.flags === 'string' ? parse(r.flags, []) : r.flags || [],
+    queries: typeof r.queries === 'string' ? parse(r.queries, []) : r.queries || [],
   }));
   const count = (st) => all.filter((r) => r.status === st).length;
   const scored = all.filter((r) => r.status === 'done' && r.s_status);
@@ -131,6 +132,22 @@ export function summarise(rows, brand, marks = new Map()) {
   const topDomains = [...domains.entries()].map(([domain, answers]) => ({ domain, answers, own: isOwnDomain(domain, brand.match_domains), kind: sources.kind(domain), owner: sources.owner(domain) }))
     .sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain)).slice(0, 10);
 
+  // What the assistant searched for before answering, counted once per answer.
+  const ran = new Map();
+  for (const r of scored) {
+    const seenQ = new Set();
+    for (const q of r.queries) {
+      const k = String(q).toLowerCase().trim();
+      if (!k || seenQ.has(k)) continue;
+      seenQ.add(k);
+      const e = ran.get(k) || { query: String(q).trim(), answers: 0, named: 0 };
+      e.answers++;
+      if (r.brand_named) e.named++;
+      ran.set(k, e);
+    }
+  }
+  const searched = [...ran.values()].sort((a, b) => b.answers - a.answers || a.query.localeCompare(b.query));
+
   const flags = (brand.flags || []).map((f) => {
     const hits = scored.filter((r) => r.flags.some((x) => x.key === f.key));
     return { ...f, answers: hits.length, example: hits[0]?.flags.find((x) => x.key === f.key)?.evidence || '', exampleId: hits[0]?.id };
@@ -166,6 +183,7 @@ export function summarise(rows, brand, marks = new Map()) {
     missedPages,
     topDomains,
     sources,
+    searched,
     flags,
     prompts,
     tokens: {
@@ -539,6 +557,20 @@ export function citedTables(m) {
     <tbody>${domains || '<tr><td colspan="4" class="muted">None yet.</td></tr>'}</tbody></table></div></section>`;
 }
 
+// The web searches the assistant ran before answering: the nearest thing to seeing how it looks
+// for an answer. Shown when the engine says what it searched for.
+export function searchedTable(m, who = 'ChatGPT') {
+  if (!m.searched?.length) return '';
+  const rows = m.searched.slice(0, 15)
+    .map((s, i) => `<tr><td><span class="n">${i + 1}</span>${esc(s.query)}</td><td class="r">${s.answers}</td><td class="r">${s.named} of ${s.answers}</td></tr>`)
+    .join('');
+  return `<section class="sec full" id="searched"><h2>What ${esc(who)} searched for</h2>
+    <p class="sec-note">Before it answers, ${esc(who)} runs its own web searches, in its own words. These are the ones it ran most in this run${m.searched.length > 15 ? `, the top 15 of ${m.searched.length}` : ''}. Being found for these searches is how a page gets read, so they are worth a page of your own.</p>
+    <div class="table-wrap"><table>
+    <thead><tr><th>Search it ran</th><th class="r">Answers</th><th class="r">Named you in</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></section>`;
+}
+
 export function flagTable(m, answerHref) {
   if (!m.flags.length) return `<section class="sec full"><h2>Framing flags</h2><p class="muted">No flags set for this brand. Add them in Settings.</p></section>`;
   const rows = m.flags
@@ -693,6 +725,7 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     groupTable(m, link),
     insteadTable(m, link),
     citedTables(m),
+    searchedTable(m, engineName(engine)),
     flagTable(m, answerHref),
     answersList(m, { group, prompt, link, answerHref, named }),
     methodNote(run, m, model),
@@ -763,6 +796,7 @@ export function answerBody(a, brand, { back }) {
   const recommended = typeof a.recommended === 'string' ? parse(a.recommended, []) : a.recommended || [];
   const flags = typeof a.flags === 'string' ? parse(a.flags, []) : a.flags || [];
   const labels = new Map((brand.flags || []).map((f) => [f.key, f.label]));
+  const ranQ = (typeof a.queries === 'string' ? parse(a.queries, []) : a.queries || []).filter((q) => typeof q === 'string');
   const facts = [
     ['Group', `${a.grp}. ${brand.groups?.[a.grp] || ''}`],
     ['Attempt', String(a.attempt)],
@@ -790,6 +824,7 @@ export function answerBody(a, brand, { back }) {
     ${recommended.length ? `<h3 class="sub-h">Recommended, in order</h3><ol class="recs">${recommended.map((r) => `<li${r.is_brand ? ' class="brand"' : ''}>${esc(r.name)}</li>`).join('')}</ol>` : ''}
   </div></section>
   ${a.text ? `<section class="sec full"><h2>The answer in full</h2><div class="answer-text">${answerText(a.text, brand)}</div></section>` : ''}
+  ${ranQ.length ? `<section class="sec full"><h2>Searches it ran</h2><ol class="links">${ranQ.map((q) => `<li>${esc(q)}</li>`).join('')}</ol></section>` : ''}
   <section class="sec full"><h2>Cited links</h2>${citations.length ? `<ol class="links">${citations.map((c) => `<li>${safeLink(c.url, c.title || c.url)}<span class="url">${esc(shortUrl(c.url))}</span></li>`).join('')}</ol>` : '<p class="muted">No links cited.</p>'}</section>
   <p><a class="ghost" href="${esc(back)}">Back to the run</a></p>`;
 }

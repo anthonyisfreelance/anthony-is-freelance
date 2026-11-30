@@ -128,8 +128,8 @@ export async function processBatch(env, { limit = batchSize(env), runId = null }
           const answer = { ...a, text: r.text, citations: r.citations };
           const s = await scoreAnswer(env, answer, brand);
           await d.batch([
-            d.prepare(`UPDATE answers SET status = 'done', model = ?, text = ?, citations = ?, searches = ?, input_tokens = ?, output_tokens = ?, error = NULL, asked_at = ? WHERE id = ?`)
-              .bind(r.model, r.text, JSON.stringify(r.citations), r.searches, r.usage.input, r.usage.output, now(), a.id),
+            d.prepare(`UPDATE answers SET status = 'done', model = ?, text = ?, citations = ?, searches = ?, queries = ?, input_tokens = ?, output_tokens = ?, error = NULL, asked_at = ? WHERE id = ?`)
+              .bind(r.model, r.text, JSON.stringify(r.citations), r.searches, JSON.stringify(r.queries || []), r.usage.input, r.usage.output, now(), a.id),
             saveScore(d, a, s),
           ]);
           done.asked++;

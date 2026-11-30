@@ -18,6 +18,7 @@
 
 import { ga4Batch, gscQuery, GoogleError } from './google.js';
 import { db, now, parse } from './db.js';
+import { namePattern, leftOut } from './text.js';
 import { funnelOf, stepsFor } from './funnel.js';
 
 /* ---------- The data check ---------- */
@@ -401,6 +402,25 @@ export const BANDS = [
   { key: 'far', label: '51 and lower', from: 50.5, to: Infinity },
 ];
 
+// Searches typed the way people talk to an AI assistant: six words or more, or a whole question
+// of four or more. Google counts its AI Mode searches in the same list without marking them, so
+// this is the nearest thing to the real questions that Google gives. Searches for the brand by name
+// are left out, as is anything on the brand's leave-out list. Most seen first.
+const ASKS = /^(who|what|what's|which|where|when|why|how|can|could|should|is|are|do|does|will|recommend|i need|i want|i'm looking|looking for|help me|tell me|find me)\b/i;
+export function askedOf(rows, brand = {}) {
+  const names = namePattern([brand.name, ...(brand.match_names || [])].filter((n) => String(n || '').trim().length >= 3));
+  const out = leftOut(brand);
+  const all = (rows || [])
+    .map((r) => ({ query: String(r.keys?.[0] || '').trim(), clicks: r.clicks || 0, impressions: r.impressions || 0, position: round2(r.position || 0) }))
+    .filter((r) => {
+      const words = r.query.split(/\s+/).filter(Boolean).length;
+      if (!(words >= 6 || (words >= 4 && ASKS.test(r.query)))) return false;
+      return !(names && new RegExp(names.source, 'iu').test(r.query)) && !out.search(r.query);
+    })
+    .sort((a, b) => b.impressions - a.impressions || b.clicks - a.clicks || a.query.localeCompare(b.query));
+  return { total: all.length, list: all.slice(0, 30) };
+}
+
 export function positionsOf(nowRows, beforeRows) {
   const R = POSITION_RULES;
   const read = (rows) => (rows || []).map((r) => ({ query: r.keys?.[0] || '', clicks: r.clicks || 0, impressions: r.impressions || 0, position: round2(r.position || 0) }));
@@ -587,6 +607,7 @@ export async function runAudit(env, brand, p) {
       search.uk = brand.uk_only ? { now: search.now, before: search.before } : { now: tot(gsc[4] || []), before: p.compare ? tot(gsc[5] || []) : null };
       search.names = names.map((n, i) => ({ name: n, ...tot(gsc[6][i] || []) })).filter((n) => n.impressions > 0);
       search.positions = positionsOf(gsc[7] || [], gsc[8]);
+      search.asked = askedOf(gsc[7] || [], brand);
     }
   }
 

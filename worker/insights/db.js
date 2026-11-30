@@ -305,6 +305,8 @@ export const STEPS = [
   // 21: how each site the answers cite is sorted, by hand (sources.js): a competitor's own site,
   // somewhere to get listed, or nothing to do. A site with no row is sorted by rule.
   [`CREATE TABLE IF NOT EXISTS sources (brand_id INTEGER NOT NULL, domain TEXT NOT NULL, kind TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (brand_id, domain))`],
+  // 22: the web searches an assistant ran before each answer, in its own words (a JSON list).
+  [`ALTER TABLE answers ADD COLUMN queries TEXT`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

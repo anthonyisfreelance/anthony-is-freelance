@@ -482,6 +482,15 @@ function aiSection(x, report) {
     ${tbl(report, `<th>Assistant</th><th class="r">Visits</th><th class="r">${shop ? 'Orders' : 'Enquiries'}</th>${shop ? '<th class="r">Revenue</th>' : ''}`, rows + total, 'No visits from AI assistants in this period.', shop ? 4 : 3)}</section>`;
 }
 
+// Whole questions: searches typed the way people talk to an AI assistant (audit.js askedOf).
+export function askedBlock(x) {
+  const a = x.search && !x.search.error ? x.search.asked : null;
+  if (!a?.list?.length) return '';
+  const rows = a.list.slice(0, 10).map((r, i) => `<tr><td><span class="n">${i + 1}</span>${esc(r.query)}</td><td class="r">${num(r.impressions)}</td><td class="r">${num(r.clicks)}</td><td class="r">${Number(r.position).toFixed(1)}</td></tr>`).join('');
+  return `<section class="ov-sec ga-asked">${headingOf('Whole questions', 'What people ask in full', 2, `${num(a.total)} of the searches that showed your site were typed the way people talk to an AI assistant: six words or more, or a whole question. Google counts its AI Mode here too, without saying which is which. These are the most seen.`)}
+    ${tbl(false, '<th>Search</th><th class="r">Times shown</th><th class="r">Clicks</th><th class="r">Position</th>', rows, '', 4)}</section>`;
+}
+
 function searchSection(x, report) {
   const s = x.search;
   if (!s) return '';
@@ -716,6 +725,7 @@ export function googleTab({ brand, audit = null, gaHref = '' }) {
   return `${tabHero({ eyebrow: 'How Google shows you, in the UK', title, copy: esc(copy) })}
   <section class="ov-sec">${headingOf('The numbers', 'At a glance', 2, `From Search Console, ${periodWords(x)}.`)}<dl class="ov-stats">${stats.join('')}</dl></section>
   ${positionsBlock(x, false)}
+  ${askedBlock(x)}
   ${searchSection(x, false)}
   ${gaHref ? `<p class="sec-note" data-admin>From the audit of ${esc(fmtDate(x.period.start, 'long'))} to ${esc(fmtDate(x.period.end, 'long'))}. Run a new one on <a href="${esc(gaHref)}">the Visits tab</a>.</p>` : ''}`;
 }

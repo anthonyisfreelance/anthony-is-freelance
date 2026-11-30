@@ -26,7 +26,7 @@ import { esc, fmtDate, fmtDateTime, masthead, eyebrow, COMPANY } from '../docs/s
 import { seal, unseal, hmac, newCode, newToken, getCookie, cookie, same } from '../docs/auth.js';
 import { page as html, headers, allowed, codeAllowed } from '../docs/security.js';
 import { resend } from '../docs/mail.js';
-import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf } from './db.js';
+import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf, parse } from './db.js';
 import { parsePromptList, savePromptList } from './prompts.js';
 import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError } from './runner.js';
@@ -417,8 +417,8 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return cleanPage(html(await shell({ ...o, aside: datePicker({ label: issue?.label || 'No issue yet', days: list, as: issue && as ? issue.day : as, href: dateHref }) })), { slug: brand.slug, as });
   };
   if (tab === 'settings' && rest.length === 1) {
-    const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
-    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day }));
+    const [prompts, left, list, audit, ai] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id), latestAudit(env, brand.id), searchesRan(env, brand.id)]);
+    return html(brandSettings({ base, brand, prompts, questions: { left, monthly: MONTHLY, list }, work: await workLog(env, brand.id), today: ukClock().day, real: { google: audit?.data?.search?.asked?.list || [], ai } }));
   }
   if (tab === 'answers' && rest[1] && rest.length === 2) {
     const a = await db(env)
@@ -534,7 +534,7 @@ async function runsOf(env, brand, { detail = false } = {}) {
     let method = '';
     if (detail && done) {
       const { results: rows } = await db(env)
-        .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.input_tokens, a.output_tokens,
+        .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
           s.status AS s_status, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
           FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
         .bind(done.id)
@@ -782,6 +782,20 @@ async function issueDays(env, brand) {
   return results.map((r) => ({ day: r.day, label: fmtDate(r.day, 'long') }));
 }
 
+// The web searches the assistants ran most, from each one's latest finished run, once per answer.
+async function searchesRan(env, brandId) {
+  const { results } = await db(env)
+    .prepare(`SELECT a.queries FROM answers a WHERE a.queries IS NOT NULL AND a.queries != '[]'
+      AND a.run_id IN (SELECT max(id) FROM runs WHERE brand_id = ? AND status = 'complete' GROUP BY engine)`)
+    .bind(brandId)
+    .all();
+  const ran = new Map();
+  for (const r of results || []) {
+    for (const k of new Set(parse(r.queries, []).filter((q) => typeof q === 'string').map((q) => q.toLowerCase().trim()).filter(Boolean))) ran.set(k, (ran.get(k) || 0) + 1);
+  }
+  return [...ran.entries()].map(([query, answers]) => ({ query, answers })).sort((a, b) => b.answers - a.answers || a.query.localeCompare(b.query)).slice(0, 30);
+}
+
 // What the competitors tab needs from a run: no answer text, just the scores and links.
 async function competitorRows(env, runId) {
   const { results } = await db(env)
@@ -810,7 +824,7 @@ async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt'], 
   const prompt = Number(url.searchParams.get('prompt')) || null;
   const named = (url.searchParams.get('named') || '').slice(0, 80) || null;
   const { results: rows } = await d
-    .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.input_tokens, a.output_tokens,
+    .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.attempt, a.status, a.error, a.model, a.citations, a.searches, a.queries, a.input_tokens, a.output_tokens,
       ${prompt ? 'CASE WHEN a.prompt_id = ? THEN a.text END AS text,' : ''}
       s.status AS s_status, s.brand_named, s.brand_position, s.domain_cited, s.recommended, s.above, s.flags
       FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
