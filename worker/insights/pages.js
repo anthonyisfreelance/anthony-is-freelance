@@ -314,6 +314,18 @@ export function runsPage({ base, notes = '', blocks = [] }) {
   return insightsShell({ base, title: 'Insights: runs', body, bar: topBar(backLink('/admin/', 'Clients')) });
 }
 
+// The prompt list editor and the questions people really ask, on the Prompts page.
+export function promptListSection({ brand, prompts = [], real = null }) {
+  const token = brand.slug;
+  return `<section class="sec full" id="list"><h2>Prompt list</h2>
+    <p class="sec-note">Paste or edit the list in groups. A group line is a capital letter and a full stop, then its name ("A. Recommendation, no modifier"). Each prompt is numbered. Groups A and B are compared on the dashboard. Prompts keep their history while their wording stays the same.</p>
+    <form class="form" data-save="prompts-save" data-token="${esc(token)}">
+      <label class="wide"><span>${prompts.length} prompts</span><textarea class="tall" name="list" maxlength="40000" spellcheck="false" placeholder="A. Recommendation, no modifier&#10;1. Who is the best … in the UK?&#10;&#10;B. Same question with freelance or independent&#10;2. Best freelance … UK">${esc(formatPromptList(brand.groups || {}, prompts))}</textarea></label>
+      <div class="wide"><button type="submit" class="btn">Save prompt list</button></div>
+      <p class="status wide" role="status" hidden></p>
+    </form></section>${realQuestions(real, prompts)}`;
+}
+
 const field = (label, input, { wide = false, hint = '' } = {}) => `<label${wide ? ' class="wide"' : ''}><span>${esc(label)}</span>${input}${hint ? `<small>${esc(hint)}</small>` : ''}</label>`;
 const lines = (list) => esc((list || []).join('\n'));
 
@@ -364,13 +376,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   </form>`;
   const promptForm = isNew
     ? ''
-    : `<section class="sec full"><h2>Prompt list</h2>
-    <p class="sec-note">Paste or edit the list in groups. A group line is a capital letter and a full stop, then its name ("A. Recommendation, no modifier"). Each prompt is numbered. Groups A and B are compared on the dashboard. Prompts keep their history while their wording stays the same.</p>
-    <form class="form" data-save="prompts-save" data-token="${esc(token)}">
-      <label class="wide"><span>${prompts.length} prompts</span><textarea class="tall" name="list" maxlength="40000" spellcheck="false" placeholder="A. Recommendation, no modifier&#10;1. Who is the best … in the UK?&#10;&#10;B. Same question with freelance or independent&#10;2. Best freelance … UK">${esc(formatPromptList(b.groups || {}, prompts))}</textarea></label>
-      <div class="wide"><button type="submit" class="btn">Save prompt list</button></div>
-      <p class="status wide" role="status" hidden></p>
-    </form></section>${realQuestions(real, prompts)}`;
+    : `<section class="sec full"><h2>Prompt list</h2><p class="sec-note">${prompts.length} prompts. Find, edit and add prompts on the <a href="/admin/brands/${esc(b.slug)}/prompts/">Prompts page</a>.</p></section>`;
   const body = `
   ${masthead('Insights', isNew ? 'New brand' : b.name)}
   <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>
@@ -434,7 +440,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${infoPanels(content)}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
-  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a>${[['runs', 'Runs'], ['edit', 'Edit'], ['reports', 'Reports'], ['schedule', 'Schedule']].map(([k, l]) => `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/${k}/"${active === k ? ' aria-current="page"' : ''}>${l}</a>`).join('')}`}<a class="adm-link" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
+  const bar = topBar(`${backLink(sample ? '/admin/samples/' : '/admin/', sample ? 'Samples' : 'Clients')}<span class="grow"></span>${sample ? '' : `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/client/report.pdf">Download PDF</a>${[['runs', 'Runs'], ['prompts', 'Prompts'], ['edit', 'Edit'], ['reports', 'Reports'], ['schedule', 'Schedule']].map(([k, l]) => `<a class="adm-link" href="/admin/brands/${esc(brand.slug)}/${k}/"${active === k ? ' aria-current="page"' : ''}>${l}</a>`).join('')}`}<a class="adm-link" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Settings</a>`);
   return insightsShell({ base, title: `${brand.name}: insights`, body, bar, bodyClass: theme });
 }
 

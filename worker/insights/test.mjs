@@ -1155,7 +1155,7 @@ if (BASE) {
     const fields = { name: 'Test Widget Studio', slug, match_names: 'Test Widget Studio\nJo Tester', match_domains: 'https://www.testwidget.example/\nnot a domain', facts: 'Designs widgets.', flags: 'Price steering: points to cheaper options\nDesign only', asks_per_week: '3', run_weekday: '1' };
     const r = await act('brand-add', '', fields);
     assert.equal(r.ok, true, r.error);
-    assert.equal(r.go, `/admin/brands/${slug}/settings/`);
+    assert.equal(r.go, `/admin/brands/${slug}/prompts/`, 'a new brand starts on the Prompts page');
     const again = await act('brand-add', '', fields);
     assert.equal(again.status, 409);
     const page = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
@@ -1170,7 +1170,7 @@ if (BASE) {
     assert.equal(r.ok, true, r.error);
     assert.match(r.message, /Saved 7 prompts in 4 groups/);
     assert.match(r.message, /Skipped 1 line/);
-    const page = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const page = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     assert.ok(!page.includes('<img src=x'));
     assert.match(page, /&lt;img src=x/);
   });
@@ -1393,7 +1393,7 @@ if (BASE) {
   });
 
   await test('no credit: the rest of the run fails at once, the run is marked failed and the Runs page says why', async () => {
-    const before = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     assert.equal((await act('prompts-save', slug, { list: 'A. Plain\n1. no-credit one\n2. no-credit two\n3. no-credit three\n4. no-credit four\n5. no-credit five\n6. no-credit six' })).ok, true);
     const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
@@ -1410,7 +1410,7 @@ if (BASE) {
   });
 
   await test('scored by rule only: answers that could not be scored fully make no result, and Re-score is offered on that run', async () => {
-    const before = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     assert.equal((await act('prompts-save', slug, { list: 'A. Plain\n1. no-scorer one\n2. no-scorer two\n3. no-scorer three' })).ok, true);
     const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
@@ -1491,7 +1491,7 @@ if (BASE) {
     assert.match(google, /What people ask in full<\/h2><p class="ov-body">3 of the searches that showed your site/);
     assert.match(google, /what is the best sailing jacket for a beginner<\/td><td class="r">\d+<\/td>/);
     // The same questions, and what the assistants searched for, as ideas beside the prompt list.
-    const ideas = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const ideas = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     assert.match(ideas, /id="real"><h2>Questions people really ask<\/h2>/);
     assert.match(ideas, /Asked on Google, in full[\s\S]*where can i buy a waterproof smock online/);
     assert.match(ideas, /What the assistants searched for[\s\S]*<td>who is the best widget designer in the uk<\/td><td class="r">\d+<\/td><td><span class="pill own">In your list<\/span>/);
@@ -1514,6 +1514,47 @@ if (BASE) {
     assert.match(sheet, /GA4 and search/);
     assert.equal((await fetch(`${BASE}/report/${token}/`, { headers: { 'cf-connecting-ip': ip() } })).status, 404);
     assert.ok(rep === null || rep.status >= 400);
+  });
+
+  await test('prompt finder: runs in steps from the cron, ideas with their evidence, added to the list edited or set aside', async () => {
+    const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    assert.match(before, /id="find"><h2>Find prompts<\/h2>/);
+    assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-label="Find prompts"/);
+    const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    const r = await act('prompts-find', slug);
+    assert.equal(r.ok, true, r.error);
+    assert.equal((await act('prompts-find', slug)).message, 'A find is already going.', 'one at a time');
+    const going = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    assert.match(going, /Finding prompts for [^<]+\. This takes about three minutes/);
+    assert.doesNotMatch(going, /data-action="prompts-find"/);
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
+    let page = '';
+    for (let i = 0; i < 6; i++) {
+      await fetch(cronUrl);
+      page = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+      if (/Last found/.test(page)) break;
+    }
+    assert.match(page, /Last found [^<]+?: 3 ideas from 2 real AI prompts, \d+ of your Google questions and \d+ assistant searches\./);
+    assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
+    assert.match(page, /value="What is the best test service in the UK\?"/);
+    assert.match(page, /Asked about 1,900 times a month in ChatGPT/);
+    assert.match(page, /Fills a gap in the journey: no direct evidence/);
+    assert.match(page, /<option value="new:decision" selected>New group: Decision: checking before they commit<\/option>/);
+    const ids = [...page.matchAll(/name="do:(\d+)"/g)].map((m) => m[1]);
+    assert.equal(ids.length, 3);
+    assert.equal((await act('prompts-ideas', slug, {})).ok, false, 'nothing chosen');
+    const saved = await act('prompts-ideas', slug, { [`do:${ids[0]}`]: 'add', [`text:${ids[0]}`]: 'Which test service is best in the UK?', [`grp:${ids[0]}`]: 'new:options', [`do:${ids[1]}`]: 'drop' });
+    assert.equal(saved.ok, true, saved.error);
+    assert.equal(saved.message, 'One prompt added to the list, 1 set aside.');
+    const after = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    const text = after.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&#39;/g, "'");
+    assert.match(text, /[A-Z]\. Options: what's out there\n\d+\. Which test service is best in the UK\?/, 'edited, in its own group');
+    assert.equal([...after.matchAll(/name="do:(\d+)"/g)].length, 1, 'one idea still waiting');
+    assert.match(after, /class="adm-link" href="\/admin\/brands\/[^/]+\/prompts\/" aria-current="page">Prompts</);
+    const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    assert.match(settings, /Find, edit and add prompts on the <a href="\/admin\/brands\/[^/]+\/prompts\/">Prompts page<\/a>/);
+    assert.doesNotMatch(settings, /data-save="prompts-save"/);
+    assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
   });
 
   await test('AI Overviews: a run of the top Search Console searches, with how many showed an Overview', async () => {

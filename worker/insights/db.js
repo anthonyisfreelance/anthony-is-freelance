@@ -343,6 +343,36 @@ export const STEPS = [
   // 28: cited sites sorted by AI as well as by hand (sources.js autoSort); a hand mark always wins.
   // brands.sources_sorted_at says when its sites were last sorted, so each new run is sorted once.
   [`ALTER TABLE sources ADD COLUMN who TEXT NOT NULL DEFAULT 'hand'`, `ALTER TABLE brands ADD COLUMN sources_sorted_at TEXT`],
+  // 29: the prompt finder (promptfinder.js). A find runs in steps from the cron; its ideas wait on
+  // the Prompts page until they're added to the list or dropped.
+  [
+    `CREATE TABLE IF NOT EXISTS prompt_finds (
+      id INTEGER PRIMARY KEY,
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      status TEXT NOT NULL,
+      step TEXT NOT NULL,
+      data TEXT NOT NULL DEFAULT '{}',
+      error TEXT,
+      claimed_at TEXT,
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS prompt_finds_brand ON prompt_finds (brand_id, id)`,
+    `CREATE TABLE IF NOT EXISTS prompt_ideas (
+      id INTEGER PRIMARY KEY,
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      find_id INTEGER NOT NULL,
+      position INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      stage TEXT NOT NULL,
+      why TEXT NOT NULL DEFAULT '',
+      evidence TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS prompt_ideas_brand ON prompt_ideas (brand_id, status, position)`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
