@@ -163,6 +163,31 @@ export const INSIGHTS_SCRIPT = `
     }, { threshold: 0.4 });
     counts.forEach(function (el) { seen.observe(el); });
   }
+  // Bars grow from the left and charts draw left to right, on an easy ease, the first time each
+  // comes into view. Without scripts, with reduced motion and in the PDF they are simply there.
+  var GROW = '.sbar > span, .sbar2 > span, .ibar > span, .meter > span, .div .pos > span, .div .neg > span, .div .one > span, .stack, .ov-goal-bar > span, .tchart svg, .ov-chart svg';
+  var grow = document.querySelectorAll(GROW);
+  if (grow.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('grow-in');
+    var groups = new Map();
+    [].forEach.call(grow, function (el) {
+      // Watched by the list or chart it sits in, so a bar at nothing wide still counts as in view.
+      var root = el.closest('ul, ol, table, figure, .ov-chart, .dist, section') || el.parentElement;
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(el);
+    });
+    var gi = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        gi.unobserve(e.target);
+        (groups.get(e.target) || []).forEach(function (el, i) {
+          el.style.transitionDelay = Math.min(i * 60, 600) + 'ms';
+          el.classList.add('grown');
+        });
+      });
+    }, { threshold: 0.15 });
+    groups.forEach(function (list, root) { gi.observe(root); });
+  }
   // Runs in progress: a strip on the client's tabs, or the cards on the Runs pages, a line or card per engine. Each step asks the
   // server to work on the next run in turn and returns all of them; the page reloads when all finish.
   [].forEach.call(document.querySelectorAll('.run-strip[data-brand], .run-cards[data-brand]'), function (strip) {

@@ -340,6 +340,9 @@ export const STEPS = [
       saved_at TEXT NOT NULL
     )`,
   ],
+  // 28: cited sites sorted by AI as well as by hand (sources.js autoSort); a hand mark always wins.
+  // brands.sources_sorted_at says when its sites were last sorted, so each new run is sorted once.
+  [`ALTER TABLE sources ADD COLUMN who TEXT NOT NULL DEFAULT 'hand'`, `ALTER TABLE brands ADD COLUMN sources_sorted_at TEXT`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

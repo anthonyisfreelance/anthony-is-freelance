@@ -460,7 +460,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   <section class="summary" aria-label="What to do next">
     <div class="sum-next">
       ${heading('Next steps', 'What to do next')}
-      ${unsorted && brand.slug ? `<p class="owner-note" data-owner>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the steps below leave ${unsorted === 1 ? 'it' : 'them'} out. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Sort ${unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
+      ${unsorted && brand.slug ? `<p class="owner-note" data-owner>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the steps below leave ${unsorted === 1 ? 'it' : 'them'} out. AI sorts new sites a few minutes after each run. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Check or sort ${unsorted === 1 ? 'it' : 'them'} now on the Edit page</a>.</p>` : ''}
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
     </div>
     ${wins.length ? `<div class="sum-wins"><h3 class="wins-h">Where you win</h3><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
