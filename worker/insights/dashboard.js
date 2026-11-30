@@ -761,7 +761,7 @@ export function progressOf(p, at = Date.now()) {
     : p.status === 'failed' ? `Failed: ${short}`
     : p.status === 'cancelled' ? `Stopped: ${short}`
     : p.waiting
-      ? `${finished} of ${total} answers done${p.failed ? ` (${p.failed} failed)` : ''}. Leave it to run: it finishes on its own, a few answers a minute. Keeping this page open makes it faster.`
+      ? `${finished} of ${total} answers done${p.failed ? ` (${p.failed} failed)` : ''}. Leave it to run: it finishes on its own, about 6 to 8 answers a minute. You can close this page.`
       : `All answered. Scoring ${p.scoring} again…`;
   return {
     id: p.id, engine: p.engine || 'chatgpt', status: p.status, total, finished, waiting: p.waiting || 0, label,
