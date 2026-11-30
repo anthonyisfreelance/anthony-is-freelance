@@ -1,6 +1,8 @@
 // Credit and keys (credit.js): what Anthony needs to know before, or as soon as, a run fails for
 // want of money or a key. Shown at the top of the start screen (only when something is wrong) and
-// of the Runs page.
+// of the Runs page, and emailed to Anthony (only him) the moment a run fails.
+//
+// The reason never reaches a client: their pages say only that an answer failed.
 //
 //   - An assistant whose newest run failed because the account is out of credit, or the key or
 //     login was refused, is named, with the reason the provider gave.
@@ -9,7 +11,8 @@
 //     don't give a prepaid balance to an API key, so the page can't show theirs; their own
 //     auto top-up is the way never to run out.
 
-import { esc, fmtDateTime } from '../docs/shared.js';
+import { esc, fmtDateTime, COMPANY } from '../docs/shared.js';
+import { resend } from '../docs/mail.js';
 import { db } from './db.js';
 import { engineName } from './engine.js';
 
@@ -67,4 +70,48 @@ export async function creditBlock(env, { full = false } = {}) {
   }
   const tip = full ? '<p class="sec-note">OpenAI and Gemini don’t give their balance to the platform, so it can’t be shown here. Turn on automatic top-up on each (OpenAI: Billing, auto recharge. Gemini: AI Studio, Billing, auto-reload), with a monthly limit, and they won’t run dry.</p>' : '';
   return `${lines.length ? `<div class="runs-notes credit">${lines.join('')}</div>` : ''}${tip}`;
+}
+
+/* ---------- The email when a run fails ---------- */
+
+// One email per failed run, to Anthony only, from the same Resend account as the login codes.
+// runs: rows from completeRuns, with the reason given most and how many answers came back.
+export function failEmail({ brand, run, why, done, base }) {
+  const who = engineName(run.engine);
+  const link = `${base}/admin/brands/${brand.slug}/runs/`;
+  const money = NEEDS_YOU.test(why || '');
+  const text = [
+    `The ${who} run for ${brand.name}, started ${fmtDateTime(run.started_at)}, got ${done} of ${run.total} answers, so no page uses it. The pages stay on the last good run.`,
+    '',
+    `Reason: ${why || 'no reason was given'}`,
+    '',
+    money ? 'Put that right, then press Run on the Runs page:' : 'Look at the Runs page, then press Run when it is sorted:',
+    link,
+    '',
+    `${brand.name} sees only that answers failed, never the reason.`,
+  ].join('\n');
+  return { subject: `Insights: the ${who} run for ${brand.name} failed`, text };
+}
+
+export async function notifyFailed(env, runs) {
+  const failed = (runs || []).filter((r) => r.status === 'failed');
+  if (!failed.length) return 0;
+  const d = db(env);
+  const base = `https://${env.INSIGHTS_HOST || 'insights.anthonyis.uk'}`;
+  let sent = 0;
+  for (const run of failed) {
+    try {
+      const [brand, why, done] = await Promise.all([
+        d.prepare(`SELECT name, slug FROM brands WHERE id = ?`).bind(run.brand_id).first(),
+        d.prepare(`SELECT error, count(*) AS n FROM answers WHERE run_id = ? AND status = 'failed' GROUP BY error ORDER BY n DESC LIMIT 1`).bind(run.id).first(),
+        d.prepare(`SELECT count(*) AS n FROM answers WHERE run_id = ? AND status IN ('done', 'none')`).bind(run.id).first(),
+      ]);
+      if (!brand) continue;
+      await resend(env, { to: env.ADMIN_EMAIL || COMPANY.email, ...failEmail({ brand, run, why: why?.error || '', done: done?.n || 0, base }) });
+      sent++;
+    } catch (e) {
+      console.error('[insights] run failed email', run.id, e.message);
+    }
+  }
+  return sent;
 }

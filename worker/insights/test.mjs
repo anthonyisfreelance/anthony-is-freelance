@@ -683,6 +683,16 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.equal(shareWords(31), 'About a third of');
   // Out of credit is read from the words, whatever status it comes under; a busy minute is not.
   {
+    const { failEmail } = await import('./credit.js');
+    const mail = failEmail({ brand: { name: 'Test <Studio>', slug: 'test' }, run: { engine: 'chatgpt', started_at: '2026-11-30T06:00:00Z', total: 90 }, why: 'The OpenAI account is out of credit or over its spending limit.', done: 20, base: 'https://insights.example' });
+    assert.equal(mail.subject, 'Insights: the ChatGPT run for Test <Studio> failed');
+    assert.match(mail.text, /^The ChatGPT run for Test <Studio>, started [^,]+, [^,]+, got 20 of 90 answers, so no page uses it\./);
+    assert.match(mail.text, /\nReason: The OpenAI account is out of credit or over its spending limit\.\n/);
+    assert.match(mail.text, /Put that right, then press Run on the Runs page:\nhttps:\/\/insights\.example\/admin\/brands\/test\/runs\//);
+    assert.match(mail.text, /Test <Studio> sees only that answers failed, never the reason\.$/);
+    assert.match(failEmail({ brand: { name: 'B', slug: 'b' }, run: { engine: 'gemini', started_at: '2026-11-30T06:00:00Z', total: 90 }, why: 'Gemini said 500', done: 10, base: '' }).text, /Look at the Runs page, then press Run when it is sorted:/);
+  }
+  {
     const { openaiProblem, geminiProblem } = await import('./engine.js');
     const { balanceOf } = await import('./credit.js');
     for (const [status, body] of [[429, '{"error":{"code":"insufficient_quota"}}'], [402, '{"error":{"code":"credit_balance_exhausted","message":"No credits"}}'], [400, '{"error":{"code":"billing_hard_limit_reached"}}']]) {
@@ -768,7 +778,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
     assert.equal(step('Get listed where ChatGPT reads'), '', 'nothing sorted is left to list');
     assert.match(step('Build a page for the 1 question'), /for “Who can move my widgets\?” it cites Rival Works Agency \(<a [^>]+>rivalworks\.example\/moving\/<\/a>\) in 3 of 3, and no page of yours/);
     assert.match(step('Build a page for the 1 question'), /a case study, the numbers, a named client/);
-    assert.match(sb, /<p class="sum-note" data-admin>1 site behind these answers isn't sorted yet[^<]*<a href="\/admin\/brands\/test\/edit\/#sources">/);
+    assert.match(sb, /<p class="sum-note" data-owner>1 site behind these answers isn't sorted yet[^<]*<a href="\/admin\/brands\/test\/edit\/#sources">/);
     const marked = summaryBlock(summarise(rws, b, new Map([['blogsite.example', 'list']])), null, null, b, 'chatgpt', new Map(), '', { link, shop: true });
     assert.match(marked, /Those answers read <a [^>]+>blogsite\.example<\/a> \(2\), <a [^>]+>clutch\.co<\/a> \(2\)/);
     assert.match(marked, /a collection or a guide/, 'a shop is told about its collection pages');
@@ -1785,6 +1795,15 @@ if (BASE) {
     assert.equal((await anon(`/c/${link}/img/settings/`)).status, 404);
     assert.equal((await anon(`/c/${link}/settings/`)).status, 404);
     assert.equal((await anon(`/c/${'x'.repeat(32)}/`)).status, 404);
+    // A failed answer: Anthony sees why, the client only that it failed.
+    const all = (await get(`/admin/brands/${slug}/export/`).then((x) => x.json())).clients[0].runs.flatMap((r) => (r.answers || []).map((a) => ({ ...a, engine: r.engine })));
+    const bad = all.find((a) => a.status === 'failed' && a.engine === 'chatgpt' && /Canned failure/.test(a.error || ''));
+    assert.ok(bad, 'a failed ChatGPT answer to look at');
+    const mine = await get(`/admin/brands/${slug}/answers/${bad.id}/`).then((x) => x.text());
+    assert.match(mine, /<p class="status error">This answer failed\.<span data-owner> Canned failure for testing\.<\/span><\/p>/);
+    const theirs = await anon(`/c/${link}/answers/${bad.id}/`).then((x) => x.text());
+    assert.match(theirs, /<p class="status error">This answer failed\.<\/p>/);
+    assert.doesNotMatch(theirs, /Canned failure|data-owner|out of credit/, 'no reason on the client link');
     // The Overview as a PDF, from the client view and from the link.
     assert.match(page, new RegExp(`href="/c/${link}/report.pdf">Download PDF`));
     const pdf = await anon(`/c/${link}/report.pdf`);
