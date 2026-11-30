@@ -652,5 +652,19 @@ Shopify designer (2 wordings)"), all their answers together. Nothing is added on
 new find replaces the intents still waiting. Claude is used when `ANTHROPIC_API_KEY` is set, else
 OpenAI. Fakes: `INSIGHTS_FAKE_AI=1`.
 
+**Review the whole list** runs the same steps but also gives every prompt already tracked a
+verdict (keep, reword with a better wording, or drop), with how often it named the client across
+the assistants' latest runs, keeping about a third so trends carry on and a few neutral brand
+checks; new intents fill only the gaps, within 45 prompts. **Use this list** applies the
+verdicts in place (a kept prompt keeps its history; a reworded one starts a new trend) and adds
+the new intents set to Track it. **Find new prompts only** leaves the list as it is.
+
+The ChatGPT test asks the wording as a buyer would, then a second plain call lists the providers
+the answer recommends (agencies, freelancers and studios for a service; brands and shops for a
+shop), never the platform or tools it mentions, and the test is tried twice before it's marked
+untested. Each intent also shows the sites ChatGPT read for it: where to get listed to be cited.
+Every intent must be one whose answer recommends or compares providers, so the client's blog
+traffic (platform facts, benchmarks) doesn't become prompts.
+
 On a phone the dark admin bar folds its links (Download PDF, Runs, Prompts, Edit, Reports,
 Schedule, Settings) into one **Admin** button at the top right, which opens them in a panel.
