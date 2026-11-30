@@ -82,23 +82,22 @@ export async function openaiCall(env, body) {
   } catch (e) {
     throw new EngineError(e?.name === 'TimeoutError' ? 'OpenAI took too long to answer.' : 'Could not reach OpenAI.');
   }
-  if (res.status === 429) {
-    const text = await res.text().catch(() => '');
-    // "insufficient_quota" is the account being out of credit, not a busy minute.
-    if (/insufficient_quota/.test(text)) throw new EngineError('The OpenAI account is out of credit or over its spending limit.', { fatal: true });
-    throw new EngineError('OpenAI rate limit. Will try again shortly.', { rateLimited: true });
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    let detail = '';
-    try {
-      detail = JSON.parse(text)?.error?.message || '';
-    } catch {}
-    const msg = `OpenAI said ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`;
-    if (res.status === 401) throw new EngineError('OpenAI did not accept the key. Check OPENAI_API_KEY in Cloudflare.', { fatal: true });
-    throw new EngineError(msg, { retry: res.status >= 500 || res.status === 408 });
-  }
+  if (!res.ok) throw openaiProblem(res.status, await res.text().catch(() => ''));
   return res.json();
+}
+
+// What an OpenAI error means for the run. Out of credit comes back under more than one status and
+// code ("insufficient_quota", "credit_balance_exhausted"), so the words decide, not the number: it
+// is the account, not a busy minute, and nothing else in the run can work.
+export function openaiProblem(status, text) {
+  if (/insufficient_quota|credit_balance_exhausted|billing_hard_limit|billing_not_active/i.test(text)) return new EngineError('The OpenAI account is out of credit or over its spending limit.', { fatal: true });
+  if (status === 401) return new EngineError('OpenAI did not accept the key. Check OPENAI_API_KEY in Cloudflare.', { fatal: true });
+  if (status === 429) return new EngineError('OpenAI rate limit. Will try again shortly.', { rateLimited: true });
+  let detail = '';
+  try {
+    detail = JSON.parse(text)?.error?.message || '';
+  } catch {}
+  return new EngineError(`OpenAI said ${status}${detail ? `: ${detail.slice(0, 200)}` : ''}`, { retry: status >= 500 || status === 408 });
 }
 
 // Text, cited links and search count from a Responses API result. Citations are the url_citation
@@ -208,18 +207,23 @@ async function geminiCall(env, model, body) {
   } catch (e) {
     throw new EngineError(e?.name === 'TimeoutError' ? 'Gemini took too long to answer.' : 'Could not reach Gemini.');
   }
-  if (res.status === 429) throw new EngineError('Gemini rate limit or daily search cap. Will try again later.', { rateLimited: true });
-  if (res.status === 402) throw new EngineError('The Gemini key has no credit left, or its billing is not set up. Top it up in Google AI Studio.', { fatal: true });
-  if (res.status === 401) throw new EngineError('Gemini did not accept the key. Check GEMINI_API_KEY in Cloudflare.', { fatal: true });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    let detail = '';
-    try {
-      detail = JSON.parse(text)?.error?.message || '';
-    } catch {}
-    throw new EngineError(`Gemini said ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`, { retry: res.status >= 500 || res.status === 408 });
-  }
+  if (!res.ok) throw geminiProblem(res.status, await res.text().catch(() => ''));
   return res.json();
+}
+
+// What a Gemini error means for the run. Spent prepaid credit comes back as 429, the same number
+// as a busy minute ("Your prepayment credits are depleted"), so the words decide.
+export function geminiProblem(status, text) {
+  if (status === 402 || /prepayment credits are depleted|credits (?:are|is) depleted|no available credits|billing (?:account )?(?:is )?(?:not|disabled)/i.test(text)) {
+    return new EngineError('The Gemini key has no credit left, or its billing is not set up. Top it up in Google AI Studio.', { fatal: true });
+  }
+  if (status === 401 || /API key not valid|API_KEY_INVALID/i.test(text)) return new EngineError('Gemini did not accept the key. Check GEMINI_API_KEY in Cloudflare.', { fatal: true });
+  if (status === 429) return new EngineError('Gemini rate limit or daily search cap. Will try again later.', { rateLimited: true });
+  let detail = '';
+  try {
+    detail = JSON.parse(text)?.error?.message || '';
+  } catch {}
+  return new EngineError(`Gemini said ${status}${detail ? `: ${detail.slice(0, 200)}` : ''}`, { retry: status >= 500 || status === 408 });
 }
 
 // Gemini's cited sources come as Google redirect links, titled with the site's domain, so a

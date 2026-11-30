@@ -80,6 +80,14 @@ lead event (empty for a shop), a UK-only switch, how many times each
   get onto, and an unsorted site is left out (with a note only Anthony sees). The wording follows
   the latest audit: a shop is told about collection pages, prices, delivery and reviews; a service
   about case studies and proof.
+- **Credit and keys** (`credit.js`). The start screen (only when something is wrong) and the
+  all-clients Runs page say which assistant's newest run failed for want of credit or a key, with
+  the provider's reason, and when answers were scored by rule only in the last day. DataForSEO's
+  balance is read from its API (`/v3/appendix/user_data`, at most every ten minutes) and shown on
+  the Runs page, with a warning under $5. OpenAI and Gemini give no balance to an API key, so the
+  page points at their own automatic top-up instead. Out of credit is read from the provider's
+  words, not its status number (`openaiProblem`, `geminiProblem`): Gemini reports spent credit as
+  429, the same as a busy minute.
 - **Where to get listed** on the Competitors page, and the Overview's "Get onto" action, use the
   same sorting: only sites sorted as somewhere to get listed, never a competitor's own or an
   unsorted one (a note only Anthony sees says how many are waiting).
