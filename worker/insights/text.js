@@ -42,15 +42,22 @@ export function isOwnDomain(host, domains) {
 }
 
 // How a recommended name is counted across answers: "Kestrel & Finch Ltd." and "kestrel & finch"
-// are the same business.
+// are the same business, and so are "Charle" and "Charle Agency": a last word that only says what
+// kind of business it is doesn't make a second one.
 export function nameKey(name) {
-  return String(name || '')
+  const k = String(name || '')
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/\b(ltd|limited|llp|inc|plc)\b\.?/g, '')
     .replace(/[^\p{L}\p{N}&' ]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  return k.replace(/(?: (?:agency|studio|studios|group|uk))+$/, '').replace(/ &$/, '').trim() || k;
+}
+
+// The spelling used most for a business, from a count of each spelling (the longer one on a tie).
+export function commonName(spellings) {
+  return [...spellings.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length || a[0].localeCompare(b[0]))[0]?.[0] || '';
 }
 
 export function list(text, max = 20) {

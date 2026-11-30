@@ -13,7 +13,8 @@ import { stat, heading, phoneTile, topPhone, topCaption } from './parts.js';
 import { info } from './info.js';
 import { describedBlock } from './described.js';
 import { parse } from './db.js';
-import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
+import { nameKey, namePattern, domainOf, isOwnDomain, commonName } from './text.js';
+import { sorter, sitesIn, TAGS, LISTABLE } from './sources.js';
 import { isDark, cleanColour } from './screen.js';
 import { engineName, GEMINI_PRICE } from './engine.js';
 import { bigArrow, words } from './tone.js';
@@ -56,7 +57,7 @@ export function groupKeys(brand, rows = []) {
 }
 
 // rows: one per answer in the run, with its score fields (or nulls).
-export function summarise(rows, brand) {
+export function summarise(rows, brand, marks = new Map()) {
   const all = rows.map((r) => ({
     ...r,
     citations: typeof r.citations === 'string' ? parse(r.citations, []) : r.citations || [],
@@ -95,21 +96,25 @@ export function summarise(rows, brand) {
       const k = nameKey(x.name);
       if (!k || seen.has(k)) return;
       seen.add(k);
-      const e = rivals.get(k) || { name: x.name, answers: 0, above: 0, positions: [] };
+      const e = rivals.get(k) || { name: x.name, answers: 0, above: 0, positions: [], spellings: new Map() };
+      e.spellings.set(x.name, (e.spellings.get(x.name) || 0) + 1);
       e.answers++;
       e.positions.push(i + 1);
       if (r.above.some((a) => nameKey(a) === k)) e.above++;
       rivals.set(k, e);
     });
   }
+  for (const e of rivals.values()) e.name = commonName(e.spellings);
   const instead = [...rivals.values()].sort((a, b) => b.answers - a.answers || a.name.localeCompare(b.name)).slice(0, 15);
 
+  // Every cited site is sorted by what can be done about it (sources.js).
+  const sources = sorter(scored, brand, marks);
   const pages = new Map();
   const domains = new Map();
   for (const r of scored) {
     const seenD = new Set();
     for (const c of r.citations) {
-      const p = pages.get(c.url) || { url: c.url, title: c.title, answers: 0, missed: 0, own: isOwnDomain(domainOf(c.url), brand.match_domains) };
+      const p = pages.get(c.url) || { url: c.url, title: c.title, answers: 0, missed: 0, own: isOwnDomain(domainOf(c.url), brand.match_domains), kind: sources.kind(domainOf(c.url)) };
       p.answers++;
       if (!r.brand_named) p.missed++;
       pages.set(c.url, p);
@@ -123,7 +128,7 @@ export function summarise(rows, brand) {
   // Third-party pages behind answers that left the brand out: the lists worth getting onto.
   const missedPages = [...pages.values()].filter((p) => !p.own && p.missed).sort((a, b) => b.missed - a.missed || a.url.localeCompare(b.url)).slice(0, 3);
   const topPages = [...pages.values()].sort((a, b) => b.answers - a.answers || a.url.localeCompare(b.url)).slice(0, 15);
-  const topDomains = [...domains.entries()].map(([domain, answers]) => ({ domain, answers, own: isOwnDomain(domain, brand.match_domains) }))
+  const topDomains = [...domains.entries()].map(([domain, answers]) => ({ domain, answers, own: isOwnDomain(domain, brand.match_domains), kind: sources.kind(domain), owner: sources.owner(domain) }))
     .sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain)).slice(0, 10);
 
   const flags = (brand.flags || []).map((f) => {
@@ -160,6 +165,7 @@ export function summarise(rows, brand) {
     topPages,
     missedPages,
     topDomains,
+    sources,
     flags,
     prompts,
     tokens: {
@@ -223,14 +229,18 @@ export function leaderboard(rows, brand) {
       if (!x.is_brand && k && !seen.has(k)) seen.set(k, { name: x.name, pos: i + 1 });
     });
     for (const [k, v] of seen) {
-      const e = tally.get(k) || { key: k, name: v.name, answers: 0, points: 0, isBrand: k === '\u0000brand' };
+      const e = tally.get(k) || { key: k, name: v.name, answers: 0, points: 0, isBrand: k === '\u0000brand', spellings: new Map() };
+      e.spellings.set(v.name, (e.spellings.get(v.name) || 0) + 1);
       e.answers++;
       e.points += pointsFor(v.pos);
       mentions++;
       tally.set(k, e);
     }
   }
-  for (const e of tally.values()) e.score = rows.length ? Math.round(e.points / rows.length) : 0;
+  for (const e of tally.values()) {
+    e.score = rows.length ? Math.round(e.points / rows.length) : 0;
+    if (!e.isBrand) e.name = commonName(e.spellings);
+  }
   const byScore = (a, b) => b.score - a.score || b.answers - a.answers || (b.isBrand ? 1 : 0) - (a.isBrand ? 1 : 0) || a.name.localeCompare(b.name);
   const list = [...tally.values()].sort((a, b) => b.answers - a.answers || b.score - a.score || a.name.localeCompare(b.name));
   const ranked = [...tally.values()].sort(byScore);
@@ -277,7 +287,7 @@ export function leadTitle(board) {
   return `${tied.length ? 'Joint ' : ''}${tied.length ? w : w.charAt(0).toUpperCase() + w.slice(1)} of ${list.length} businesses`;
 }
 
-export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '') {
+export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '', { shop = false, link = null } = {}) {
   const who = engineName(engine);
   if (!m.scored) return '';
   const done = (p) => p.answers.filter((x) => x.status === 'done' && x.s_status);
@@ -302,49 +312,72 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
 
-  // What to do next: each one from a number in this run, with what to watch next time.
-  const pagesIn = (rows, skip = new Set()) => {
-    const map = new Map();
-    for (const r of rows) {
-      if (r.brand_named) continue;
-      for (const c of r.citations || []) {
-        if (isOwnDomain(domainOf(c.url), brand.match_domains) || skip.has(c.url) || leftOut(brand).site(domainOf(c.url))) continue;
-        map.set(c.url, (map.get(c.url) || 0) + 1);
-      }
-    }
-    return [...map.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 3);
+  // What to do next: each one from a number in this run, with what to watch next time. The advice
+  // only points at sites the client can get onto. A competitor's own site is never a place to get
+  // listed: it is the page to beat with one of the client's own.
+  const S = m.sources;
+  const site = (x) => `${safeLink(x.url, x.domain)} (${x.answers})`;
+  const sitesText = (list) => list.map(site).join(', ');
+  const theirs = (list) => namesText([...new Map(list.map((x) => [nameKey(x.owner || x.domain), { name: x.owner || x.domain }])).values()]);
+  const behind = (rows, used = new Set()) => {
+    const all = sitesIn(rows, S, { missedOnly: true }).filter((x) => x.kind !== 'own' && !used.has(x.domain));
+    return { listable: all.filter((x) => LISTABLE.has(x.kind)).slice(0, 3), rivals: all.filter((x) => x.kind === 'rival').slice(0, 3), unsorted: all.filter((x) => !x.kind).length };
   };
-  const links = (pages) => pages.map(([u, n]) => `${safeLink(u, shortUrl(u))} (${n})`).join(', ');
+  const HOW = {
+    directory: `Directories and review sites: fill in your profile and ask recent ${shop ? 'customers' : 'clients'} for reviews there.`,
+    list: 'List articles: ask the author to add you, with one line on why you belong.',
+    press: `Press: offer a story${shop ? ' or a product to review' : ''}.`,
+    shop: 'Retailers and marketplaces: get stocked or listed there.',
+    forum: 'Forums: answer the question there yourself, openly as the business.',
+  };
+  const WHAT = { directory: 'a directory', list: 'a list article', press: 'press', shop: 'a retailer', forum: 'a forum' };
+  const ownPage = shop
+    ? 'make your homepage and main collection pages say plainly what you sell, who it is for and why buyers choose it'
+    : 'make your homepage answer the plain question in its first lines: what you do, who for, and the proof';
   const actions = [];
   const used = new Set();
   if (gA.n && gA.rank !== 1) {
-    const pages = pagesIn(rowsOf(open.filter((p) => p.grp === 'A')));
-    pages.forEach(([u]) => used.add(u));
+    const b = behind(rowsOf(open.filter((p) => p.grp === 'A')));
+    b.listable.forEach((x) => used.add(x.domain));
     actions.push({
       title: `Win the general questions`,
       why: `When buyers just ask for the best, ${who} names you in ${gA.me?.answers || 0} of ${plural(gA.n, 'answer')}. ${gA.leader ? `${esc(gA.leader.name)} leads, in ${gA.leader.answers} of ${gA.n}.` : ''}`,
-      todo: `${pages.length ? `Those answers lean most on ${links(pages)}. Get onto those pages first: ask the author to add you, or buy a placement where they sell one. ` : ''}Then make sure your homepage answers the plain question, not only the freelance one.`,
+      todo: [
+        b.listable.length ? `Those answers read ${sitesText(b.listable)}. Get listed there first.` : '',
+        b.rivals.length ? `${b.listable.length ? 'They also read' : 'Those answers read'} competitors' own sites (${esc(theirs(b.rivals))}), which you can't get onto, so the answer has to come from yours.` : '',
+        b.listable.length ? `Then ${ownPage}.` : b.rivals.length ? `So ${ownPage}.` : `${ownPage.charAt(0).toUpperCase()}${ownPage.slice(1)}.`,
+      ].filter(Boolean).join(' '),
       watch: `“When buyers just ask for the best” goes up from ${rateOf(gA)}%.`,
     });
   }
-  const lists = pagesIn(rowsOf(open), used);
-  if (lists.length) {
+  const b2 = behind(rowsOf(open), used);
+  if (b2.listable.length) {
+    const kinds = [...new Set(b2.listable.map((x) => x.kind))];
     actions.push({
-      title: `Get onto the pages ${who} reads`,
-      why: `These are cited most in answers that leave you out: ${links(lists)}.`,
-      todo: `Work down the list. Each one is a page ${who} trusts for this topic, and a mention there is likely to carry into its answers.`,
+      title: `Get listed where ${who} reads`,
+      why: `These are cited most in answers that leave you out, and each one takes new names: ${b2.listable.map((x) => `${site(x)}, ${WHAT[x.kind]}`).join('; ')}.`,
+      todo: kinds.map((k) => HOW[k]).join(' '),
       watch: `“Of answers name you” goes up from ${rateOf(all)}%.`,
     });
   }
+  // Questions the brand is never named on, with the competitor's page the answers cite instead.
   const never = open.filter((p) => p.grp !== 'A' && done(p).length && !done(p).some((x) => x.brand_named));
   if (never.length) {
+    const bars = never
+      .map((p) => ({ p, top: sitesIn(done(p), S).find((x) => x.kind === 'rival'), own: done(p).some((x) => x.domain_cited) }))
+      .filter((x) => x.top)
+      .sort((x, y) => y.top.answers - x.top.answers)
+      .slice(0, 3);
     actions.push({
-      title: `Give ${who} a page to cite for ${plural(never.length, 'more question')}`,
+      title: `Build a page for the ${plural(never.length, 'question')} you're never named on`,
       why: `Never named on ${never.slice(0, 3).map((p) => `“${esc(p.text)}”`).join(', ')}${never.length > 3 ? ` and ${never.length - 3} more` : ''}.`,
-      todo: 'Open each prompt in Every answer below and see which pages it cites. If you offer that service, make sure one page answers that exact question in plain words and is linked from your homepage.',
-      watch: `Fewer than ${plural(never.length, 'question')} with no mention of you.`,
+      todo: `${bars.length ? `${who} answers these from competitors' own pages: ${bars.map((x) => `for “${esc(x.p.text)}” it cites ${esc(x.top.owner || x.top.domain)} (${safeLink(x.top.url, shortUrl(x.top.url))}) in ${x.top.answers} of ${done(x.p).length}${x.own ? '' : ', and no page of yours'}`).join('; ')}. Those pages are the bar. ` : ''}${shop
+        ? 'Give each question one page of your own, a collection or a guide, that answers it in the first paragraph, with prices, delivery and reviews on the page, linked from your homepage.'
+        : 'Give each question one page of your own that answers it in the first paragraph, shows the proof (a case study, the numbers, a named client) and is linked from your homepage.'}`,
+      watch: never.length === 1 ? 'You are named on it at least once.' : `Fewer than ${never.length} questions with no mention of you.`,
     });
   }
+  const unsorted = sitesIn(rowsOf(open), S, { missedOnly: true }).filter((x) => !x.kind).length;
   const loud = m.flags.filter((f) => f.answers && f.answers / m.scored >= 0.1).sort((x, y) => y.answers - x.answers)[0];
   if (loud) {
     actions.push({
@@ -361,6 +394,22 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   if (m.median === 1) wins.push('First in the list whenever you are named.');
   else if (m.median) wins.push(`Usually #${m.median} in the list when named.`);
   if (m.ownCited) wins.push(`Your own site is cited in ${pctText(m.ownCited, m.scored)} of answers.`);
+
+  // Question by question. Each one is asked more than once, so "named in some answers" is the
+  // closest to won and goes first; then never named; then the ones already won.
+  const asked = Math.max(0, ...open.map((p) => done(p).length));
+  const qs = open.filter((p) => done(p).length).map((p) => ({ p, n: done(p).length, k: done(p).filter((x) => x.brand_named).length, lead: leaderboard(done(p), brand).leader }));
+  const qRow = (q, rival = true) => `<li>${link ? `<a href="${esc(link({ prompt: q.p.prompt_id, group: null, named: null }))}">${esc(q.p.text)}</a>` : `<span>${esc(q.p.text)}</span>`}<span class="qs-c">${q.k} of ${q.n}</span>${rival && q.lead ? `<span class="qs-w">${esc(q.lead.name)} is named most, in ${q.lead.answers} of ${q.n}</span>` : ''}</li>`;
+  const band = (title, sub, list, max, rival = true) => (list.length
+    ? `<div class="qs-band"><div class="qs-head"><h3>${title}</h3><p>${plural(list.length, 'question')}. ${sub}</p></div><ul>${list.slice(0, max).map((q) => qRow(q, rival)).join('')}${list.length > max ? `<li class="qs-more">And ${list.length - max} more, in Every answer below.</li>` : ''}</ul></div>`
+    : '');
+  const some = qs.filter((q) => q.k > 0 && q.k < q.n).sort((x, y) => y.k / y.n - x.k / x.n);
+  const none = qs.filter((q) => q.k === 0).sort((x, y) => (y.lead?.answers || 0) - (x.lead?.answers || 0));
+  const every = qs.filter((q) => q.k === q.n);
+  const questions = asked > 1 && engine !== 'google_aio'
+    ? `<section class="ov-sec ai-qs">${heading('Question by question', 'Where you’re named, and where you’re not', 2, `Each question is asked ${asked === 2 ? 'twice' : `${asked} times`}, because answers vary. The ones you’re named on sometimes are the closest to won, so start there.`)}
+      ${band('Close', 'Named in some answers, not all.', some, 8)}${band('Never named', 'These need a page of your own, or a listing.', none, 8)}${band('Won', 'Named every time.', every, 5, false)}</section>`
+    : '';
 
   const unit = engine === 'google_aio' ? 'AI Overviews' : 'answers';
   // At a glance: the Overview's number style. Every caption gives the count behind the percentage.
@@ -386,10 +435,12 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   return `${tabHero({ eyebrow: `How often ${who} names you`, title: leadTitle(all), copy: leadSentence(all, who, unit), under })}
   ${fieldBlock(all, who, unit, screen, brand, sites)}
   <section class="ov-sec ai-glance">${heading('The numbers', 'At a glance', 2, engine === 'google_aio' ? '' : gapWords(m))}<dl class="ov-stats">${glance.join('')}</dl></section>
+  ${questions}
   <section class="summary" aria-label="What to do next">
     <div class="sum-next">
       ${heading('Next steps', 'What to do next')}
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
+      ${unsorted && brand.slug ? `<p class="sum-note" data-admin>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the advice leaves ${unsorted === 1 ? 'it' : 'them'} out. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Sort ${unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
     </div>
     ${wins.length ? `<div class="sum-wins"><p class="ov-eyebrow">Where you win</p><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
     <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers. ${esc(LIMITS[1])}</p>
@@ -467,15 +518,18 @@ export function insteadTable(m, link = null) {
     <tbody>${rows || '<tr><td colspan="5" class="muted">Nobody yet.</td></tr>'}</tbody></table></div></section>`;
 }
 
+// How a cited site is sorted (sources.js): the client's own, a competitor's, or somewhere to get listed.
+const kindPill = (x) => (x.own ? '<span class="pill own">Own site</span>' : TAGS[x.kind] ? `<span class="pill">${TAGS[x.kind]}</span>` : '');
+
 export function citedTables(m) {
   const pages = m.topPages
-    .map((p, i) => `<tr><td><span class="n">${i + 1}</span>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(shortUrl(p.url))}</span></td><td>${p.own ? '<span class="pill own">Own site</span>' : ''}</td><td class="r">${p.answers}</td></tr>`)
+    .map((p, i) => `<tr><td><span class="n">${i + 1}</span>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(shortUrl(p.url))}</span></td><td>${kindPill(p)}</td><td class="r">${p.answers}</td></tr>`)
     .join('');
   const domains = m.topDomains
-    .map((d) => `<tr><td>${esc(d.domain)}</td><td>${d.own ? '<span class="pill own">Own site</span>' : ''}</td><td class="r">${d.answers}</td><td class="r">${pctText(d.answers, m.scored)}</td></tr>`)
+    .map((d) => `<tr><td>${esc(d.domain)}</td><td>${kindPill(d)}</td><td class="r">${d.answers}</td><td class="r">${pctText(d.answers, m.scored)}</td></tr>`)
     .join('');
   return `<section class="sec full"><h2>Most cited pages</h2>
-    <p class="sec-note">The pages answers link to as sources, by how many answers cite them. Third-party lists here are the ones that matter.</p>
+    <p class="sec-note">The pages answers link to as sources, by how many answers cite them. Directories, list articles and press are the ones to get onto. A competitor's own page can't be got onto, but it shows what a winning page looks like.</p>
     <div class="table-wrap"><table class="cited">
     <thead><tr><th>Page</th><th></th><th class="r">Answers</th></tr></thead>
     <tbody>${pages || '<tr><td colspan="3" class="muted">No links cited yet.</td></tr>'}</tbody></table></div>
@@ -616,9 +670,9 @@ export function methodNote(run, m, model) {
 /* ---------- The tab ---------- */
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
-export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map() }) {
+export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map(), marks = new Map(), shop = false }) {
   if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No finished run yet for this date.</p><p class="empty" data-admin>${promptCount ? 'Start one on the Runs page.' : 'Add the prompt list in Settings first.'}</p>`;
-  const m = summarise(rows, brand);
+  const m = summarise(rows, brand, marks);
   const model = rows.find((r) => r.model)?.model;
   const at = trend.findIndex((r) => r.id === run.id);
   const prev = trend.slice(at + 1).find((r) => r.status === 'complete' && r.n);
@@ -627,11 +681,11 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
     if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
     // How many searches showed an Overview sits under the opening, in small type.
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), summaryBlock(m, prev, screen, brand, engine, sites, `<p class="ov-small">Google showed an AI Overview on ${m.done} of ${seen} of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}. The numbers here are from those ${m.done}.</p>`), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), summaryBlock(m, prev, screen, brand, engine, sites, `<p class="ov-small">Google showed an AI Overview on ${m.done} of ${seen} of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}. The numbers here are from those ${m.done}.</p>`, { shop, link }), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
-    summaryBlock(m, prev, screen, brand, engine, sites),
+    summaryBlock(m, prev, screen, brand, engine, sites, '', { shop, link }),
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
@@ -776,6 +830,21 @@ export const PHONE_CSS = `
 `;
 
 export const DASH_STYLES = `
+/* Question by question: three bands, closest to won first. */
+.ai-qs .qs-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 24px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+.ai-qs .qs-head h3 { margin: 0; font: 500 26px/1.1 var(--display); text-transform: uppercase; }
+.ai-qs .qs-head p { margin: 8px 0 0; font: 500 13px/1.4 var(--display); color: var(--muted); }
+.ai-qs ul { list-style: none; margin: 0; padding: 0; }
+.ai-qs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 24px; padding: 14px 0; border-top: 1px solid var(--line); }
+.ai-qs li:first-child { padding-top: 0; border-top: 0; }
+.ai-qs li a, .ai-qs li > span:first-child { font: 400 18px/1.35 var(--serif); color: inherit; text-underline-offset: 3px; }
+.ai-qs .qs-c { font: 500 15px/1.5 var(--display); white-space: nowrap; }
+.ai-qs .qs-w, .ai-qs .qs-more { grid-column: 1 / -1; font: 500 13px/1.3 var(--display); color: var(--muted); }
+@media (max-width: 760px) { .ai-qs .qs-band { grid-template-columns: minmax(0, 1fr); } }
+/* The Edit page: a site's address stays as typed. */
+.sources-form th[scope=row] { text-transform: none; letter-spacing: 0; }
+.sources-form select { width: 100%; }
+
 .summary { padding: 40px; background: var(--desk); color: var(--on-desk); }
 .summary h2 { margin-bottom: 16px; font-size: 16px; line-height: 1; text-transform: uppercase; }
 .summary.with-phone { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-areas: "phone score" "phone nums" "phone next" "phone wins" "phone note"; column-gap: 48px; align-items: start; }

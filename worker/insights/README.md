@@ -63,6 +63,23 @@ lead event (empty for a shop), a UK-only switch, how many times each
   text one click away. The method note gives the dates, engine, model, answer counts, token use and
   the two limits: API answers can differ a good deal from the ChatGPT app (a sample, not a copy of anyone's screen), and answers vary
   from run to run. Charts are plain SVG drawn by the worker: no chart library, no outside scripts.
+- **Where the answers read** (`sources.js`). Every cited site is sorted by what the client can do
+  about it: their own, a competitor's own, a directory or review site, a list article, press, a
+  retailer or marketplace, a forum, or nothing to do. By rule, a site is a competitor's own when
+  its address matches a business named in the same answer, or when the answers give it as the
+  website of exactly one business; a short list of well-known sites is sorted too. The rest is
+  sorted by hand on the Edit page ("Where the answers read", table `sources`), and a hand mark
+  beats a rule. **What to do next** only ever points at sites sorted as somewhere to get listed. A
+  competitor's own page is given as the bar for a page of the client's own, never as somewhere to
+  get onto, and an unsorted site is left out (with a note only Anthony sees). The wording follows
+  the latest audit: a shop is told about collection pages, prices, delivery and reviews; a service
+  about case studies and proof.
+- **Question by question.** Under At a glance, each assistant's page lists the questions in three
+  bands: Close (named in some of the answers, so the closest to won), Never named and Won, each
+  with its count and who is named most on it. Shown when questions are asked more than once.
+- **One business, one name.** `nameKey` drops a last word that only says what kind of business it
+  is (agency, studio, group, UK), so "Charle" and "Charle Agency" count once per answer; the
+  spelling used most is the one shown. Saved competitor sites follow the business across spellings.
 - **Samples** at `/admin/samples/` (admin only, `samples.js`): every page filled in for a made-up
   brand, Saltwater Supply Co., with six canned weekly runs, plus the two emails. They are drawn by
   the same code as the real pages and never touch the database or OpenAI. The comment tool runs on

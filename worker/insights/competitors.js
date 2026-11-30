@@ -16,6 +16,7 @@ import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
+import { namesSite, LISTABLE } from './sources.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
 import { bigArrow, words, badge } from './tone.js';
@@ -39,7 +40,7 @@ export function openRows(rows, brand) {
 }
 
 // Everything the tab shows for one run (and the run before, for the change).
-export function competitorsOf(rows, brand, prevRows = null) {
+export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   const open = openRows(rows, brand);
   const board = leaderboard(open, brand);
   const prevBoard = prevRows ? leaderboard(openRows(prevRows, brand), brand) : null;
@@ -96,21 +97,15 @@ export function competitorsOf(rows, brand, prevRows = null) {
   const ownSite = (d) => isOwnDomain(d, brand.match_domains);
   const theirSite = (d) => [...rivalSites].some((s) => d === s || d.endsWith(`.${s}`));
   const out = leftOut(brand);
-  // A business's own site, cited in an answer that names it: haydonpower.co.uk for "Haydon Power".
-  const squash = (x) => nameKey(x).replace(/[^a-z0-9]/g, '');
-  const namesSite = (d, names) => {
-    const stem = d.replace(/^www\./, '').split('.')[0].replace(/[^a-z0-9]/g, '');
-    return stem.length >= 4 && names.some((n) => {
-      const k = squash(n);
-      return k.length >= 4 && (k === stem || k.startsWith(stem) || stem.startsWith(k));
-    });
-  };
+  // A business's own site, cited in an answer that names it (haydonpower.co.uk for "Haydon Power"),
+  // is left out by rule; so is any site marked by hand as a competitor's or as nothing to do.
+  const marked = (d) => marks.has(d) && !LISTABLE.has(marks.get(d));
   const pages = new Map();
   for (const r of open) {
     const others = r.recommended.filter((x) => !x.is_brand).map((x) => x.name);
     for (const c of r.citations) {
       const d = domainOf(c.url);
-      if (!d || ownSite(d) || theirSite(d) || out.site(d) || namesSite(d, others)) continue;
+      if (!d || ownSite(d) || theirSite(d) || out.site(d) || marked(d) || (!marks.has(d) && namesSite(d, others))) continue;
       const p = pages.get(c.url) || { url: c.url, title: c.title || '', domain: d, without: 0, with: 0, names: new Map() };
       if (r.brand_named) p.with++;
       else if (others.length) {
@@ -211,11 +206,21 @@ export async function checkRival(env, brand, key, name, domain) {
 
 export async function rivalSites(env, brandId) {
   const { results } = await db(env).prepare(`SELECT rkey, name, domain, checks, tint, checked_at, image IS NOT NULL AS has_image, tall IS NOT NULL AS has_tall FROM rivals WHERE brand_id = ?`).bind(brandId).all();
-  return new Map(results.map((r) => [r.rkey, { ...r, checks: parse(r.checks, {}) }]));
+  // Keyed by the business as it is counted now, so "Charle Agency" saved before the names were
+  // merged still shows for "Charle". The latest check wins.
+  const map = new Map();
+  for (const r of [...results].sort((a, b) => String(a.checked_at).localeCompare(String(b.checked_at)))) map.set(nameKey(r.name) || r.rkey, { ...r, checks: parse(r.checks, {}) });
+  return map;
 }
 
 export async function rivalImage(env, brandId, key, { tall = false } = {}) {
-  const r = await db(env).prepare(`SELECT type, image, tall, tall_type FROM rivals WHERE brand_id = ? AND rkey = ?`).bind(brandId, key).first();
+  let r = await db(env).prepare(`SELECT type, image, tall, tall_type FROM rivals WHERE brand_id = ? AND rkey = ?`).bind(brandId, key).first();
+  if (!r) {
+    // Saved under an older spelling of the same business.
+    const { results } = await db(env).prepare(`SELECT rkey, name FROM rivals WHERE brand_id = ? ORDER BY checked_at DESC`).bind(brandId).all();
+    const old = results.find((x) => nameKey(x.name) === key);
+    if (old) r = await db(env).prepare(`SELECT type, image, tall, tall_type FROM rivals WHERE brand_id = ? AND rkey = ?`).bind(brandId, old.rkey).first();
+  }
   if (tall) return r?.tall ? { type: r.tall_type || 'image/jpeg', bytes: new Uint8Array(r.tall) } : null;
   return r?.image ? { type: r.type, bytes: new Uint8Array(r.image) } : null;
 }
@@ -355,9 +360,9 @@ export function sitesSection(c, sites, slug, sample) {
     <div class="sites">${cards}</div></section>`;
 }
 
-export function competitorsTab({ brand, run, rows, prevRows = null, sites = new Map(), sample = false, runLink = null, screen = null }) {
+export function competitorsTab({ brand, run, rows, prevRows = null, sites = new Map(), sample = false, runLink = null, screen = null, marks = new Map() }) {
   if (!run) return '<p class="empty">No finished runs yet. Competitors show here once the first run on the AI visibility tab finishes.</p>';
-  const c = competitorsOf(rows, brand, prevRows);
+  const c = competitorsOf(rows, brand, prevRows, marks);
   if (!c.n) return '<p class="empty">This run has no scored answers yet.</p>';
   const bar = `<div class="run-bar"><div class="grow">Competitors in the run of ${esc(fmtDate(run.started_at, 'long'))}<span>${c.n} answers to questions that don't name you. ${prevRows ? 'Changes are against the run before.' : 'Changes show from the second run.'}</span></div>
     <a class="ghost small" href="${sample ? '/admin/samples/ai-competitors/' : `/admin/brands/${esc(brand.slug)}/competitors/`}#listed">Where to get listed</a>${runLink ? `<a class="ghost small" href="${esc(runLink)}">See the answers</a>` : ''}</div>`;

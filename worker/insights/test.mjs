@@ -673,6 +673,59 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
   assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
   assert.equal(shareWords(31), 'About a third of');
+  // Sources are sorted by who owns them: a competitor's own site is never somewhere to get listed.
+  {
+    const { sorter, sitesIn } = await import('./sources.js');
+    const { summaryBlock } = await import('./dashboard.js');
+    assert.equal(nameKey('Rival Works Agency'), nameKey('Rival Works'), 'one business, two spellings');
+    assert.notEqual(nameKey('Blend Commerce'), nameKey('Blend'));
+    const b = { name: 'Test Widget Studio', slug: 'test', match_names: [], match_domains: ['widget.example'], flags: [], groups: { A: 'a', C: 'By service' } };
+    let id = 0;
+    const row = (prompt_id, text, grp, named, rec, cites) => ({ id: ++id, prompt_id, prompt_text: text, grp, attempt: id, status: 'done', s_status: 'done', brand_named: named ? 1 : 0, brand_position: named ? 1 : null, domain_cited: 0, recommended: rec.map((name) => ({ name, website: name.startsWith('Rival') ? 'rivalworks.example' : '' })), above: [], flags: [], citations: cites.map((url) => ({ url, title: '' })) });
+    const rws = [
+      row(1, 'Who is the best widget designer?', 'A', false, ['Rival Works Agency'], ['https://rivalworks.example/widgets/', 'https://clutch.co/agencies/widgets', 'https://blogsite.example/top-10/']),
+      row(1, 'Who is the best widget designer?', 'A', false, ['Rival Works'], ['https://rivalworks.example/widgets/', 'https://clutch.co/agencies/widgets']),
+      row(1, 'Who is the best widget designer?', 'A', false, ['Rival Works Agency'], ['https://blogsite.example/top-10/']),
+      row(2, 'Who can move my widgets?', 'C', false, ['Rival Works Agency'], ['https://rivalworks.example/moving/']),
+      row(2, 'Who can move my widgets?', 'C', false, ['Rival Works Agency'], ['https://rivalworks.example/moving/']),
+      row(2, 'Who can move my widgets?', 'C', false, ['Other Shop'], ['https://rivalworks.example/moving/']),
+      row(3, 'Who mends widgets?', 'C', true, ['Rival Works'], []),
+      row(3, 'Who mends widgets?', 'C', false, ['Rival Works Agency'], []),
+      row(3, 'Who mends widgets?', 'C', false, [], []),
+    ];
+    const sort = sorter(rws, b);
+    assert.equal(sort.kind('rivalworks.example'), 'rival');
+    assert.match(sort.owner('rivalworks.example'), /^Rival Works/);
+    assert.equal(sort.kind('clutch.co'), 'directory');
+    assert.equal(sort.kind('blogsite.example'), '', 'not sorted until marked by hand');
+    assert.equal(sort.kind('www.widget.example'.replace('www.', '')), 'own');
+    assert.equal(sorter(rws, b, new Map([['blogsite.example', 'list'], ['rivalworks.example', 'other']])).kind('rivalworks.example'), 'other', 'a hand mark beats the rule');
+    assert.equal(sitesIn(rws, sort)[0].domain, 'rivalworks.example');
+    assert.equal(sitesIn(rws, sort)[0].answers, 5, 'once per answer');
+    const board = leaderboard(rws, b);
+    assert.equal(board.list.filter((e) => /^Rival Works/.test(e.name)).length, 1, 'counted as one business');
+    assert.equal(board.leader.answers, 7);
+    assert.equal(board.leader.name, 'Rival Works Agency', 'the commonest spelling');
+    const link = (c) => `/x/?prompt=${c.prompt}`;
+    const sb = summaryBlock(summarise(rws, b), null, null, b, 'chatgpt', new Map(), '', { link });
+    const step = (title) => sb.split('<li>').find((x) => x.includes(title)) || '';
+    assert.match(step('Win the general questions'), /Those answers read <a [^>]+>clutch\.co<\/a> \(2\)\. Get listed there first\./);
+    assert.match(step('Win the general questions'), /competitors' own sites \(Rival Works Agency\), which you can't get onto/);
+    assert.doesNotMatch(step('Win the general questions'), /blogsite/, 'an unsorted site is never advice');
+    assert.equal(step('Get listed where ChatGPT reads'), '', 'nothing sorted is left to list');
+    assert.match(step('Build a page for the 1 question'), /for “Who can move my widgets\?” it cites Rival Works Agency \(<a [^>]+>rivalworks\.example\/moving\/<\/a>\) in 3 of 3, and no page of yours/);
+    assert.match(step('Build a page for the 1 question'), /a case study, the numbers, a named client/);
+    assert.match(sb, /<p class="sum-note" data-admin>1 site behind these answers isn't sorted yet[^<]*<a href="\/admin\/brands\/test\/edit\/#sources">/);
+    const marked = summaryBlock(summarise(rws, b, new Map([['blogsite.example', 'list']])), null, null, b, 'chatgpt', new Map(), '', { link, shop: true });
+    assert.match(marked, /Those answers read <a [^>]+>blogsite\.example<\/a> \(2\), <a [^>]+>clutch\.co<\/a> \(2\)/);
+    assert.match(marked, /a collection or a guide/, 'a shop is told about its collection pages');
+    assert.doesNotMatch(marked, /isn't sorted yet/);
+    // Question by question: closest to won first.
+    assert.match(sb, /Each question is asked 3 times, because answers vary\./);
+    assert.match(sb, /<h3>Close<\/h3><p>1 question\.[\s\S]*?<a href="\/x\/\?prompt=3">Who mends widgets\?<\/a><span class="qs-c">1 of 3<\/span><span class="qs-w">Rival Works Agency is named most, in 2 of 3<\/span>/);
+    assert.match(sb, /<h3>Never named<\/h3><p>2 questions\./);
+    assert.doesNotMatch(sb, /<h3>Won<\/h3>/);
+  }
   // Leave out of the advice: a search and a site, and the biggest page-one drop by how often seen.
   const { leftOut } = await import('./text.js');
   const lo = leftOut({ ignore_list: 'bliss web design\nagency.example' });
@@ -1118,7 +1171,8 @@ if (BASE) {
 
   await test('dashboard: filter by group and by prompt', async () => {
     const a = await get(`/admin/brands/${slug}/?group=B`).then((x) => x.text());
-    assert.ok(a.includes('Best freelance widget designer UK') && !a.includes('Who is the best widget designer in the UK?</a>'));
+    const list = a.split('id="answers"')[1];
+    assert.ok(list.includes('Best freelance widget designer UK') && !list.includes('Who is the best widget designer in the UK?</a>'));
     const id = Number(a.match(/\?prompt=(\d+)#answers/)?.[1]);
     const p = await get(`/admin/brands/${slug}/?prompt=${id}`).then((x) => x.text());
     assert.match(p, /class="excerpts"/);
@@ -1749,6 +1803,23 @@ if (BASE) {
     assert.equal(saved.go, `/admin/brands/${slug}/edit/#described`);
     assert.equal((await act('desc-check', slug, { text: plain, status: '' })).ok, true);
     assert.doesNotMatch(await get(`/admin/brands/${slug}/`).then((x) => x.text()), /<li class="wrong">/);
+  });
+
+  await test('where the answers read: sorted by rule, and by hand on the Edit page', async () => {
+    const edit = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    assert.match(edit, /id="sources"><h2>Where the answers read<\/h2>/);
+    const site = edit.match(/<select name="k:([^"]+)"[^>]*><option value="">Not sorted<\/option>/)?.[1];
+    assert.ok(site, 'a site waiting to be sorted');
+    const saved = await act('sources-save', slug, { [`k:${site}`]: 'list', 'k:not a site': 'list', other: 'x' });
+    assert.equal(saved.ok, true, saved.error);
+    const after = await get(`/admin/brands/${slug}/edit/`).then((x) => x.text());
+    assert.match(after, new RegExp(`<select name="k:${site.replace(/\./g, '\\.')}"[^>]*>.*?<option value="list" selected>List article or blog</option>`));
+    const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
+    assert.match(page, /Question by question/);
+    assert.match(page, new RegExp(`<td>${site.replace(/\./g, '\\.')}</td><td><span class="pill">List article</span>`), 'the tag shows in Most cited sites');
+    assert.doesNotMatch(page, /data-save="sources-save"/, 'sorted on the Edit page only');
+    assert.equal((await act('sources-save', slug, { [`k:${site}`]: '' })).ok, true, 'back to the rule');
+    assert.match(await get(`/admin/brands/${slug}/edit/`).then((x) => x.text()), new RegExp(`<select name="k:${site.replace(/\./g, '\\.')}"[^>]*><option value="">Not sorted</option><option value="rival">`));
   });
 
   await test('questions about the report: answered from its numbers, checked, logged and counted', async () => {
