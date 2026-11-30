@@ -47,7 +47,7 @@ export async function topShots(env, limit = 1) {
 }
 
 // Their sites, kept fresh without pressing anything: one competitor a cron tick, from each client's
-// latest finished ChatGPT run. The top five with a known website are checked (homepage screenshot,
+// latest finished ChatGPT run, plus whoever leads each other assistant's latest run. The top five with a known website are checked (homepage screenshot,
 // schema, llms.txt, robots.txt) once a week. Each check is one Browser Rendering screenshot, about
 // 15 seconds of the free 10 minutes a day; the fetches cost nothing.
 const WEEK_MS = 7 * 86400000;
@@ -55,8 +55,9 @@ export async function rivalSweep(env) {
   if (env.INSIGHTS_FAKE_AI !== '1' && !env.BROWSER) return null;
   const d = db(env);
   const { results: latest } = await d
-    .prepare(`SELECT r.id, r.brand_id FROM runs r JOIN brands b ON b.id = r.brand_id WHERE r.engine = 'chatgpt' AND r.status = 'complete'
-      AND r.started_at = (SELECT max(started_at) FROM runs WHERE brand_id = r.brand_id AND engine = 'chatgpt' AND status = 'complete') ORDER BY r.brand_id`)
+    .prepare(`SELECT r.id, r.brand_id, r.engine FROM runs r JOIN brands b ON b.id = r.brand_id WHERE r.status = 'complete'
+      AND r.started_at = (SELECT max(started_at) FROM runs WHERE brand_id = r.brand_id AND engine = r.engine AND status = 'complete')
+      ORDER BY r.brand_id, r.engine = 'chatgpt' DESC, r.engine`)
     .all();
   for (const run of latest) {
     const brand = brandOf(await d.prepare(`SELECT * FROM brands WHERE id = ?`).bind(run.brand_id).first());
@@ -67,7 +68,10 @@ export async function rivalSweep(env) {
       .bind(run.id)
       .all();
     const sites = await rivalSites(env, brand.id);
-    const due = competitorsOf(rows, brand).rivals.slice(0, 5).find((r) => {
+    // ChatGPT's top five fill Their sites; every other assistant's leader is the picture on its page.
+    const c = competitorsOf(rows, brand);
+    const list = run.engine === 'chatgpt' ? c.rivals.slice(0, 5) : c.top && !c.top.isBrand ? [c.top] : [];
+    const due = list.find((r) => {
       const was = sites.get(r.key);
       return (r.site || was?.domain) && !(was?.checked_at && Date.now() - Date.parse(was.checked_at) < WEEK_MS);
     });

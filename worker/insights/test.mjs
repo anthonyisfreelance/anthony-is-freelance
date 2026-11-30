@@ -612,6 +612,10 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.equal(c.place, 2);
   assert.match(html, /Big Agency is named more often than you\. Big Agency leads, in 3 of 4 answers\. You're in 2 of 4\./);
   assert.doesNotMatch(html, /<small>\/100|leads with a score|You lead the field/, 'ranked by answers, with no score out of 100');
+  // A rival the answers give no website for takes the cited site that carries its name.
+  const named = competitorsOf([...rows, row('A', false, rec(['Rival Works']), cite('https://www.rivalworks.co.uk/', 'https://lists.example/best/'))], brand);
+  assert.equal(named.rivals.find((r) => r.name === 'Rival Works').site, 'rivalworks.co.uk');
+  assert.equal(named.rivals.find((r) => r.name === 'Other Co').site, '', 'no guess without a matching site');
   // Level on answers: said as level, on the tab and on the Overview's facts.
   const level = competitorsOf([rows[0], rows[2], rows[3]], brand);
   assert.equal(level.place, 1);
