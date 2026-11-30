@@ -475,11 +475,17 @@ export async function runAudit(env, brand, p) {
   const ukFilter = (extra = []) => ({ dimensionFilterGroups: [{ filters: [{ dimension: 'country', operator: 'equals', expression: 'gbr' }, ...extra] }] });
   const gscUk = (start, end, extra) => gscQuery(env, site, { type: 'web', ...ukFilter(extra), startDate: start, endDate: end, dimensions: [], rowLimit: 1 });
   const names = [...new Set([brand.name, ...(brand.match_names || [])].map((n) => String(n || '').trim().toLowerCase()).filter((n) => n.length >= 3))].slice(0, 2);
-  const [a, b, c, fr, gsc] = await Promise.all([
-    ga4Batch(env, property, q.first),
-    q.second.length ? ga4Batch(env, property, q.second) : [],
-    ga4Batch(env, property, q.third),
-    ga4Batch(env, property, fq),
+  // GA4 allows only a few reports at once per property (each report in a batch counts), so its
+  // batches go one after another while Search Console runs beside them.
+  const ga4All = async () => {
+    const a = await ga4Batch(env, property, q.first);
+    const b = q.second.length ? await ga4Batch(env, property, q.second) : [];
+    const c = await ga4Batch(env, property, q.third);
+    const fr = await ga4Batch(env, property, fq);
+    return [a, b, c, fr];
+  };
+  const [[a, b, c, fr], gsc] = await Promise.all([
+    ga4All(),
     site
       ? Promise.all([
           gscCall(p.start, p.end),

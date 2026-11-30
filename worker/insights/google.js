@@ -107,8 +107,20 @@ async function call(env, url, body, what) {
 
 // Up to five reports in one call. Returns each report's rows as plain objects keyed by the
 // dimension and metric names, with `range` set to the date range's name when there are two.
+// GA4 turns a call away (429) when too many reports for the property run at once, for example a
+// report being made while an audit runs: wait and ask again, twice.
 export async function ga4Batch(env, property, requests) {
-  const data = await call(env, `${GA4_URL}/properties/${encodeURIComponent(property)}:batchRunReports`, { requests }, 'GA4');
+  const url = `${GA4_URL}/properties/${encodeURIComponent(property)}:batchRunReports`;
+  let data;
+  for (let i = 0; ; i++) {
+    try {
+      data = await call(env, url, { requests }, 'GA4');
+      break;
+    } catch (e) {
+      if (!(e instanceof GoogleError) || e.status !== 429 || i >= 2) throw e;
+      await new Promise((r) => setTimeout(r, (i + 1) * 3000));
+    }
+  }
   const out = (data.reports || []).map(readReport);
   out.currency = data.reports?.[0]?.metadata?.currencyCode || 'GBP';
   return out;
