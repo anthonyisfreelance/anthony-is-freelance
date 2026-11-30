@@ -376,13 +376,16 @@ function journeyBlock(o) {
   const a = x?.ai;
   const goal = (now, before, revenue) => cell(num(now), shop ? `Orders, ${money(revenue || 0, x.currency)}` : now === 1 ? 'Enquiry' : 'Enquiries', x?.compare ? changeWords(now, before, x) : null, true);
   const noAudit = 'No GA4 audit yet.';
+  // Each cell says which step it is, for the phone, where the table stacks.
+  const steps = ['Seen', 'Visited', shop ? 'Bought' : 'Got in touch'];
+  const row = (...tds) => tds.map((t, i) => t.replace('<td', `<td data-label="${steps[i]}"`)).join('');
   return `<section class="ov-sec">
     ${heading('The journey', shop ? 'From being seen to buying' : 'From being seen to getting in touch', 2, `Where people see you, how many visit, and how many ${shop ? 'buy' : 'get in touch'}${x?.period ? `. Visits and search from ${periodWords(x)}` : ''}.`)}
     <div class="ov-table"><table>
       <thead><tr><th></th><th>Seen</th><th>Visited</th><th>${shop ? 'Bought' : 'Got in touch'}</th></tr></thead>
       <tbody>
-        <tr><th>Google</th>${uk ? cell(num(uk.now.impressions), 'Times in UK results', x.compare ? changeWords(uk.now.impressions, uk.before?.impressions, x) : null) : none(x ? 'Search Console not connected.' : noAudit)}${x ? cell(num(g?.sessions || 0), 'Visits from Google search', x.compare ? changeWords(g?.sessions || 0, g?.before?.sessions || 0, x) : null) : none(noAudit)}${x ? goal(g?.conv || 0, g?.before?.conv || 0, g?.revenue) : none(noAudit)}</tr>
-        <tr><th>AI assistants</th>${o.ai ? cell(`${o.ai.me.rate}%`, 'Of ChatGPT answers name you', ptsChange(o.ai.me.rate, o.ai.me.before?.rate)) : none('No AI visibility run yet.')}${x ? cell(num(a.now.sessions), 'Visits from AI assistants', x.compare ? changeWords(a.now.sessions, a.before?.sessions, x) : null) : none(noAudit)}${x ? goal(a.now.conv, a.before?.conv ?? 0, a.now.revenue) : none(noAudit)}</tr>
+        <tr><th>Google</th>${row(uk ? cell(num(uk.now.impressions), 'Times in UK results', x.compare ? changeWords(uk.now.impressions, uk.before?.impressions, x) : null) : none(x ? 'Search Console not connected.' : noAudit), x ? cell(num(g?.sessions || 0), 'Visits from Google search', x.compare ? changeWords(g?.sessions || 0, g?.before?.sessions || 0, x) : null) : none(noAudit), x ? goal(g?.conv || 0, g?.before?.conv || 0, g?.revenue) : none(noAudit))}</tr>
+        <tr><th>AI assistants</th>${row(o.ai ? cell(`${o.ai.me.rate}%`, 'Of ChatGPT answers name you', ptsChange(o.ai.me.rate, o.ai.me.before?.rate)) : none('No AI visibility run yet.'), x ? cell(num(a.now.sessions), 'Visits from AI assistants', x.compare ? changeWords(a.now.sessions, a.before?.sessions, x) : null) : none(noAudit), x ? goal(a.now.conv, a.before?.conv ?? 0, a.now.revenue) : none(noAudit))}</tr>
       </tbody></table></div>
   </section>`;
 }
@@ -1078,4 +1081,32 @@ html.grow-in :is(.tchart, .ov-chart) svg { clip-path: inset(0 100% 0 0); transit
 html.grow-in .grown { transform: none; }
 html.grow-in svg.grown { clip-path: inset(0 0 0 0); }
 @media print { html.grow-in * { transform: none !important; clip-path: none !important; } }
+
+/* ---- QA round 7, 30 November 2026 ---- */
+/* Grown bars and charts: as specific as the rules that hid them, so every one comes in. */
+html.grow-in :is(.sbar > span, .sbar2 > span, .ibar > span, .meter > span, .div .pos > span, .div .neg > span, .div .one > span, .stack, .ov-goal-bar > span).grown { transform: none; }
+html.grow-in :is(.tchart, .ov-chart) svg.grown { clip-path: inset(0 0 0 0); }
+/* A change upwards reads in ink, white on black. */
+body .chg-badge:has(> svg.g.up) { background: var(--ink); color: #ffffff; }
+body .chg-badge:has(> svg.g.up) * { color: inherit; }
+/* The section tabs a size down. */
+body.site .doc-tabs > a { font-size: 16px; }
+/* An answer's question has no line under it. */
+body.site h2.answer-q + .sec { border-top: 0; }
+@media (max-width: 900px) {
+  /* The tabs scroll sideways; no extra menu button, so the row is the same height on every page. */
+  body.site .doc-tabs .menu-btn { display: none !important; }
+  body.site .doc-tabs > a { flex: none; font-size: 15px; }
+  /* The journey stacks: each source, then its three steps, each labelled. */
+  .ov-table { overflow: visible; }
+  .ov-table table { min-width: 0; }
+  .ov-table thead { display: none; }
+  .ov-table tr, .ov-table tbody th, .ov-table td { display: block; width: auto; }
+  .ov-table tbody th { padding: 40px 0 8px; }
+  .ov-table td { padding: 20px 0; border-top: 0; }
+  .ov-table td + td { border-top: 1px solid var(--line); }
+  .ov-table td::before { content: attr(data-label); display: block; margin-bottom: 8px; font: 500 13px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  /* Numbered lists: the number above its words, so neither runs into the other. */
+  body.site .steps li { grid-template-columns: 1fr; gap: 8px; }
+}
 `;

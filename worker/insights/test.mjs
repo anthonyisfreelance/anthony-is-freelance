@@ -912,7 +912,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.match(overviewActions(overviewOf({ brand, audit: twoDrops, today: '2026-11-28' }), { ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join('|'), /big thing/);
   // The arrows sit beside the big numbers, no boxes; the words under them carry no arrow.
   // Big numbers carry no arrow: the change sits in a badge under them and their words, arrow and words together.
-  assert.match(html, /<td><b class="blue">[\d,]+<\/b><span class="ov-capline">[\s\S]*?<\/span><\/span><p class="chg-badge-line"><span class="chg-badge (good|bad|plain)"><svg class="g (up|down)"/, 'the change under the number and its words');
+  assert.match(html, /<td data-label="(Got in touch|Bought)"><b class="blue">[\d,]+<\/b><span class="ov-capline">[\s\S]*?<\/span><\/span><p class="chg-badge-line"><span class="chg-badge (good|bad|plain)"><svg class="g (up|down)"/, 'the change under the number and its words');
   assert.doesNotMatch(html, /class="big-arr/);
   assert.doesNotMatch(html, /ov-ic/);
   // One arrow, one style: it shows which way the number moved; no arrow for no change. Never blue, never a box.

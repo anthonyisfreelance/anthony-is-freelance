@@ -433,6 +433,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   ${masthead('Insights', brand.name)}
   ${theme === 'site' ? '' : `<h1>${eyebrow(TABS.find(([k]) => k === active)?.[1] || 'Brand')}${esc(brand.name)}</h1>`}
   ${aside ? `<div class="tabs-row">${nav.top}<div class="aside">${aside}</div></div>` : nav.top}
+  <script>(function () { var n = document.querySelector('.doc-tabs'), a = n && n.querySelector('a[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, a.getBoundingClientRect().left - n.getBoundingClientRect().left + n.scrollLeft - 24); })();</script>
   ${nav.sheet}
   ${nav.sub}
   ${runStrip(brand, runs)}

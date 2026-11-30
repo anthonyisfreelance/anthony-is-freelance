@@ -442,7 +442,10 @@ async function brandPages(env, url, brand, rest, view = {}) {
   const page = async (o) => {
     const list = await days();
     const issue = (as ? list.find((d) => d.day <= as) : list[0]) || null;
-    return cleanPage(html(await shell({ ...o, aside: datePicker({ label: issue?.label || 'No issue yet', days: list, as: issue && as ? issue.day : as, href: dateHref }) })), { slug: brand.slug, as });
+    // Anthony's own pages carry the ask box too (a preview: his questions aren't counted); the
+    // client's pages get theirs from clientPage.
+    const content = view.client ? o.content : `${o.content}${askBox(`preview:${brand.slug}`, null)}`;
+    return cleanPage(html(await shell({ ...o, content, aside: datePicker({ label: issue?.label || 'No issue yet', days: list, as: issue && as ? issue.day : as, href: dateHref }) })), { slug: brand.slug, as });
   };
   if (tab === 'settings' && rest.length === 1) {
     const [prompts, left, list] = await Promise.all([getPrompts(env, brand.id), questionsLeft(env, brand.id), recentQuestions(env, brand.id)]);
@@ -698,6 +701,8 @@ async function editOf(env, url, brand) {
       <td class="run-act">${homepageOf(brand) ? `<button type="button" class="ghost small" data-action="screen-take" data-token="${slug}" data-label="Take a new one" data-wait="Taking a screenshot of the homepage…">Take a new one</button>` : ''}</td></tr>
     <tr><th scope="row">Cover image</th><td class="when">${cover ? `${esc(fmtDateTime(cover.fetched_at))}<span>The Overview's opening picture</span>` : '<span>Not saved yet</span>'}</td>
       <td class="run-act">${homepageOf(brand) || brand.cover_url ? `<button type="button" class="ghost small" data-action="cover-fetch" data-token="${slug}" data-label="Use the image the site shares" data-wait="Fetching the image…">Use the image the site shares</button>` : ''}</td></tr>
+    <tr><th scope="row">Shop floor page</th><td class="when"><span>The Overview's Behaviour section: the most visited page after the homepage, top to bottom</span></td>
+      <td class="run-act"><button type="button" class="ghost small" data-action="floor-take" data-token="${slug}" data-label="Take a new one" data-wait="Taking the screenshot…">Take a new one</button></td></tr>
     ${clarityReady(env, brand) ? `<tr><th scope="row">Pages people get stuck on</th><td class="when"><span>Phone screenshots of the three pages Clarity flags most</span></td>
       <td class="run-act"><button type="button" class="ghost small" data-action="clarity-shots" data-token="${slug}" data-label="Take phone screenshots" data-wait="Taking the screenshots…">Take phone screenshots</button></td></tr>` : ''}
   </tbody></table></div>`;
@@ -1158,6 +1163,20 @@ async function act(env, body, ctx, request, base) {
       if (e instanceof CoverError) return json({ ok: false, error: e.message }, 400);
       throw e;
     }
+  }
+
+  // A fresh whole-page picture of the shop floor's page (the Overview's Behaviour section).
+  if (body.action === 'floor-take') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const p = floorPage(behaviourOf(await clarityDays(env, brand.id, ukClock().day)), await latestAudit(env, brand.id), brand);
+    if (!p) return json({ ok: false, error: 'There is no shop floor page yet: it needs a GA4 audit or Clarity.' }, 400);
+    try {
+      await shootPages(env, brand, [p.url], { tall: true });
+    } catch (e) {
+      return json({ ok: false, error: e.message || 'The screenshot could not be taken.' }, 400);
+    }
+    return json({ ok: true, message: `Taken: ${new URL(p.url).pathname}.`, go: `/admin/brands/${brand.slug}/edit/#pictures` });
   }
 
   if (body.action === 'prompts-find') {

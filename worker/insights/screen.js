@@ -31,6 +31,20 @@ export class BlockedError extends Error {
   }
 }
 
+// Runs in the page: fixed or sticky things near the top become part of the page's top; the rest go.
+function unstick() {
+  for (const el of document.querySelectorAll('body *')) {
+    const st = getComputedStyle(el);
+    if (st.position !== 'fixed' && st.position !== 'sticky') continue;
+    const r = el.getBoundingClientRect();
+    if (st.position === 'sticky') el.style.setProperty('position', 'relative', 'important');
+    else if (r.top <= 80 && r.height < window.innerHeight * 0.5) {
+      el.style.setProperty('position', 'absolute', 'important');
+      el.style.setProperty('top', `${Math.max(0, r.top + window.scrollY)}px`, 'important');
+    } else el.style.setProperty('display', 'none', 'important');
+  }
+}
+
 export async function capture(env, url, name, { tall = false } = {}) {
   if (env.INSIGHTS_FAKE_AI === '1') {
     const svg = (s) => new TextEncoder().encode(s);
@@ -64,6 +78,10 @@ export async function capture(env, url, name, { tall = false } = {}) {
       }).catch(() => 0);
       await new Promise((r) => setTimeout(r, 800));
       await page.evaluate(closeBanners).catch(() => {});
+      // A header that sticks to the screen would sit halfway down a whole-page picture, so it's
+      // pinned to the top of the page instead; anything else stuck to the screen (chat buttons,
+      // back to top) is left out.
+      await page.evaluate(unstick).catch(() => {});
       for (const [h, q] of [[Math.min(height, 5000), 62], [Math.min(height, 3500), 55], [Math.min(height, 2400), 50]]) {
         if (h < 900) break;
         const shot = new Uint8Array(await page.screenshot({ type: 'jpeg', quality: q, captureBeyondViewport: true, clip: { x: 0, y: 0, width: PHONE.width, height: h, scale: 0.75 } }));
