@@ -29,7 +29,7 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
     const why = (t) => (t.why ? `: ${esc(String(t.why).replace(/\.$/, ''))}.` : '.');
     const notes = [];
     if (last && (last.status === 'failed' || last.status === 'cancelled')) {
-      notes.push(`The run of ${esc(fmtDateTime(last.started_at))} ${trouble?.partial?.n && !f ? `got its answers, but ${trouble.partial.n} could only be scored by rule` : `got ${last.n} of ${last.total} answers`}, so no page uses it.${f ? ` ${f.n} failed${why(f)}` : ''}`);
+      notes.push(`The run of ${esc(fmtDateTime(last.started_at))} ${trouble?.partial?.n && !f && last.n * 2 >= last.total ? `got its answers, but ${trouble.partial.n} could only be scored by rule` : `got ${last.n} of ${last.total} answers`}, so no page uses it.${f ? ` ${f.n} failed${why(f)}` : ''}`);
     } else if (f) notes.push(`${f.n} ${f.n === 1 ? 'answer' : 'answers'} failed${running ? ' so far' : ''}${why(f)}`);
     if (trouble?.partial?.n) notes.push(`${trouble.partial.n} scored by rule only${why(trouble.partial)} Press Re-score once that is fixed.`);
     // Re-score works on the newest finished run, or on a newer one that failed because its answers
