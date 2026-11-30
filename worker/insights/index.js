@@ -908,7 +908,8 @@ async function finderCtx(env, brandId) {
     p.n++;
     if (r.brand_named) p.named++;
   }
-  return { brand, perf, prompts: prompts.map((p) => p.text), kind: audit ? (goalFor(brand, audit).shop ? 'shop' : 'service') : '', google: audit?.data?.search?.asked?.list || [], ai, rivals };
+  const groupOf = Object.fromEntries(prompts.map((p) => [p.text, `${p.grp}. ${brand.groups?.[p.grp] || ''}`.trim()]));
+  return { brand, perf, groupOf, prompts: prompts.map((p) => p.text), kind: audit ? (goalFor(brand, audit).shop ? 'shop' : 'service') : '', google: audit?.data?.search?.asked?.list || [], ai, rivals };
 }
 
 // The cited sites behind each assistant's newest finished run, sorted by AI where nobody has.
