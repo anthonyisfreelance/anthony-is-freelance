@@ -176,7 +176,7 @@ export const INSIGHTS_SCRIPT = `
         if (!r.ok || !r.runs) return;
         var going = 0;
         r.runs.forEach(function (g) {
-          if (g.status !== 'complete') going++;
+          if (g.status === 'running') going++;
           document.querySelectorAll('[data-run="' + g.id + '"]').forEach(function (el) {
             var m = el.querySelector('.run-meter > span, .meter > span'); if (m) m.style.width = g.percent + '%';
             var pb = el.querySelector('[role=progressbar]'); if (pb) pb.setAttribute('aria-valuenow', g.percent);
@@ -278,7 +278,7 @@ export function runsPage({ base, notes = '', blocks = [] }) {
   const body = `
   ${masthead('Insights', 'Admin')}
   <h1>${eyebrow('Anthony is Freelance')}Runs</h1>
-  <p class="sec-note">Every client's AI assistants, GA4 audit and Clarity. Runs going now show a bar; keep the page open and they go faster. The weekly runs start on their own.</p>
+  <p class="sec-note">Every client's AI assistants, GA4 audit and Clarity. Runs going now show a bar and finish on their own, with or without this page open. The weekly runs start on their own.</p>
   ${notes}
   ${blocks.join('') || '<p class="empty">No clients yet.</p>'}
   ${tools()}`;
@@ -382,7 +382,7 @@ export function runStrip(brand, runs = []) {
   return `<section class="run-strip" data-brand="${esc(brand.slug)}" aria-live="polite">
     <p class="run-strip-h">Run in progress</p>
     ${lines}
-    <p class="note">Keep this page open to speed it up. If you close it, the rest carries on every 5 minutes and the numbers update when it finishes.</p>
+    <p class="note">These finish on their own, a few answers a minute, one assistant after another. You can close the page. Keeping it open makes them faster.</p>
   </section>`;
 }
 

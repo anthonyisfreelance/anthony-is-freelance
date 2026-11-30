@@ -16,7 +16,7 @@ import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { phoneTile, topPhone, topCaption } from './parts.js';
 import { nameKey, namePattern, domainOf, isOwnDomain, leftOut } from './text.js';
-import { namesSite, LISTABLE } from './sources.js';
+import { sorter, LISTABLE } from './sources.js';
 import { cleanSite } from './score.js';
 import { capture, cleanColour } from './screen.js';
 import { bigArrow, words, badge } from './tone.js';
@@ -97,15 +97,20 @@ export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   const ownSite = (d) => isOwnDomain(d, brand.match_domains);
   const theirSite = (d) => [...rivalSites].some((s) => d === s || d.endsWith(`.${s}`));
   const out = leftOut(brand);
-  // A business's own site, cited in an answer that names it (haydonpower.co.uk for "Haydon Power"),
-  // is left out by rule; so is any site marked by hand as a competitor's or as nothing to do.
-  const marked = (d) => marks.has(d) && !LISTABLE.has(marks.get(d));
+  // Only sites sorted as somewhere to get listed (sources.js): a directory, a list article, press,
+  // a retailer or a forum, by rule or by hand. A competitor's own site is never one, and a site
+  // nobody has sorted yet is left out and counted, so the page can say so.
+  const sort = sorter(open, brand, marks);
+  const waiting = new Set();
   const pages = new Map();
   for (const r of open) {
     const others = r.recommended.filter((x) => !x.is_brand).map((x) => x.name);
     for (const c of r.citations) {
       const d = domainOf(c.url);
-      if (!d || ownSite(d) || theirSite(d) || out.site(d) || marked(d) || (!marks.has(d) && namesSite(d, others))) continue;
+      if (!d || ownSite(d) || theirSite(d) || out.site(d)) continue;
+      const kind = sort.kind(d);
+      if (!kind && !r.brand_named && others.length) waiting.add(d);
+      if (!LISTABLE.has(kind)) continue;
       const p = pages.get(c.url) || { url: c.url, title: c.title || '', domain: d, without: 0, with: 0, names: new Map() };
       if (r.brand_named) p.with++;
       else if (others.length) {
@@ -124,7 +129,7 @@ export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   // Whoever is named most: first in the list (most answers; the one placed higher on a tie).
   const first = board.list[0];
   const leader = first ? (first.isBrand ? me : rivals[0] || null) : null;
-  return { n: board.n, run: null, me, rivals, top: leader, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
+  return { unsorted: waiting.size, n: board.n, run: null, me, rivals, top: leader, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
 }
 
 /* ---------- Site checks ---------- */
@@ -307,14 +312,15 @@ function headToHead(c) {
     <p class="h2h-key"><span class="sw" aria-hidden="true"></span>Shaded: a competitor named more often than you in that group of questions.</p></section>`;
 }
 
-function listedSection(c) {
+function listedSection(c, slug = '') {
   const rows = c.listed
     .map((p, i) => `<tr><td><div class="pg"><span class="n">${i + 1}</span><div>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(p.domain)}</span></div></div></td><td>${p.names.map(esc).join(', ')}</td><td class="r">${p.without}</td><td class="r">${p.with || '–'}</td></tr>`)
     .join('');
   return `<section class="sec full" id="listed"><h2>Where to get listed</h2>
-    <p class="sec-note">Pages that AI answers cite when they recommend a competitor and leave you out. These lists and articles are where getting mentioned would count most. Competitors' own sites are left out.</p>
+    <p class="sec-note">Pages that AI answers cite when they recommend a competitor and leave you out: directories, list articles and press, where a business can ask to be added. Competitors' own sites are left out.</p>
+    ${c.unsorted && slug ? `<p class="sec-note" data-admin>${c.unsorted} cited ${c.unsorted === 1 ? "site isn't" : "sites aren't"} sorted yet, so ${c.unsorted === 1 ? "it isn't" : "they aren't"} listed here. <a href="/admin/brands/${esc(slug)}/edit/#sources">Sort ${c.unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
     <div class="table-wrap"><table><thead><tr><th>Page</th><th>Names instead of you</th><th class="r">Answers without you</th><th class="r">With you</th></tr></thead>
-    <tbody>${rows || '<tr><td colspan="4" class="muted">No pages yet: every cited page that names a competitor names you too.</td></tr>'}</tbody></table></div></section>`;
+    <tbody>${rows || '<tr><td colspan="4" class="muted">No pages yet.</td></tr>'}</tbody></table></div></section>`;
 }
 
 function describedSection(c) {
@@ -371,7 +377,7 @@ export function competitorsTab({ brand, run, rows, prevRows = null, sites = new 
     fieldPanel(c, { brand, screen, sites }),
     c.rivals.length ? `<section class="sec full"><h2>The closest competitors</h2><div class="rcards">${rivalCards(c)}</div></section>` : '',
     headToHead(c),
-    listedSection(c),
+    listedSection(c, sample ? '' : brand.slug),
     describedSection(c),
     c.rivals.length ? sitesSection(c, sites, brand.slug, sample) : '',
   ].join('\n');

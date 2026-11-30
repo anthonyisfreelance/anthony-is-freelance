@@ -736,6 +736,8 @@ export function visibilityContent({ brand, trend, run, rows = [], group = null, 
 // picks them up, so the estimate settles after the first few.
 export function timeLeft(p, finished, at = Date.now()) {
   if (p.status === 'complete') return 'Finished';
+  if (p.status === 'failed') return 'Failed';
+  if (p.status === 'cancelled') return 'Stopped';
   if (!p.waiting) return p.scoring ? 'Scoring the answers' : 'Finishing';
   const mins = (at - Date.parse(p.started_at)) / 60000;
   if (finished < 3 || !(mins > 0.5)) return 'Working out how long is left';
@@ -749,10 +751,13 @@ export function progressOf(p, at = Date.now()) {
   if (!p) return null;
   const total = Number(p.total) || 0;
   const finished = (p.done || 0) + (p.failed || 0) + (p.cancelled || 0);
+  const short = `${p.done || 0} of ${total} answered, so no page uses this run.`;
   const label = p.status === 'complete'
     ? `Finished: ${p.done} answered${p.failed ? `, ${p.failed} failed` : ''}.`
+    : p.status === 'failed' ? `Failed: ${short}`
+    : p.status === 'cancelled' ? `Stopped: ${short}`
     : p.waiting
-      ? `${finished} of ${total} answers done${p.failed ? ` (${p.failed} failed)` : ''}. Keep this page open to speed it up, or come back later: the rest run every 5 minutes.`
+      ? `${finished} of ${total} answers done${p.failed ? ` (${p.failed} failed)` : ''}. Leave it to run: it finishes on its own, a few answers a minute. Keeping this page open makes it faster.`
       : `All answered. Scoring ${p.scoring} again…`;
   return {
     id: p.id, engine: p.engine || 'chatgpt', status: p.status, total, finished, waiting: p.waiting || 0, label,

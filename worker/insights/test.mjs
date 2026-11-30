@@ -587,7 +587,7 @@ await test('competitors: the field, head to head, where to get listed, descripti
     row('B', true, rec(['Example Studio', true, 'Freelance designer in Cornwall']), cite('https://blog.example/freelancers/')),
     row('A', true, rec(['Example Studio', true]), cite(), 'who is Example Studio'),
   ];
-  const c = competitorsOf(rows, brand);
+  let c = competitorsOf(rows, brand);
   assert.equal(c.n, 4);
   assert.equal(c.rivals[0].name, 'Big Agency');
   assert.equal(c.rivals[0].rate, 75);
@@ -596,6 +596,9 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.deepEqual(c.me.descriptions, ['Freelance designer in Cornwall']);
   assert.equal(c.rivals[0].groups.find((g) => g.key === 'A').rate, 100);
   assert.equal(c.me.groups.find((g) => g.key === 'A').rate, 0);
+  assert.equal(c.listed.length, 0, 'nothing is advice until its site is sorted');
+  assert.equal(c.unsorted, 1);
+  c = competitorsOf(rows, brand, null, new Map([['lists.example', 'list']]));
   assert.equal(c.listed[0].url, 'https://lists.example/best/');
   assert.equal(c.listed[0].without, 2);
   assert.equal(c.listed[0].with, 1);
@@ -638,7 +641,9 @@ await test('overview: headline, cards and next steps from saved data, and it cop
       search: { uk: { now: { clicks: 400, impressions: 12400, position: 18 }, before: { clicks: 500, impressions: 15000, position: 15 } }, positions: { bands: bands([24, 80, 116, 207, 96]), total: { now: 523, before: 739 }, average: { now: 20, before: 18 }, top: [], up: [], down: [{ query: 'shopify website design', before: 8.2, now: 48.2, change: -40 }], nearly: [{ query: 'hire shopify designer', position: 12.7, impressions: 300, clicks: 2 }] } },
     },
   };
-  const o = overviewOf({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' });
+  const marks = new Map([['lists.example', 'list']]);
+  assert.doesNotMatch(overviewActions(overviewOf({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' }), { ai: '/a/', competitors: '/c/', listed: '/c/#listed', ga4: '/g/', check: '/g/#check' }).map((a) => a.title).join(' '), /Get onto/, 'no "get onto" advice for a site nobody has sorted');
+  const o = overviewOf({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, marks, today: '2026-11-28' });
   assert.equal(o.ai.me.rate, 50);
   assert.equal(o.ai.place, 2);
   assert.equal(o.ai.prevPlace, 2);
@@ -653,7 +658,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   assert.ok(!acts[0].why.includes('<i>'));
   assert.match(acts[1].title, /shopify website design/);
   assert.match(acts[2].title, /lists\.example/);
-  const html = overviewTab({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, today: '2026-11-28' });
+  const html = overviewTab({ brand, run: { started_at: '2026-11-23T06:00:00Z' }, rows, prevRows, audit, marks, today: '2026-11-28' });
   assert.match(html, /Search and discovery overview/);
   assert.match(html, /<h1 class="ov-h1">.*Stronger in AI answers, slipping on Google<\/h1>/s);
   assert.match(html, /Got in touch/);
@@ -1127,7 +1132,7 @@ if (BASE) {
 
   await test('Google AI Mode: its own run alongside, behind a ChatGPT | Google AI Mode switch', async () => {
     if (!(await get(`/admin/brands/${slug}/runs/`).then((x) => x.text())).includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
-    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     for (let i = 0; i < 10; i++) await fetch(cronUrl);
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     const g = await get(`/admin/brands/${slug}/?engine=google_ai_mode`).then((x) => x.text());
@@ -1159,7 +1164,7 @@ if (BASE) {
     const started = await post('/admin/action', { action: 'run-now', token: slug, value: 'gemini' }).then((x) => x.json());
     // Plain Run now already started Gemini alongside, so it may still be going: either is fine.
     assert.ok(started.ok ? /^Gemini run started/.test(started.message) : /Gemini run for this brand is still going/.test(started.error), started.error || started.message);
-    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     for (let i = 0; i < 10; i++) await fetch(cronUrl);
     const g = await get(`/admin/brands/${slug}/?engine=gemini`).then((x) => x.text());
     assert.match(g, /aria-current="page">Gemini<\/a>/);
@@ -1172,7 +1177,7 @@ if (BASE) {
   });
 
   await test('the leader\'s homepage: photographed when a run finishes, shown beside who is named most', async () => {
-    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     for (let i = 0; i < 8; i++) await fetch(cronUrl);
     const page = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     const field = page.match(/<section class="ov-floor ai-field">[\s\S]*?<\/section>/)?.[0] || '';
@@ -1231,7 +1236,23 @@ if (BASE) {
     const s = await act('run-stop', String(id));
     assert.equal(s.ok, true);
     const g = (await act('run-step', String(id))).progress;
-    assert.equal(g.status, 'complete');
+    assert.equal(g.status, 'cancelled', 'stopped with under half its answers: not a result');
+    assert.match(g.label, /^Stopped: \d+ of \d+ answered, so no page uses this run\.$/);
+    assert.equal(g.left, 'Stopped');
+    const after = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(after, /<td class="when">Stopped<span class="run-why">The run of [^<]+ got \d+ of \d+ answers, so no page uses it\./);
+  });
+
+  await test('no credit: the rest of the run fails at once, the run is marked failed and the Runs page says why', async () => {
+    const before = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    assert.equal((await act('prompts-save', slug, { list: 'A. Plain\n1. no-credit one\n2. no-credit two\n3. no-credit three\n4. no-credit four\n5. no-credit five\n6. no-credit six' })).ok, true);
+    const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
+    assert.equal(r.ok, true, r.error);
+    const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+    assert.match(page, /<th scope="row">ChatGPT<\/th>[\s\S]*?<td class="when">Failed<span class="run-why">The run of [^<]+ got 0 of \d+ answers, so no page uses it\. \d+ failed: The OpenAI account is out of credit or over its spending limit\.<\/span>/);
+    assert.match(page, /<th scope="row">ChatGPT<\/th><td class="when">[^<]+<span>Named in \d+ of \d+ answers<\/span>/, 'the last good run still shows as last finished');
+    assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
   });
 
   await test('cron: starts the weekly run on the brand\'s day, once a week', async () => {
@@ -1242,10 +1263,10 @@ if (BASE) {
     const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), active: true });
     assert.equal(save.ok, true, save.error);
     // wrangler dev --test-scheduled: the cron, as Cloudflare would call it.
-    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     const c1 = await fetch(cronUrl);
     assert.equal(c1.status, 200);
-    const weekly = async () => ((await get(`/admin/brands/${slug}/export/`).then((x) => x.json())).clients[0].runs || []).filter((r) => r.kind === 'weekly').length;
+    const weekly = async () => ((await get(`/admin/brands/${slug}/export/`).then((x) => x.json())).clients[0].runs || []).filter((r) => r.kind === 'weekly' && r.engine === 'chatgpt').length;
     assert.equal(await weekly(), 1);
     await fetch(cronUrl);
     assert.equal(await weekly(), 1, 'once a week');
@@ -1320,7 +1341,7 @@ if (BASE) {
   await test('AI Overviews: a run of the top Search Console searches, with how many showed an Overview', async () => {
     const page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
     if (!page.includes('Google AI Mode')) return console.log('     (skipped: set INSIGHTS_FAKE_GOOGLE_AI=1 in .dev.vars to test it)');
-    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*/5+*+*+*+*`;
+    const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
     // Let any run still going finish first.
     for (let i = 0; i < 20; i++) await fetch(cronUrl);
     const r = await act('run-now', slug);

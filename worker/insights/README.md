@@ -41,7 +41,7 @@ lead event (empty for a shop), a UK-only switch, how many times each
   note is passed in for wrong facts. If the model step fails, the rule layer is kept and the model
   step is retried. **Re-score this run** scores saved text again without asking the engine.
 - **The runner** (`runner.js`) is a job queue in D1. Starting a run inserts one pending answer per
-  prompt per attempt. A cron every 5 minutes takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
+  prompt per attempt. A cron every minute takes a small batch (`INSIGHTS_BATCH`, default 4), asks,
   saves and scores, and starts each brand's weekly run on its weekday from 6am UK time, once per ISO
   week. **Run** on the Runs page queues that assistant's run and asks the first batch straight away
   (**Run everything** starts them all, and runs the GA4 audit of the last 90 days against the 90
@@ -51,9 +51,15 @@ lead event (empty for a shop), a UK-only switch, how many times each
   open it asks for the next batch every 8 seconds (`runs-step`, taking each engine's run in turn)
   and shows a strip at the top with a bar per engine, the count and roughly how long is left (from
   the pace so far, settling after the first three answers), so a 90-answer run takes
-  roughly 10 to 15 minutes watched, or about two hours on the cron alone. Failed answers are
-  retried twice, then marked failed; OpenAI rate limits don't use up a try. A run is complete when
-  nothing in it is pending, and its failures are shown, not hidden. **Stop run** cancels what is
+  roughly 10 to 15 minutes watched, or about 25 minutes on the cron alone, and a whole issue a little
+  over an hour with no page open. Failed answers are retried twice, then marked failed; rate limits
+  don't use up a try. An error nothing in the run can get past (no credit, no key, a refused login:
+  `EngineError` with `fatal`) fails the rest of that run at once, so it doesn't hold up the
+  assistants queued behind it. A run is finished when nothing in it is pending. One that ends with
+  fewer than half its answers isn't a result: it is marked `failed` (or `cancelled`, when stopped by
+  hand) and no page, trend or issue date reads it. The Runs page says what went wrong in each
+  assistant's newest run: how many answers failed and the reason given most, and how many were
+  scored by rule only (the scoring model couldn't be reached), with Re-score to put that right. **Stop run** cancels what is
   still waiting, and any answer stuck mid-ask for over two minutes (a request cut off before it
   answered; left alone, it is retried after 10 minutes), so the run completes with what it has. With nothing queued, the cron stops after one query.
 - **The dashboard** shows, for a run: mention rate, average position when named, own site cited,
@@ -74,6 +80,9 @@ lead event (empty for a shop), a UK-only switch, how many times each
   get onto, and an unsorted site is left out (with a note only Anthony sees). The wording follows
   the latest audit: a shop is told about collection pages, prices, delivery and reviews; a service
   about case studies and proof.
+- **Where to get listed** on the Competitors page, and the Overview's "Get onto" action, use the
+  same sorting: only sites sorted as somewhere to get listed, never a competitor's own or an
+  unsorted one (a note only Anthony sees says how many are waiting).
 - **Question by question.** Under At a glance, each assistant's page lists the questions in three
   bands: Close (named in some of the answers, so the closest to won), Never named and Won, each
   with its count and who is named most on it. Shown when questions are asked more than once.

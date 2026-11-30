@@ -4,7 +4,7 @@
 // /api/enquiry sends the start-a-project form, and thanks the sender (worker/enquiry.js).
 // docs.anthonyis.uk serves client quotes, contracts and invoices (worker/docs/).
 // insights.anthonyis.uk is Anthony's AI visibility tracker and, later, GA4 audits (worker/insights/).
-// Its cron (`scheduled` below, every 5 minutes in wrangler.jsonc) works through the run queue.
+// Its cron (`scheduled` below, every minute in wrangler.jsonc) works through the run queue.
 // /api/feedback powers the test-site comment tool (public/feedback.js). Each comment
 // becomes a GitHub issue labelled "feedback" on the site repo. It never runs on
 // anthonyis.uk itself. On docs.anthonyis.uk it runs only for the made-up sample documents
@@ -77,7 +77,7 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  // Every 5 minutes (wrangler.jsonc triggers): the insights run queue and weekly runs.
+  // Every minute (wrangler.jsonc triggers): the insights run queue and weekly runs.
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(insightsCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[insights] cron', e)));
   },

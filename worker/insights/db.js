@@ -307,6 +307,10 @@ export const STEPS = [
   [`CREATE TABLE IF NOT EXISTS sources (brand_id INTEGER NOT NULL, domain TEXT NOT NULL, kind TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (brand_id, domain))`],
   // 22: the web searches an assistant ran before each answer, in its own words (a JSON list).
   [`ALTER TABLE answers ADD COLUMN queries TEXT`],
+  // 23: a run that ended with fewer than half its answers isn't a result (runner.js RUN_ENDED).
+  // The ones already saved as complete are marked the same way, so no page reads them.
+  [`UPDATE runs SET status = CASE WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status = 'cancelled') THEN 'cancelled' ELSE 'failed' END
+    WHERE status = 'complete' AND total > 0 AND (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND a.status IN ('done', 'none')) * 2 < total`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

@@ -12,9 +12,9 @@
   "d1_databases": [
     { "binding": "INSIGHTS_DB", "database_name": "insights", "database_id": "820dbc54-39e8-46e8-802e-d2032d9fdaf1" }
   ],
-  // Every 5 minutes: the insights run queue and each brand's weekly run (worker/insights/runner.js).
+  // Every minute: the insights run queue and each brand's weekly run (worker/insights/runner.js).
   // With nothing queued it stops after one query.
-  "triggers": { "crons": ["*/5 * * * *"] },
+  "triggers": { "crons": ["* * * * *"] },
   // Per-IP rate limits for docs.anthonyis.uk (worker/docs/security.js) and the contact form. Period is 10 or 60 seconds.
   "ratelimits": [
     { "name": "DOCS_RL_READ", "namespace_id": "26111301", "simple": { "limit": 60, "period": 60 } },
