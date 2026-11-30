@@ -266,7 +266,7 @@ function fieldPanel(c, { brand, screen = null, sites = new Map() } = {}) {
       <h2 class="ov-h2"><span class="ov-eyebrow">The field, from ${c.n} answers to questions that don't name you<span class="sr">. </span></span>Who is named most${info('place')}</h2>
       <ol class="field"><li class="hd"><span></span><span>Name</span><span></span><span>Named in</span><span>Usual place</span></li>${rows}</ol>
       <p class="ov-body">Ranked by how many answers name each business. Usual place is where a business tends to sit in the list when it's named; it shifts a lot from answer to answer, so it only settles a tie.</p>
-      ${c.top && !phone ? `<p class="field-shot" data-admin>${topCaption(phone, c.top)}</p>` : ''}
+      ${c.top && (!phone || phone.placeholder) ? `<p class="field-shot" data-owner>${topCaption(phone, c.top)}</p>` : ''}
     </div>
   </section>`;
 }
@@ -341,7 +341,7 @@ export function sitesSection(c, sites, slug, sample) {
       const s = sites.get(r.key);
       const ch = s?.checks || {};
       const p = topPhone({ key: r.key, name: r.name, isBrand: false }, { brand: { slug }, sites });
-      const img = p ? phoneTile(r.name, p) : '<div class="noshot">No screenshot yet</div>';
+      const img = p && !p.placeholder ? phoneTile(r.name, p) : '<div class="noshot">No screenshot yet</div>';
       const facts = s
         ? `<ul class="checks">
           <li class="${ch.schema?.length ? 'ok' : 'no'}">${ch.schema?.length ? `Schema: ${esc(ch.schema.slice(0, 4).join(', '))}` : 'No schema found on the homepage'}</li>

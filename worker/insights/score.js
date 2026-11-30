@@ -160,6 +160,7 @@ export function cleanSite(v) {
 // Canned scoring for local runs and the samples: bold names in a canned answer are its
 // recommendations, and a flag shows when its label shares a word with the answer.
 export function fakeModelScore(answer, brand) {
+  if (/\bno-scorer\b/i.test(answer.prompt_text || '')) throw new Error('The OpenAI account is out of credit or over its spending limit.');
   const recommended = [...String(answer.text || '').matchAll(/\*\*([^*]+)\*\*/g)].map((m) => {
     const name = m[1].trim();
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '');

@@ -511,7 +511,7 @@ export function overviewFooter(o, h, { next = null, days = [] } = {}) {
       </div>
     </div>
     <div class="ov-foot-end">
-      <p class="ov-prepared">${LOGO}<span>Prepared for ${esc(name)} by Anthony Bliss, Anthony is Freelance.</span></p>
+      <p class="ov-prepared">${LOGO}<span>Prepared for ${esc(name)}<br>by Anthony Bliss, Anthony is Freelance.</span></p>
       <p class="ov-small right">Private to ${esc(name.replace(/\.$/, ''))}. Please don’t forward this link.<br>${esc(COMPANY.name)}, company no. ${esc(COMPANY.number)}. © ${year}.</p>
     </div>
   </footer>`;
@@ -859,22 +859,21 @@ body.site .steps li { padding: 40px 0; }
 body.site .steps li:last-child { border-bottom: 0; }
 body.site .steps .step { max-width: 880px; }
 body.site .sum-wins { padding-top: 64px; }
-body.site .sum-wins .ov-eyebrow { margin-bottom: 16px; }
+body.site .sum-wins .wins-h { margin: 0 0 8px; font: 500 26px/1.15 var(--display); text-transform: uppercase; color: var(--ink); }
 body.site .steps.wins li { padding: 24px 0; align-items: center; }
 body.site .steps.wins .n { font-size: 38px; }
 /* Found in AI: the numbers first, the note under them. */
 .ai-all .ov-stats { margin-top: 0; }
 .ai-all .ov-body { margin-top: 48px; }
-/* Who is named most: your own row in ink with a small "you" mark, not all in blue. */
-.ai-field .score-list li.me, .ai-field .score-list li.me .pts { color: var(--ink); }
+/* Who is named most: your own row and its number in blue, with a small "you" mark. */
+.ai-field .score-list li.me, .ai-field .score-list li.me .pts { color: var(--blue); }
 .ai-field .score-list .who small, .field .nm small { margin-left: 8px; padding: 2px 6px; border: 1px solid var(--blue); font: 500 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); vertical-align: middle; }
 /* The homepage peeks a little way down the page and back, like the recordings on the site. */
 .ov-screen.tall img { animation: ov-peek 14s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
 @keyframes ov-peek { 0%, 18% { transform: translateY(0); } 44%, 62% { transform: translateY(max(calc(-100% + 100cqh), -90cqh)); } 88%, 100% { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .ov-screen.tall img { animation: none; } }
-/* Visits: the funnel takes half the width, like the blocks below it; its bars are ink, not blue. */
+/* Visits: the funnel takes half the width, like the blocks below it. */
 body.site .fn .changed-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-body.site .fn-parts .div .one > span { background: var(--ink); }
 body.site .sec > p + .table-wrap, body.site .sec > .sec-note + .table-wrap { margin-top: 24px; }
 body.site .ga-ai .ov-stats { margin-top: 48px; }
 body.site .ga-check { display: flex; align-items: center; }
@@ -899,6 +898,38 @@ body.site .rcard { padding-top: 0; border-top: 0; }
 body.site .rcard .big { margin: 0; }
 body.site .rcard .lbl { margin-top: 12px; font: 500 18px/1.3 var(--display); letter-spacing: 0; text-transform: none; }
 body.site .rcard .rc-more { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ---- QA round 2, 30 November 2026 ---- */
+/* The tabs run edge to edge, so the sticky menu covers the whole width. A grey sub-menu is line enough. */
+body.site .sheet > .tabs-row { margin: 0; padding: 0 24px; }
+body.site .sheet > .tabs-row:has(+ .sub-tabs) { border-bottom: 0; }
+/* The journey: captions in full ink, and more room above each row's line. */
+.ov-table td .ov-capline { color: var(--ink); }
+.ov-table tbody th, .ov-table td { padding-top: 40px; }
+/* "About this number" sits at the top right of its label, however many lines the label runs to. */
+.ov-stat dt, body.site .ga-card .lbl { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.ov-stat dt > .info, body.site .ga-card .lbl > .info { float: none; flex: none; margin: 2px 0 0; }
+/* GA4 cards read like every other block of numbers: room under the label, every figure blue. */
+body.site .ga-card .lbl + * { margin-top: 16px; }
+body.site .ga-card .big { color: var(--blue); }
+/* "90 of 90": the "of" is small and the pair stays on one line. */
+.ov-num .of-pair { white-space: nowrap; }
+.ov-num .of-pair small { font-size: 0.4em; letter-spacing: 0; }
+/* An assistant's page: the numbers sit close under their heading, with room before the next section. */
+body.site .ai-detail { padding: 0 0 80px; }
+/* How to read it: a readable line length. */
+body.site .summary .sum-note { max-width: 880px; }
+/* Show the detail: a grey band across the whole width, no line above it. */
+body.site details.ga-more { border-top: 0; }
+body.site details.ga-more > summary { margin: 40px -24px 0; padding: 32px 24px; }
+/* A rival with no screenshot yet: their name in the frame, not a blank phone. */
+.ov-phone-none { background: var(--box); }
+.ov-phone-none::after { content: none; }
+.ov-none { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; height: 100%; padding: 16px; background: #ffffff; border: 1px solid var(--line); text-align: center; }
+.ov-none strong { font: 500 22px/1.15 var(--display); text-transform: uppercase; color: var(--ink); }
+.ov-none span { font: 400 14px/1.4 var(--serif); color: var(--muted); overflow-wrap: anywhere; }
+/* The footer: "prepared for" on two rows beside the logo, and a smaller logo on a phone. */
+@media (max-width: 900px) { .ov-prepared { gap: 12px; } .ov-prepared .logo { height: 24px; } .ov-small.right { text-align: left; } }
 @media (max-width: 1023px) {
   .ov-next { grid-template-columns: 64px minmax(0, 1fr); }
 }

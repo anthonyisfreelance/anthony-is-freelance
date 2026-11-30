@@ -507,7 +507,7 @@ await test('audit end to end with the fake Google: numbers, check, Search Consol
   const page = ga4ReportPage({ base: 'https://x', report: { id: 1, token: 't', title: 'T', status: 'draft', data: x }, brand });
   assert.ok(!page.includes('<script>alert'));
   assert.match(page, /Data check: clean/);
-  assert.match(page, /\d+ [A-Z]{3} TO \d+ [A-Z]{3} 2026/);
+  assert.match(page, /\d+ (?:[A-Z][a-z]{2} )?to \d+ [A-Z][a-z]{2} 2026/);
   assert.match(page, /Where your orders came from/);
   assert.match(page, /Being found/);
   const tab = ga4Tab({ brand, audits: [], audit: { id: 1, data: x, created_at: '2026-11-27T10:00:00Z' }, ready: true, email: 'e@x' });
@@ -677,7 +677,7 @@ await test('overview: headline, cards and next steps from saved data, and it cop
   const { overviewFooter, overviewAside, shareWords } = await import('./overview.js');
   const foot = overviewFooter(o, { ai: '/a/' }, { next: '2026-12-28', days: [] });
   assert.match(foot, /28 December 2026/);
-  assert.match(foot, /Prepared for Example Studio by Anthony Bliss/);
+  assert.match(foot, /Prepared for Example Studio<br>by Anthony Bliss/);
   assert.match(foot, /Google Search Console and Google Analytics 4, 29 Aug 2026 to 26 Nov 2026/);
   assert.match(overviewAside(audit), /29 AUG TO 26 NOV 2026/i);
   assert.equal(shareWords(31), 'About a third of');
@@ -1160,7 +1160,7 @@ if (BASE) {
     const page2 = await get(`/admin/brands/${slug}/`).then((x) => x.text());
     // The homepage as on the Overview: a bare screen in a blurred copy, scrolling the whole page.
     // The picture is the homepage of whoever is named most: the client's own, or the leader's.
-    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/(screen\/\?tall=1|rival\/[^"]+&amp;tall=1)|<section class="ov-floor ai-field">\s*<div class="ov-copy">/, 'the leader\'s picture, or none until it is taken');
+    assert.match(page2, /class="ov-screen tall"><img src="\/admin\/brands\/[^"]+\/(screen\/\?tall=1|rival\/[^"]+&amp;tall=1)|class="ov-phone ov-phone-none"|<section class="ov-floor ai-field">\s*<div class="ov-copy">/, 'the leader\'s picture, their name until it is taken, or none');
     if (page2.includes('class="ov-phone"')) assert.match(page2, /alt="[^"]+(&#39;|')s homepage on a phone, /, 'the picture says whose homepage it is');
     assert.doesNotMatch(page2, /You're named most\.|They're named most\./, 'no caption under the picture');
     assert.doesNotMatch(page2, /class="iphone"/, 'no phone frame on the AI tab');
@@ -1293,6 +1293,30 @@ if (BASE) {
       assert.match(await get(path).then((x) => x.text()), /<div class="runs-notes credit"><p class="aio-note"><b>ChatGPT:<\/b> The OpenAI account is out of credit or over its spending limit\. Its run of [^<]+ failed\. Put that right, then press Run\.<\/p>/, path);
     }
     assert.match(await get('/admin/runs/').then((x) => x.text()), /Turn on automatic top-up on each/);
+    assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
+  });
+
+  await test('scored by rule only: answers that could not be scored fully make no result, and Re-score is offered on that run', async () => {
+    const before = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
+    const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+    assert.equal((await act('prompts-save', slug, { list: 'A. Plain\n1. no-scorer one\n2. no-scorer two\n3. no-scorer three' })).ok, true);
+    const r = await post('/admin/action', { action: 'run-now', token: slug, value: 'chatgpt' }).then((x) => x.json());
+    assert.equal(r.ok, true, r.error);
+    let page = '';
+    for (let i = 0; i < 20; i++) {
+      page = await get(`/admin/brands/${slug}/runs/`).then((x) => x.text());
+      const row = page.match(/<th scope="row">ChatGPT<\/th>[\s\S]*?<\/tr>/)[0];
+      const going = row.match(/data-action="run-stop" data-token="(\d+)"/);
+      if (!going) break;
+      await post('/admin/action', { action: 'runs-step', token: slug, ids: going[1], turn: 100 + i });
+    }
+    const row = page.match(/<th scope="row">ChatGPT<\/th>[\s\S]*?<\/tr>(<tr class="why-row">[\s\S]*?<\/tr>)?/)[0];
+    assert.match(row, /<td>Failed<\/td>/, 'every answer came back, but none was fully scored');
+    assert.match(row, /got its answers, but \d+ could only be scored by rule, so no page uses it\./);
+    const last = row.match(/data-action="rescore" data-token="(\d+)"/);
+    assert.ok(last, 'Re-score offered');
+    const runs = (await get(`/admin/brands/${slug}/export/`).then((x) => x.json())).clients[0].runs.filter((x) => x.engine === 'chatgpt');
+    assert.equal(Number(last[1]), Math.max(...runs.map((x) => x.id)), 'on the run that failed, not the last good one');
     assert.equal((await act('prompts-save', slug, { list })).ok, true, 'the list goes back');
   });
 

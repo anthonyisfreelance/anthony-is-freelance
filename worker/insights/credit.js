@@ -76,16 +76,21 @@ export async function creditBlock(env, { full = false } = {}) {
 
 // One email per failed run, to Anthony only, from the same Resend account as the login codes.
 // runs: rows from completeRuns, with the reason given most and how many answers came back.
-export function failEmail({ brand, run, why, done, base }) {
+// partial: answers that came back but were scored by rule only, which no page counts either.
+export function failEmail({ brand, run, why, done, partial = { n: 0, why: '' }, base }) {
   const who = engineName(run.engine);
   const link = `${base}/admin/brands/${brand.slug}/runs/`;
-  const money = NEEDS_YOU.test(why || '');
+  const scoring = partial.n > 0 && done - partial.n < run.total / 2 && done >= run.total / 2;
+  const reason = (scoring ? partial.why : why) || why || partial.why;
+  const money = NEEDS_YOU.test(reason || '');
   const text = [
-    `The ${who} run for ${brand.name}, started ${fmtDateTime(run.started_at)}, got ${done} of ${run.total} answers, so no page uses it. The pages stay on the last good run.`,
+    scoring
+      ? `The ${who} run for ${brand.name}, started ${fmtDateTime(run.started_at)}, got ${done} of ${run.total} answers, but ${partial.n} could only be scored by rule, so no page uses it. The pages stay on the last good run.`
+      : `The ${who} run for ${brand.name}, started ${fmtDateTime(run.started_at)}, got ${done} of ${run.total} answers, so no page uses it. The pages stay on the last good run.`,
     '',
-    `Reason: ${why || 'no reason was given'}`,
+    `Reason: ${reason || 'no reason was given'}`,
     '',
-    money ? 'Put that right, then press Run on the Runs page:' : 'Look at the Runs page, then press Run when it is sorted:',
+    scoring ? 'Put that right, then press Re-score on the Runs page:' : money ? 'Put that right, then press Run on the Runs page:' : 'Look at the Runs page, then press Run when it is sorted:',
     link,
     '',
     `${brand.name} sees only that answers failed, never the reason.`,
@@ -101,13 +106,14 @@ export async function notifyFailed(env, runs) {
   let sent = 0;
   for (const run of failed) {
     try {
-      const [brand, why, done] = await Promise.all([
+      const [brand, why, done, partial] = await Promise.all([
         d.prepare(`SELECT name, slug FROM brands WHERE id = ?`).bind(run.brand_id).first(),
         d.prepare(`SELECT error, count(*) AS n FROM answers WHERE run_id = ? AND status = 'failed' GROUP BY error ORDER BY n DESC LIMIT 1`).bind(run.id).first(),
         d.prepare(`SELECT count(*) AS n FROM answers WHERE run_id = ? AND status IN ('done', 'none')`).bind(run.id).first(),
+        d.prepare(`SELECT error AS why, count(*) AS n FROM scores WHERE run_id = ? AND status = 'partial' GROUP BY error ORDER BY n DESC`).bind(run.id).all(),
       ]);
       if (!brand) continue;
-      await resend(env, { to: env.ADMIN_EMAIL || COMPANY.email, ...failEmail({ brand, run, why: why?.error || '', done: done?.n || 0, base }) });
+      await resend(env, { to: env.ADMIN_EMAIL || COMPANY.email, ...failEmail({ brand, run, why: why?.error || '', done: done?.n || 0, partial: { n: (partial.results || []).reduce((t, p) => t + p.n, 0), why: partial.results?.[0]?.why || '' }, base }) });
       sent++;
     } catch (e) {
       console.error('[insights] run failed email', run.id, e.message);

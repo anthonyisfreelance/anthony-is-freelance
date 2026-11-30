@@ -460,7 +460,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
       ${actions.length ? `<ol class="steps">${actions.slice(0, 4).map((x, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><div class="step"><h3>${x.title}</h3><dl class="step-rows"><div><dt>Why</dt><dd>${x.why}</dd></div><div><dt>Do</dt><dd>${x.todo}</dd></div><div class="measure"><dt>Measure</dt><dd>${x.watch}</dd></div></dl></div></li>`).join('')}</ol>` : '<p class="muted">Nothing stands out in this run.</p>'}
       ${unsorted && brand.slug ? `<p class="sum-note" data-owner>${plural(unsorted, 'site')} behind these answers ${unsorted === 1 ? "isn't" : "aren't"} sorted yet, so the advice leaves ${unsorted === 1 ? 'it' : 'them'} out. <a href="/admin/brands/${esc(brand.slug)}/edit/#sources">Sort ${unsorted === 1 ? 'it' : 'them'} on the Edit page</a>.</p>` : ''}
     </div>
-    ${wins.length ? `<div class="sum-wins"><p class="ov-eyebrow">Where you win</p><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
+    ${wins.length ? `<div class="sum-wins"><h3 class="wins-h">Where you win</h3><ol class="steps wins">${wins.map((w, i) => `<li><span class="n">${String(i + 1).padStart(2, '0')}</span><p class="win">${w}</p></li>`).join('')}</ol></div>` : ''}
     <p class="sum-note">How to read it: there is no industry standard for these numbers, so none is shown. The fair yardstick is the other businesses ${who} names in the same answers. ${esc(LIMITS[1])}</p>
   </section>`;
 }
@@ -479,7 +479,7 @@ function fieldBlock(board, who, unit, screen, brand, sites = new Map()) {
   const phone = topPhone(lead, { brand, screen, sites });
   const shot = phone ? phoneTile(phone.name, phone) : '';
   // The picture speaks for itself; only a missing one is explained, and only to Anthony.
-  const note = lead && !phone ? `<p class="field-shot" data-admin>${topCaption(phone, lead)}</p>` : '';
+  const note = lead && (!phone || phone.placeholder) ? `<p class="field-shot" data-owner>${topCaption(phone, lead)}</p>` : '';
   return `<section class="ov-floor ai-field">
     ${shot}
     <div class="ov-copy">
