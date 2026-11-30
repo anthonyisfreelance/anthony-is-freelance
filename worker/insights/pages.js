@@ -163,10 +163,10 @@ export const INSIGHTS_SCRIPT = `
     }, { threshold: 0.4 });
     counts.forEach(function (el) { seen.observe(el); });
   }
-  // Runs in progress: a strip per client on the Runs pages, a line per engine. Each step asks the
+  // Runs in progress: a strip on the client's tabs, or the cards on the Runs pages, a line or card per engine. Each step asks the
   // server to work on the next run in turn and returns all of them; the page reloads when all finish.
-  [].forEach.call(document.querySelectorAll('.run-strip[data-brand]'), function (strip) {
-    var ids = [].map.call(strip.querySelectorAll('.run-line[data-run]'), function (e) { return e.getAttribute('data-run'); });
+  [].forEach.call(document.querySelectorAll('.run-strip[data-brand], .run-cards[data-brand]'), function (strip) {
+    var ids = [].map.call(strip.querySelectorAll('[data-run]'), function (e) { return e.getAttribute('data-run'); });
     if (!ids.length) return;
     var turn = 0, busy = false, timer;
     function step() {

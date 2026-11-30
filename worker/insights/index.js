@@ -32,7 +32,7 @@ import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError, internalOk, engineBatch } from './runner.js';
 import { visibilityContent, progressOf, answerBody, methodNote, summarise } from './dashboard.js';
 import { headlineFor, saveHeadline } from './headline.js';
-import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runStrip, runsPage } from './pages.js';
+import { loginPage, brandsPage, brandSettings, brandShell, scheduleTab, insightsShell, runsPage } from './pages.js';
 import { datePicker } from './dates.js';
 import { insightsCodeEmail, insightsLoginNotice } from './emails.js';
 import { flagKey } from './score.js';
@@ -605,7 +605,7 @@ async function runsOf(env, brand, { detail = false } = {}) {
   ]);
   const shop = brand.shopify_domain ? { ready: shopifyReady(env, brand), connected: await shopifyConnected(env, brand), last: (await shopifyLast(env, brand.id))?.saved || null, secrets: shopifySecrets(brand.slug) } : null;
   return runsSection({
-    brand, items, audit, detail, promptCount: prompts.n, strip: runStrip(brand, strip),
+    brand, items, audit, detail, promptCount: prompts.n, going: strip,
     ga4: { ready: googleReady(env), email: serviceEmail(env) },
     clarity: { ready: clarityReady(env, brand), last: last?.last || null, days: last?.days || 0, secret: brand.clarity_project ? claritySecret(brand.slug) : '' },
     shop,
