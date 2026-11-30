@@ -75,7 +75,8 @@
     {
       "type": "image",
       "file": "zenmaitri-old.webp",
-      "alt": "Zen Maitri Old website before Shopify CRO work"
+      "alt": "Zen Maitri Old website before Shopify CRO work",
+      "phone": true
     },
     {
       "type": "html",
@@ -84,7 +85,8 @@
     {
       "type": "image",
       "file": "Mobile-V1.webp",
-      "alt": "Zen Maitri New website after Shopify CRO work"
+      "alt": "Zen Maitri New website after Shopify CRO work",
+      "phone": true
     },
     {
       "type": "html",
@@ -151,7 +153,8 @@
       "poster": "zenmaitri-reviews-poster.jpg",
       "width": 374,
       "height": 816,
-      "alt": "Video of the Loox review app on the Zen Maitri Shopify Store"
+      "alt": "Video of the Loox review app on the Zen Maitri Shopify Store",
+      "phone": true
     },
     {
       "type": "html",
@@ -184,7 +187,8 @@
       "poster": "zenmaitri-free-shipping-poster.jpg",
       "width": 370,
       "height": 788,
-      "alt": "Video showing the Rebuy Shopify app on the Zen Maitri Store"
+      "alt": "Video showing the Rebuy Shopify app on the Zen Maitri Store",
+      "phone": true
     },
     {
       "type": "html",

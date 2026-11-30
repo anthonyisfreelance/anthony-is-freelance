@@ -32,6 +32,8 @@ interface Block {
   alt?: string;
   /** Shown under the image or video when the live article showed it. */
   caption?: string;
+  /** image/video: a phone screenshot or recording, shown at phone width and centred instead of filling the column. */
+  phone?: boolean;
   /** video: the still in src/assets/articles/<slug>/, and the video's size. */
   poster?: string;
   width?: number;
@@ -191,9 +193,9 @@ const sticky = { heading: stickyHeading[article.category], line: 'I designed the
             : b.type === 'image' ? (() => {
                 const img = articleImage(slug, b.file!);
                 return (
-                  <figure>
+                  <figure class={b.phone ? 'mx-auto max-w-[375px]' : undefined}>
                     {img
-                      ? <Image src={img} alt={b.caption && b.alt === b.caption ? '' : b.alt!} widths={[480, 750, 1100, 1400]} width={Math.min(1400, img.width)} sizes="(min-width: 1024px) 50vw, 100vw" class="h-auto w-full" />
+                      ? <Image src={img} alt={b.caption && b.alt === b.caption ? '' : b.alt!} widths={b.phone ? [375, 750] : [480, 750, 1100, 1400]} width={Math.min(b.phone ? 750 : 1400, img.width)} sizes={b.phone ? '375px' : '(min-width: 1024px) 50vw, 100vw'} class="h-auto w-full" />
                       : <div class="flex aspect-[3/2] w-full items-center justify-center bg-raised p-6"><p class="t-badge max-w-[40ch] text-center text-muted">Image to come: {b.alt}</p></div>}
                     {b.caption && <figcaption class="t-small mt-3">{b.caption}</figcaption>}
                   </figure>
@@ -217,9 +219,9 @@ const sticky = { heading: stickyHeading[article.category], line: 'I designed the
                 // fades in over it once it's on screen. Nothing downloads until then.
                 const poster = articleImage(slug, b.poster!);
                 return (
-                  <figure>
+                  <figure class={b.phone ? 'mx-auto max-w-[375px]' : undefined}>
                     <div class="relative overflow-hidden bg-raised" style={`aspect-ratio:${b.width}/${b.height}`}>
-                      {poster && <Image src={poster} alt={altFor(poster) || (b.caption && b.alt === b.caption ? '' : (b.alt ?? ''))} widths={[480, 750, 1100, 1280]} width={Math.min(1280, poster.width)} sizes="(min-width: 1024px) 50vw, 100vw" class="absolute inset-0 size-full object-cover" />}
+                      {poster && <Image src={poster} alt={altFor(poster) || (b.caption && b.alt === b.caption ? '' : (b.alt ?? ''))} widths={[480, 750, 1100, 1280]} width={Math.min(1280, poster.width)} sizes={b.phone ? '375px' : '(min-width: 1024px) 50vw, 100vw'} class="absolute inset-0 size-full object-cover" />}
                       <video
                         src={versioned(b.file!)}
                         data-autoplay
