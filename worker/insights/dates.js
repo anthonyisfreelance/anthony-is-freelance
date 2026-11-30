@@ -8,8 +8,20 @@ export function datePicker({ label, sub = '', days = [], as = null, href }) {
   const text = `<span class="dates-main">${esc(label || (days[0] ? days[0].label : 'No data yet'))}${sub ? `<small>${esc(sub)}</small>` : ''}</span>`;
   if (days.length < 2) return `<span class="ov-badge soft dates">${text}</span>`;
   const item = (d, i) => `<li><a href="${esc(href(i === 0 ? null : d.day))}"${(as ? d.day === as : i === 0) ? ' aria-current="true"' : ''}>${i === 0 ? `Latest, ${esc(d.label)}` : esc(d.label)}</a></li>`;
+  // Grouped by month, so a long list stays easy to scroll.
+  const months = [];
+  days.forEach((d, i) => {
+    const key = String(d.day || '').slice(0, 7);
+    let m = months.find((x) => x.key === key);
+    if (!m) months.push((m = { key, name: String(d.label || '').replace(/^\d{1,2}\s+/, ''), items: [] }));
+    m.items.push(item(d, i));
+  });
+  const list = months.length > 1 ? `<ul class="dates-months">${months.map((m) => `<li><p class="dates-m-h">${esc(m.name)}</p><ul>${m.items.join('')}</ul></li>`).join('')}</ul>` : `<ul>${days.map(item).join('')}</ul>`;
+  // A dropdown on a computer; on a phone a panel that slides up from the bottom.
   return `<details class="dates"><summary class="ov-badge soft">${text}<span class="caret" aria-hidden="true"></span></summary>
-    <div class="dates-list"><p>Show the report as it was on</p><ul>${days.map(item).join('')}</ul></div></details>`;
+    <div class="dates-list"><p>Show the report as it was on</p>${list}</div></details>
+    <button type="button" class="ov-badge soft dates-phone" popovertarget="dates-sheet">${text}<span class="caret" aria-hidden="true"></span></button>
+    <div class="dates-sheet" id="dates-sheet" popover aria-label="Dates"><div class="menu-top"><p>Show the report as it was on</p><button type="button" popovertarget="dates-sheet" popovertargetaction="hide">Close</button></div>${list}</div>`;
 }
 
 export const DATES_CSS = `
@@ -25,8 +37,20 @@ export const DATES_CSS = `
 .dates-list a { display: block; padding: 10px 16px; font: 500 15px/1.3 var(--display); color: inherit; text-decoration: none; }
 .dates-list a:hover { background: var(--box); }
 .dates-list a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 900px) { .dates-list { left: 0; right: auto; } }
-@media print { .dates-list, .dates .caret { display: none; } }
+.dates-months .dates-m-h { margin: 8px 16px 4px; font: 500 12px/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.dates-phone { display: none; align-items: center; gap: 10px; border: 0; cursor: pointer; }
+.dates-sheet { position: fixed; inset: auto 0 0 0; width: 100%; max-width: none; max-height: 75dvh; margin: 0 !important; padding: 0 0 24px; border: 0; background: #111111; color: #ffffff; overflow-y: auto; transform: translateY(100%); transition: transform 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+.dates-sheet:popover-open { display: block; transform: none; }
+@starting-style { .dates-sheet:popover-open { transform: translateY(100%); } }
+.dates-sheet::backdrop { background: rgba(0, 0, 0, 0.4); }
+.dates-sheet ul { list-style: none; margin: 0; padding: 0 24px; }
+.dates-sheet .dates-months > li { padding: 16px 0 8px; border-bottom: 1px solid #393939; }
+.dates-sheet .dates-m-h { margin: 0 0 4px; color: #9a9a9a; }
+.dates-sheet a { display: block; padding: 10px 0; font: 500 18px/1.3 var(--display); color: #ffffff; text-decoration: none; }
+.dates-sheet a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .dates-sheet { transition: none; } }
+@media (max-width: 900px) { .dates-list { left: 0; right: auto; } details.dates { display: none; } .dates-phone { display: inline-flex; } }
+@media print { .dates-list, .dates .caret, .dates-phone, .dates-sheet { display: none !important; } }
 .bar > .grow { flex: 1 1 auto; }
 .bar a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
 /* On a phone the Admin links fold into one Admin button in the bar, opening a panel of them. */
