@@ -68,7 +68,7 @@ export async function creditBlock(env, { full = false } = {}) {
   if (balance != null && (full || balance < LOW_USD)) {
     lines.push(`<p class="aio-note"><b>DataForSEO:</b> $${balance.toFixed(2)} left${balance < LOW_USD ? '. Low: one client’s weekly Google AI Mode and AI Overviews runs use about 50 cents. Top up at app.dataforseo.com' : ''}.</p>`);
   }
-  const tip = full ? '<p class="sec-note">OpenAI and Gemini don’t give their balance to the platform, so it can’t be shown here. Turn on automatic top-up on each (OpenAI: Billing, auto recharge. Gemini: AI Studio, Billing, auto-reload), with a monthly limit, and they won’t run dry.</p>' : '';
+  const tip = full ? '<p class="sec-note">OpenAI, Gemini, Anthropic and Perplexity don’t give their balance to the platform, so it can’t be shown here. Turn on automatic top-up on each (OpenAI: Billing, auto recharge. Gemini: AI Studio, Billing, auto-reload. Anthropic: Claude Console, Billing, auto-reload. Perplexity: API settings, auto top-up), with a monthly limit, and they won’t run dry.</p>' : '';
   return `${lines.length ? `<div class="runs-notes credit">${lines.join('')}</div>` : ''}${tip}`;
 }
 

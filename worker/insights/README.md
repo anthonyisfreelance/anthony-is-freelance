@@ -466,6 +466,48 @@ AI menu gets a Gemini page. The Overview, Competitors and reports stay on ChatGP
 - Locally, `INSIGHTS_FAKE_GEMINI=1` turns on canned answers shaped like the API's, read by the same
   code as real ones.
 
+**Claude.** An engine through Anthropic's Messages API (`claudeEngine` in `engine.js`) with the web
+search tool on, located in the UK. It switches on when the secret `ANTHROPIC_API_KEY` is set (a key
+from the Claude Console, with credit bought there). Every run then starts a Claude run alongside the
+others, with the same prompts and number of asks, scored the same way, and the AI menu gets a
+Claude page.
+- The model is `claude-sonnet-5-5` (the one the Claude app answers with by default); set
+  `CLAUDE_MODEL` to change it. Up to 5 searches an answer.
+- Sources are the pages Claude cites in its answer; when it cites none, the pages it read. Its
+  searches are kept as "what it searched for", like ChatGPT's.
+- Cost: the tokens at the model's list price, plus $10 per 1,000 searches. The method note gives
+  each run's searches and tokens. A spent balance (Anthropic says "credit balance is too low")
+  stops the rest of the run and emails Anthony, like OpenAI's.
+- Locally, `INSIGHTS_FAKE_CLAUDE=1` turns on canned answers read by the same code as real ones.
+
+**Perplexity.** An engine through Perplexity's Sonar API (`perplexityEngine` in `engine.js`), which
+searches the web on every question, located in the UK. It switches on when the secret
+`PERPLEXITY_API_KEY` is set (a key from Perplexity's API settings, with credit added there).
+- The model is `sonar`; set `PERPLEXITY_MODEL` to change it. Sources are its search results and
+  citations. It doesn't say what it searched for.
+- Cost (list price, checked 30 Nov 2026): $1 per million tokens in and out, plus $5 to $12 per 1,000
+  questions by how much it reads (medium here). About a dollar a run of 90 answers; the method note
+  works it out.
+- Locally, `INSIGHTS_FAKE_PERPLEXITY=1`.
+
+**Shopify** (`shopify.js`). For shops: the store's own orders, so the Visits page can say how many
+orders, and how much money, came from AI assistants, from Shopify's records rather than GA4's.
+- Set up per client: the store's address (`name.myshopify.com`) in Settings, and an app made in the
+  store's Shopify Dev Dashboard with the `read_orders` scope, installed on the store. Its Client ID
+  and Client Secret go in Cloudflare as `SHOPIFY_ID_<SLUG>` and `SHOPIFY_SECRET_<SLUG>` (Settings
+  shows the exact names); the platform swaps them for a 24-hour token each time it reads. An older
+  Admin API token from a custom app made in the store admin works too, as `SHOPIFY_TOKEN_<SLUG>`.
+- Read once a day from 6am (the cron, one client a tick), with every issue, and with Read orders
+  now on the Runs page: the last 90 days, kept as one row a day per client in `shopify_days`
+  (orders, money after refunds, and each assistant's orders and money). No customer details are
+  read or kept. Test and cancelled orders are left out.
+- An order counts as from an assistant when its sales channel says so (ChatGPT, Copilot, Gemini,
+  Google AI Mode, Perplexity, Claude) or when the visit before it came from an assistant's site
+  (the referrer, or `utm_source` on the landing page). Some AI visits leave no trace, so the count
+  is the least it can be. Where a store won't share where visits came from, only the channel counts.
+- The Visits page shows it for the audit's period (or the 28 days to the date shown), even without
+  GA4. Locally, `INSIGHTS_FAKE_SHOPIFY=1` gives made-up orders.
+
 **Google AI Mode.** A second engine through DataForSEO's AI Mode API (live mode, United Kingdom,
 desktop, English). It switches on when two secrets are set on the worker, `DATAFORSEO_LOGIN` and
 `DATAFORSEO_PASSWORD` (the API login and password from the DataForSEO dashboard, under API Access).

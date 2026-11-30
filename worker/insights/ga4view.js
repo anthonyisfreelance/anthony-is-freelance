@@ -669,10 +669,30 @@ export function auditForm(brand, token) {
 // buttons, then the numbers. The form for a new audit opens from the bar (closed until needed,
 // open when there are no audits yet), and every audit is listed at the bottom.
 // Links are full paths: the page sets a <base>, so a bare "?audit=" or "#check" would go to the site root.
-export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sample = false, href = (id) => `/admin/brands/${brand.slug}/ga4/?audit=${id}` }) {
+// Orders from AI assistants, from the store's own Shopify orders (shopify.js), for a period.
+// shop: { start, end, t: shopTotals(...) }.
+export function shopSection(shop) {
+  if (!shop?.t?.days) return '';
+  const { t } = shop;
+  const cur = t.currency || 'GBP';
+  const share = t.revenue ? Math.round((t.aiRevenue / t.revenue) * 1000) / 10 : 0;
+  const rows = t.ai.map((a) => `<tr><td>${esc(a.name)}</td><td class="n">${num(a.orders)}</td><td class="n">${money(a.revenue, cur)}</td></tr>`).join('');
+  return `<section class="sec full shop-ai" id="shopify">
+    ${headingOf('From Shopify', 'Orders from AI assistants', 2, `From the store's own orders, ${fmtDate(shop.start, 'long')} to ${fmtDate(shop.end, 'long')}, not from GA4.`)}
+    <dl class="ov-stats">
+      ${stat({ value: num(t.aiOrders), label: 'Orders from AI assistants', caption: `Of ${num(t.orders)} orders in all.` })}
+      ${stat({ value: money(t.aiRevenue, cur), label: 'Money from those orders', caption: `Of ${money(t.revenue, cur)} in all, after refunds.` })}
+      ${stat({ value: `${share}%`, label: 'Share of the money', caption: 'From orders an AI assistant sent.' })}
+    </dl>
+    ${rows ? `<div class="table-wrap"><table class="ov-table shop-table"><thead><tr><th>Assistant</th><th class="n">Orders</th><th class="n">Money</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="sec-note">No orders came from an AI assistant in this period, that Shopify can see.</p>'}
+    <p class="sec-note">An order counts when Shopify's sales channel says an assistant made it (ChatGPT, Copilot, Gemini, Google AI Mode), or when the visit before it came from an assistant's site. Some visits from assistants arrive with no trace, so this is the least it can be. Test and cancelled orders are left out.</p>
+  </section>`;
+}
+
+export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sample = false, shop = null, href = (id) => `/admin/brands/${brand.slug}/ga4/?audit=${id}` }) {
   const token = sample ? 'SAMPLE' : esc(brand.slug);
   if (!brand.ga4_property) {
-    return `<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Add the brand's GA4 property number in Settings to run an audit. Its Search Console property and lead event go there too.</p>`;
+    return `<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Add the brand's GA4 property number in Settings to run an audit. Its Search Console property and lead event go there too.</p>${shopSection(shop)}`;
   }
   if (!ready) {
     return `<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>The Google login isn't set up yet. Add the service account's JSON key to the worker in Cloudflare as the secret <b>GOOGLE_SA_KEY</b>.</p>`;
@@ -701,6 +721,7 @@ export function ga4Tab({ brand, audits = [], audit = null, ready, email = '', sa
     : '<p class="empty">No audit yet for this date.</p><p class="empty" data-admin>Run one on the Runs page.</p>';
   return `${bar}
   ${shown}
+  ${shopSection(shop)}
   ${audits.length ? `<section class="sec full" data-admin><h2>All audits</h2><div class="adm brand-list"><div>${list}</div></div></section>` : ''}
   ${audit ? methodSection(audit.data) : ''}`;
 }
