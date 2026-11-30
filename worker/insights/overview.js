@@ -45,8 +45,8 @@ function placeChange(now, before) {
 /* ---------- What the page reads ---------- */
 
 // Everything the page shows, from the saved data. Pure, so the tests can call it.
-export function overviewOf({ brand, run = null, rows = [], prevRows = null, audit = null, today = new Date().toISOString().slice(0, 10) }) {
-  const c = run && rows.length ? competitorsOf(rows, brand, prevRows) : null;
+export function overviewOf({ brand, run = null, rows = [], prevRows = null, audit = null, marks = new Map(), today = new Date().toISOString().slice(0, 10) }) {
+  const c = run && rows.length ? competitorsOf(rows, brand, prevRows, marks) : null;
   const ai = c && c.n ? c : null;
   const x = audit?.data && audit.data.totals ? audit.data : null;
   const s = x?.search && !x.search.error ? x.search : null;
@@ -548,7 +548,7 @@ export const overviewHrefs = (brand) => ({
   behaviour: `/admin/brands/${brand.slug}/behaviour/`,
 });
 
-export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null, work = [] }) {
+export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null, work = [], marks = new Map() }) {
   const h = hrefs || {
     ai: `/admin/brands/${brand.slug}/`,
     competitors: `/admin/brands/${brand.slug}/competitors/`,
@@ -558,7 +558,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
     behaviour: `/admin/brands/${brand.slug}/behaviour/`,
     checks: `/admin/brands/${brand.slug}/walkthrough/`,
   };
-  const o = overviewOf({ brand, run, rows, prevRows, audit, today });
+  const o = overviewOf({ brand, run, rows, prevRows, audit, today , marks });
   // The latest site walkthrough (walkthrough.js): { working, fix, fixed, broke, done_on }.
   o.checks = checks;
   o.work = work;

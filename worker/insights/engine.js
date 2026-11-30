@@ -10,11 +10,14 @@
 
 import { hash } from './text.js';
 
+// fatal: nothing else in the run can work until someone acts (no key, no credit, a refused login),
+// so the runner fails the rest of the run at once instead of failing each answer in turn.
 export class EngineError extends Error {
-  constructor(message, { retry = true, rateLimited = false } = {}) {
+  constructor(message, { retry = true, rateLimited = false, fatal = false } = {}) {
     super(message);
-    this.retry = retry;
+    this.retry = retry && !fatal;
     this.rateLimited = rateLimited;
+    this.fatal = fatal;
   }
 }
 
@@ -53,7 +56,7 @@ export function openaiEngine(env) {
   return {
     id: 'chatgpt',
     async ask({ prompt, country = 'GB' }) {
-      if (!env.OPENAI_API_KEY) throw new EngineError('OPENAI_API_KEY is not set in Cloudflare.', { retry: false });
+      if (!env.OPENAI_API_KEY) throw new EngineError('OPENAI_API_KEY is not set in Cloudflare.', { fatal: true });
       const res = await openaiCall(env, {
         model,
         input: prompt,
@@ -82,7 +85,7 @@ export async function openaiCall(env, body) {
   if (res.status === 429) {
     const text = await res.text().catch(() => '');
     // "insufficient_quota" is the account being out of credit, not a busy minute.
-    if (/insufficient_quota/.test(text)) throw new EngineError('The OpenAI account is out of credit or over its spending limit.', { retry: false });
+    if (/insufficient_quota/.test(text)) throw new EngineError('The OpenAI account is out of credit or over its spending limit.', { fatal: true });
     throw new EngineError('OpenAI rate limit. Will try again shortly.', { rateLimited: true });
   }
   if (!res.ok) {
@@ -92,6 +95,7 @@ export async function openaiCall(env, body) {
       detail = JSON.parse(text)?.error?.message || '';
     } catch {}
     const msg = `OpenAI said ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`;
+    if (res.status === 401) throw new EngineError('OpenAI did not accept the key. Check OPENAI_API_KEY in Cloudflare.', { fatal: true });
     throw new EngineError(msg, { retry: res.status >= 500 || res.status === 408 });
   }
   return res.json();
@@ -170,7 +174,7 @@ export function geminiEngine(env) {
   return {
     id: 'gemini',
     async ask({ prompt }) {
-      if (!env.GEMINI_API_KEY) throw new EngineError('GEMINI_API_KEY is not set in Cloudflare.', { retry: false });
+      if (!env.GEMINI_API_KEY) throw new EngineError('GEMINI_API_KEY is not set in Cloudflare.', { fatal: true });
       const body = {
         contents: [{ role: 'user', parts: [{ text: String(prompt).slice(0, 4000) }] }],
         systemInstruction: { parts: [{ text: GEMINI_SYSTEM }] },
@@ -205,6 +209,8 @@ async function geminiCall(env, model, body) {
     throw new EngineError(e?.name === 'TimeoutError' ? 'Gemini took too long to answer.' : 'Could not reach Gemini.');
   }
   if (res.status === 429) throw new EngineError('Gemini rate limit or daily search cap. Will try again later.', { rateLimited: true });
+  if (res.status === 402) throw new EngineError('The Gemini key has no credit left, or its billing is not set up. Top it up in Google AI Studio.', { fatal: true });
+  if (res.status === 401) throw new EngineError('Gemini did not accept the key. Check GEMINI_API_KEY in Cloudflare.', { fatal: true });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     let detail = '';
@@ -258,7 +264,7 @@ const DATAFORSEO = 'https://api.dataforseo.com/v3/serp/google/ai_mode/live/advan
 const DATAFORSEO_SERP = 'https://api.dataforseo.com/v3/serp/google/organic/live/advanced';
 
 async function dataforseoPost(env, url, task) {
-  if (!env.DATAFORSEO_LOGIN || !env.DATAFORSEO_PASSWORD) throw new EngineError('The DataForSEO login is not set in Cloudflare.', { retry: false });
+  if (!env.DATAFORSEO_LOGIN || !env.DATAFORSEO_PASSWORD) throw new EngineError('The DataForSEO login is not set in Cloudflare.', { fatal: true });
   let res;
   try {
     res = await fetch(url, {
@@ -270,8 +276,8 @@ async function dataforseoPost(env, url, task) {
   } catch (e) {
     throw new EngineError(e?.name === 'TimeoutError' ? 'DataForSEO took too long to answer.' : 'Could not reach DataForSEO.');
   }
-  if (res.status === 401) throw new EngineError('DataForSEO did not accept the login. Check the two secrets in Cloudflare.', { retry: false });
-  if (res.status === 402) throw new EngineError('The DataForSEO account is out of credit.', { retry: false });
+  if (res.status === 401) throw new EngineError('DataForSEO did not accept the login. Check the two secrets in Cloudflare.', { fatal: true });
+  if (res.status === 402) throw new EngineError('The DataForSEO account is out of credit.', { fatal: true });
   if (res.status === 429) throw new EngineError('DataForSEO rate limit. Will try again shortly.', { rateLimited: true });
   if (!res.ok) throw new EngineError(`DataForSEO said ${res.status}.`, { retry: res.status >= 500 });
   return res.json();
@@ -305,7 +311,7 @@ export function readAiMode(json, { allowNone = false, model = 'google-ai-mode' }
   const code = Number(task?.status_code ?? json?.status_code);
   if (code !== 20000) {
     const msg = `DataForSEO said ${code || 'nothing'}${task?.status_message ? `: ${String(task.status_message).slice(0, 160)}` : ''}`;
-    if (code >= 40200 && code < 40300) throw new EngineError(`${msg}. The account may be out of credit.`, { retry: false });
+    if (code >= 40200 && code < 40300) throw new EngineError(`${msg}. The account may be out of credit.`, { fatal: true });
     throw new EngineError(msg, { retry: !code || code >= 50000 });
   }
   const items = (task.result?.[0]?.items || []).filter((i) => i && i.type === 'ai_overview');
@@ -355,6 +361,7 @@ export const fakeEngine = {
   // `brand` and `attempt` are passed only so canned answers can vary; real engines ignore them.
   async ask({ prompt, brand, attempt }) {
     if (/\bfail-always\b/i.test(prompt)) throw new EngineError('Canned failure for testing.');
+    if (/\bno-credit\b/i.test(prompt)) throw new EngineError('The OpenAI account is out of credit or over its spending limit.', { fatal: true });
     return fakeAnswer(prompt, brand, attempt);
   },
 };

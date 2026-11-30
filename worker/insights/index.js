@@ -16,7 +16,7 @@
 //   /admin/samples/                      a made-up brand with a canned run, for checking the design
 //   POST /admin/code, /admin/verify, /admin/logout, /admin/action   (JSON, from this site only)
 //
-// The cron (worker/index.js `scheduled`) calls `insightsCron` every 5 minutes.
+// The cron (worker/index.js `scheduled`) calls `insightsCron` every minute.
 //
 // Security: the docs rules apply (worker/docs/README.md, Security). Login is a one-time code to
 // ADMIN_EMAIL with a notice after every login; cookies are separate from docs and marked for
@@ -473,17 +473,17 @@ async function brandPages(env, url, brand, rest, view = {}) {
     return page({ base, brand, active: tab, content: competitorsTab({ brand, run, rows, prevRows, sites, screen, marks: await sourceMarks(env, brand.id), runLink: run ? `/admin/brands/${brand.slug}/` : null }) });
   }
   if (tab === 'overview' && rest.length === 1) {
-    const { run, rows, prevRows, audit, cover, shot, days: clarity, today } = await overviewData(env, brand, as);
+    const { run, rows, prevRows, audit, cover, shot, days: clarity, today, marks } = await overviewData(env, brand, as);
     const media = {
       cover: cover ? `/admin/brands/${brand.slug}/cover/?t=${encodeURIComponent(cover.fetched_at)}` : null,
       phone: shot ? { src: `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}`, tall: shot.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot.url, tint: shot.tint, taken_at: shot.taken_at } : null,
     };
-    const o = overviewOf({ brand, run, rows, prevRows, audit, today });
+    const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
     media.headline = await headlineFor(env, o);
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
-    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, work: await workLog(env, brand.id) }) });
+    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, marks, work: await workLog(env, brand.id) }) });
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -543,6 +543,25 @@ async function runsOf(env, brand, { detail = false } = {}) {
     }
     return { engine, last: trend[0] || null, done, method };
   }));
+  // What went wrong in each assistant's newest run, in one query: answers that failed and scores
+  // made by rule only, with the reason given most.
+  const ids = items.map((i) => i.last?.id).filter(Boolean);
+  if (ids.length) {
+    const q = ids.map(() => '?').join(',');
+    const { results: wrong } = await db(env)
+      .prepare(`SELECT run_id, 'failed' AS what, error, count(*) AS n FROM answers WHERE status = 'failed' AND run_id IN (${q}) GROUP BY run_id, error
+        UNION ALL SELECT run_id, 'partial' AS what, error, count(*) AS n FROM scores WHERE status = 'partial' AND run_id IN (${q}) GROUP BY run_id, error`)
+      .bind(...ids, ...ids)
+      .all();
+    for (const i of items) {
+      const mine = (wrong || []).filter((w) => w.run_id === i.last?.id);
+      const sum = (what) => {
+        const list = mine.filter((w) => w.what === what).sort((a, b) => b.n - a.n);
+        return { n: list.reduce((t, w) => t + w.n, 0), why: list[0]?.error || '' };
+      };
+      i.trouble = { failed: sum('failed'), partial: sum('partial') };
+    }
+  }
   const [audit, strip, prompts, last] = await Promise.all([
     latestAudit(env, brand.id),
     runsGoing(env, brand),
@@ -597,9 +616,9 @@ function runsNotes(env) {
 // the site checks.
 async function editOf(env, url, brand) {
   const slug = esc(brand.slug);
-  const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
-  const hl = run || audit ? await headlineFor(env, overviewOf({ brand, run, rows, prevRows, audit, today })) : null;
-  const [shot, cover, checks, sites, walks, engines, marks] = await Promise.all([homepageOf(brand) ? screenInfo(env, brand.id) : null, coverInfo(env, brand.id), descChecks(env, brand.id), rivalSites(env, brand.id), walkthroughs(env, brand.id), aiEngines(env, brand, { client: true }), sourceMarks(env, brand.id)]);
+  const { run, rows, prevRows, audit, today, marks } = await overviewData(env, brand);
+  const hl = run || audit ? await headlineFor(env, overviewOf({ brand, run, rows, prevRows, audit, today, marks })) : null;
+  const [shot, cover, checks, sites, walks, engines] = await Promise.all([homepageOf(brand) ? screenInfo(env, brand.id) : null, coverInfo(env, brand.id), descChecks(env, brand.id), rivalSites(env, brand.id), walkthroughs(env, brand.id), aiEngines(env, brand, { client: true })]);
   // Each assistant's latest finished run: for how it describes the client, and where it reads.
   const latest = await Promise.all(engines.map(async (engine) => {
     const done = (await trendOf(env, brand.id, engine)).find((r) => r.status === 'complete' && r.n);
@@ -709,9 +728,9 @@ async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
 
 // The report as a question sees it: the Overview's numbers and the latest site checks.
 async function reportOf(env, brand) {
-  const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
+  const { run, rows, prevRows, audit, today, marks } = await overviewData(env, brand);
   const walks = await walkthroughs(env, brand.id);
-  const o = overviewOf({ brand, run, rows, prevRows, audit, today });
+  const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
   o.work = await workLog(env, brand.id);
   const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
   o.checks = checks;
@@ -725,22 +744,23 @@ async function overviewData(env, brand, as = null) {
   const done = trend.filter((r) => r.status === 'complete' && r.n);
   const [run = null, prev = null] = done;
   const today = as || ukClock().day;
-  const [rows, prevRows, audit, cover, shot, days] = await Promise.all([
+  const [rows, prevRows, audit, cover, shot, days, marks] = await Promise.all([
     run ? competitorRows(env, run.id) : [],
     prev ? competitorRows(env, prev.id) : null,
     latestAudit(env, brand.id, until(as)),
     coverInfo(env, brand.id),
     homepageOf(brand) ? screenInfo(env, brand.id) : null,
     clarityDays(env, brand.id, today),
+    sourceMarks(env, brand.id),
   ]);
-  return { run, prev, rows, prevRows, audit, cover, shot, days, today };
+  return { run, prev, rows, prevRows, audit, cover, shot, days, today, marks };
 }
 
 // The download (export.js), with the Overview's numbers worked out as the tab does.
 function download(env, ctx, brands, { all = false } = {}) {
   const overview = async (brand) => {
-    const { run, rows, prevRows, audit, today } = await overviewData(env, brand);
-    return overviewOf({ brand, run, rows, prevRows, audit, today });
+    const { run, rows, prevRows, audit, today, marks } = await overviewData(env, brand);
+    return overviewOf({ brand, run, rows, prevRows, audit, today, marks });
   };
   const { response, done } = exportResponse(env, brands, { overview, all, headers: headers(), day: ukClock().day });
   if (ctx?.waitUntil) ctx.waitUntil(done);
@@ -1103,8 +1123,8 @@ async function act(env, body, ctx, request, base) {
     if (body.action === 'headline-redo') {
       const trend = await trendOf(env, brand.id, 'chatgpt');
       const [run, prev] = trend.filter((r) => r.status === 'complete' && r.n);
-      const [rows, prevRows, audit] = await Promise.all([run ? competitorRows(env, run.id) : [], prev ? competitorRows(env, prev.id) : null, latestAudit(env, brand.id)]);
-      const hl = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, today: ukClock().day }), { fresh: true });
+      const [rows, prevRows, audit, marks] = await Promise.all([run ? competitorRows(env, run.id) : [], prev ? competitorRows(env, prev.id) : null, latestAudit(env, brand.id), sourceMarks(env, brand.id)]);
+      const hl = await headlineFor(env, overviewOf({ brand, run: run || null, rows, prevRows, audit, marks, today: ukClock().day }), { fresh: true });
       return hl.source === 'ai' ? json({ ok: true, message: 'New draft written.' }) : json({ ok: false, error: 'The draft could not be written just now. The headline is unchanged.' }, 502);
     }
     if (body.action === 'screen-take') {
@@ -1183,6 +1203,7 @@ export async function insightsCron(env, when) {
   // When a run has just finished, photograph the homepage of whoever it names most.
   out.topShots = await topShots(env, 1).catch((e) => (console.error('[insights] top shots', e.message), []));
   // With no leader to photograph this tick, one competitor's site is checked instead.
-  if (!out.topShots.length) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
+  // It reads a whole run to pick the competitor, so it keeps to every fifth minute.
+  if (!out.topShots.length && (when.getUTCMinutes() % 5 === 0 || env.INSIGHTS_FAKE_AI === '1')) out.rival = await rivalSweep(env).catch((e) => (console.error('[insights] rival sweep', e.message), null));
   if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival) console.log('[insights] cron', JSON.stringify(out));
 }

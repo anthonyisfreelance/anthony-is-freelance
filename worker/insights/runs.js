@@ -16,18 +16,27 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 // clarity: { ready, last, days, secret }. strip: the runs in progress (pages.js runStrip).
 export function runsSection({ brand, items = [], audit = null, ga4 = { ready: false, email: '' }, clarity = { ready: false }, strip = '', detail = false, promptCount = 0 }) {
   const slug = esc(brand.slug);
-  const engineRow = ({ engine, last, done }) => {
+  const engineRow = ({ engine, last, done, trouble }) => {
     const name = esc(engineName(engine));
     const running = last && last.status === 'running';
     const when = done
       ? `${esc(fmtDateTime(done.started_at))}<span>${engine === 'google_aio' ? `Named in ${done.named} of ${done.n} AI Overviews` : `Named in ${done.named} of ${done.n} answers`}</span>`
       : '<span>Not finished yet</span>';
     const now = running ? 'Running' : last && last.status === 'cancelled' ? 'Stopped' : last && last.status === 'failed' ? 'Failed' : 'Ready';
+    // What went wrong in the newest run, in words: a run that failed or was stopped short isn't
+    // used by any page, and answers scored by rule only wait for Re-score.
+    const f = trouble?.failed?.n ? trouble.failed : null;
+    const why = (t) => (t.why ? `: ${esc(String(t.why).replace(/\.$/, ''))}.` : '.');
+    const notes = [];
+    if (last && (last.status === 'failed' || last.status === 'cancelled')) {
+      notes.push(`The run of ${esc(fmtDateTime(last.started_at))} got ${last.n} of ${last.total} answers, so no page uses it.${f ? ` ${f.n} failed${why(f)}` : ''}`);
+    } else if (f) notes.push(`${f.n} ${f.n === 1 ? 'answer' : 'answers'} failed${running ? ' so far' : ''}${why(f)}`);
+    if (trouble?.partial?.n) notes.push(`${trouble.partial.n} scored by rule only${why(trouble.partial)} Press Re-score once that is fixed.`);
     const buttons = running
       ? `<button type="button" class="ghost small" data-action="run-stop" data-token="${last.id}" data-label="Stop" data-confirm="Stop this run?">Stop</button>`
       : `<button type="button" class="ghost small primary" data-action="run-now" data-token="${slug}" data-value="${esc(engine)}" data-label="Run" data-confirm="Run ${name} now?" data-wait="Starting ${name}…">Run</button>
          ${done ? `<button type="button" class="ghost small" data-action="rescore" data-token="${done.id}" data-label="Re-score" data-confirm="Score every answer again?" data-wait="Re-scoring…">Re-score</button>` : ''}`;
-    return `<tr><th scope="row">${name}</th><td class="when">${when}</td><td>${now}</td><td class="run-act">${buttons}</td></tr>`;
+    return `<tr><th scope="row">${name}</th><td class="when">${when}</td><td class="when">${now}${notes.map((n) => `<span class="run-why">${n}</span>`).join('')}</td><td class="run-act">${buttons}</td></tr>`;
   };
   const ga4Row = (() => {
     if (!brand.ga4_property) return `<tr><th scope="row">GA4 audit</th><td class="when"><span>Add the GA4 property in Settings first.</span></td><td></td><td></td></tr>`;
@@ -70,6 +79,7 @@ export const RUNS_CSS = `
 .runs-head p { margin: 0; font-size: 14px; color: var(--muted); }
 .runs-table th[scope=row] { font: 500 15px/1.3 var(--display); white-space: nowrap; }
 .runs-table .when span { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.runs-table .run-why { max-width: 44ch; color: var(--ink); }
 .runs-table .run-act { text-align: right; white-space: nowrap; }
 .runs-table .run-act .ghost + .ghost { margin-left: 8px; }
 .runs-table .form-row td { padding: 0; border: 0; }

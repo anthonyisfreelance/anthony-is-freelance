@@ -2,14 +2,19 @@
 // subrequests per invocation; waiting on OpenAI doesn't count as CPU).
 //
 //   1. Starting a run inserts one pending answer per prompt per attempt, in one query.
-//   2. The cron (every 5 minutes) claims a small batch (INSIGHTS_BATCH, default 4), asks the engine,
+//   2. The cron (every minute) claims a small batch (INSIGHTS_BATCH, default 4), asks the engine,
 //      saves the answer and scores it. Run now does the first batch straight away, and the open
-//      progress page asks for the next batch every few seconds, so a run finishes in minutes when
-//      it is being watched, or a couple of hours on the cron alone.
+//      progress page asks for the next batch every few seconds. On the cron alone a run of 90
+//      answers takes about 25 minutes, and a whole issue (every assistant) a little over an hour,
+//      so nothing needs a page left open.
 //   3. The same cron starts each brand's weekly run on its weekday (after INSIGHTS_RUN_HOUR, UK
 //      time, default 6), once per ISO week.
 //   4. A failed answer is retried twice, then marked failed. Rate limits don't use up a try.
-//      A run is complete when nothing in it is pending; failures are counted, not hidden.
+//      A run is finished when nothing in it is pending; failures are counted, not hidden. A run
+//      that ends with fewer than half its answers isn't a result: it is marked failed (or
+//      cancelled, when it was stopped by hand) and no page reads it.
+//      An error nothing in the run can get past (no credit, no key) fails the rest of the run at
+//      once, so it doesn't hold up the assistants queued behind it.
 //   5. With nothing to do, the cron stops after one query.
 //
 // Claiming is a single UPDATE ... RETURNING, so the cron and an open progress page never take the
@@ -138,6 +143,12 @@ export async function processBatch(env, { limit = batchSize(env), runId = null }
             paused.add(a.engine);
             return requeue(d, a, true, done);
           }
+          if (e instanceof EngineError && e.fatal) {
+            // No credit or no key: every other answer in this run would fail the same way.
+            paused.add(a.engine);
+            done.failed++;
+            return d.prepare(`UPDATE answers SET status = 'failed', error = ? WHERE run_id = ? AND (status IN ('pending', 'working'))`).bind(String(e.message).slice(0, 300), a.run_id).run();
+          }
           if (e instanceof EngineError && e.retry && a.tries < MAX_TRIES) return requeue(d, a, false, done, e.message);
           return fail(d, a, e.message || String(e), done);
         }
@@ -215,9 +226,16 @@ async function rescoreBatch(env, limit, stale) {
   return answers.length;
 }
 
+// A finished run with at least half its answers is complete. With fewer it isn't a result: it is
+// cancelled when it was stopped by hand, failed otherwise.
+export const RUN_ENDED = `CASE
+  WHEN (SELECT count(*) FROM answers a WHERE a.run_id = runs.id AND a.status IN ('done', 'none')) * 2 >= runs.total THEN 'complete'
+  WHEN EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status = 'cancelled') THEN 'cancelled'
+  ELSE 'failed' END`;
+
 export async function completeRuns(env) {
   await db(env)
-    .prepare(`UPDATE runs SET status = 'complete', completed_at = ?
+    .prepare(`UPDATE runs SET status = ${RUN_ENDED}, completed_at = ?
       WHERE status = 'running' AND NOT EXISTS (SELECT 1 FROM answers a WHERE a.run_id = runs.id AND a.status IN ('pending', 'working'))
         AND NOT EXISTS (SELECT 1 FROM scores s WHERE s.run_id = runs.id AND s.status IN ('pending', 'scoring'))`)
     .bind(now())
@@ -316,7 +334,7 @@ export async function cron(env, when = new Date()) {
   if (s.answers || s.scores || out.started.length) out.batch = await processBatch(env);
   // Clarity: once an hour from 7am UK, a snapshot for each brand that has a token and none saved
   // for yesterday. Two of Clarity's 10 calls a day; a failure is tried again the next hour.
-  if (clock.hour >= 7 && when.getUTCMinutes() < 5) {
+  if (clock.hour >= 7 && when.getUTCMinutes() === 0) {
     out.clarity = [];
     for (const b of await clarityDue(env, clock.day)) {
       const brand = brandOf(b);
