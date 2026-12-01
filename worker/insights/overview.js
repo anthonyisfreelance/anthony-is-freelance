@@ -559,7 +559,7 @@ export const overviewHrefs = (brand) => ({
   behaviour: `/admin/brands/${brand.slug}/behaviour/`,
 });
 
-export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null, work = [], marks = new Map() }) {
+export function overviewTab({ brand, run = null, rows = [], prevRows = null, audit = null, today, hrefs, media = {}, days = [], checks = null, work = [], marks = new Map(), ownPages = '' }) {
   const h = hrefs || {
     ai: `/admin/brands/${brand.slug}/`,
     competitors: `/admin/brands/${brand.slug}/competitors/`,
@@ -573,7 +573,7 @@ export function overviewTab({ brand, run = null, rows = [], prevRows = null, aud
   // The latest site walkthrough (walkthrough.js): { working, fix, fixed, broke, done_on }.
   o.checks = checks;
   o.work = work;
-  return [heroBlock(o, h, media), numbersBlock(o, h), goalBlock(o), spotlightBlock(o), journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), sinceBlock(o), nextBlock(o, h), detailBlock(o, h)].join('\n');
+  return [heroBlock(o, h, media), numbersBlock(o, h), goalBlock(o), spotlightBlock(o), ownPages, journeyBlock(o), weekBlock(o), o.x ? funnelBlock(o.x) : '', floorBlock(o, h, media, days), sinceBlock(o), nextBlock(o, h), detailBlock(o, h)].join('\n');
 }
 
 // The site's light theme, from the Figma design (.insights page): white ground, #111 type and bars,
