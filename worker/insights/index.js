@@ -530,7 +530,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const fshot = fp ? (await pageShots(env, brand.id)).get(fp.url) : null;
     if (fshot) {
       const src = `/admin/brands/${brand.slug}/page-shot/?u=${encodeURIComponent(fp.url)}&t=${encodeURIComponent(fshot.taken_at)}`;
-      media.page = { src, tall: fshot.has_tall ? `${src}&tall=1` : null, url: fp.url, tint: fshot.tint, taken_at: fshot.taken_at };
+      media.page = { src, tall: fshot.has_tall ? `${src}&tall=1` : null, url: fp.url, tint: fshot.tint, taken_at: fshot.taken_at, from: fp.from || 'clarity' };
     }
     const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
     media.headline = await headlineFor(env, o);

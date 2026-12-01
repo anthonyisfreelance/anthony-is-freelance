@@ -161,8 +161,18 @@ export const ASK_CSS = `
 .ask-open[aria-expanded="true"] .ic-ask, .ask-open[aria-expanded="true"] .when-closed { display: none; }
 .ask-panel { position: absolute; right: 0; bottom: 56px; width: min(380px, calc(100vw - 48px)); max-height: 70vh; overflow: auto; padding: 20px; background: #ffffff; border: 1px solid var(--line, #d8d8d8); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08); }
 .ask-h { margin: 0 0 12px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
-.ask-log p { margin: 0 0 12px; }
-.ask-log .q { font: 500 15px/1.4 var(--display); }
+/* A chat: your questions on the right, the answers on the left. */
+.ask-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.ask-log p { max-width: 85%; margin: 0; padding: 10px 14px; }
+.ask-log .q { align-self: flex-end; background: var(--ink, #111111); color: #ffffff; font: 500 15px/1.4 var(--display); }
+.ask-log .a { align-self: flex-start; background: var(--box, #f7f7f7); color: var(--ink, #111111); }
+.ask-log .a.thinking { padding: 14px 16px; }
+.ask-log .dots { display: inline-flex; gap: 5px; }
+.ask-log .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #5c5c5c); animation: ask-dot 1.2s ease-in-out infinite; }
+.ask-log .dots i:nth-child(2) { animation-delay: 0.15s; }
+.ask-log .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ask-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ask-log .dots i { animation: none; opacity: 0.7; } }
 .ask-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line, #d8d8d8); font: inherit; }
 .ask-form .btn { margin-top: 8px; }
 .ask-note { margin: 8px 0 0; font-size: 13px; color: var(--muted, #5c5c5c); }
