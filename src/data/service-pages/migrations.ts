@@ -8,7 +8,7 @@ export const MIGRATIONS: ServicePage = {
   meta: {
     title: 'Shopify Migration Services UK | Anthony is Freelance',
     description:
-      'Moving to Shopify from Magento, WooCommerce, BigCommerce or Wix? I design the new store on the way, so the move fixes what held you back. Prices inside.',
+      'Shopify migration services from Magento, WooCommerce, BigCommerce or Wix that fix what held you back. Drink Finder: 34% more website sales in six months.',
     path: URLS.migrations,
     name: 'Migrations',
     serviceType: 'Shopify migration design',

@@ -10,7 +10,7 @@ export const THEME: ServicePage = {
   meta: {
     title: 'Shopify Theme Customisation UK | Anthony is Freelance',
     description:
-      'Shopify theme customisation from £5,000 + VAT. A premium theme redesigned around your brand, delivered as a live store in six to ten weeks.',
+      'Shopify theme customisation. A premium theme redesigned around your brand until it looks bespoke, delivered as a live store in six to ten weeks.',
     path: URLS.theme,
     name: 'Theme customisations',
     serviceType: 'Shopify theme customisation',

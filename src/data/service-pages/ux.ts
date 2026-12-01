@@ -11,7 +11,7 @@ export const UX: ServicePage = {
   meta: {
     title: 'Shopify UX Design and UX Reviews | Anthony is Freelance',
     description:
-      'Shopify UX design that starts with your navigation and your data. A UX review of your live store from £800 + VAT, by Anthony Bliss.',
+      'Shopify UX design and UX reviews that start with your navigation and your data. By the designer behind UK User Experience of the Year 2026.',
     path: URLS.ux,
     name: 'Shopify UX design',
     serviceType: 'Shopify UX design',

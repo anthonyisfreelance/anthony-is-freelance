@@ -6,7 +6,7 @@ export const CONTACT_PAGE = {
   path: URLS.contact,
   title: 'Contact Anthony Bliss | Shopify Designer Cornwall, UK',
   description:
-    "Start a Shopify design project with Anthony Bliss. Send a brief or a few lines about your store, and I'll reply within two working days.",
+    "Start a Shopify design project with Anthony Bliss. Send a brief or a few lines about your store and get a reply within two working days.",
   eyebrow: 'Contact Anthony Bliss',
   heading: 'Tell me about your store.',
   intro:

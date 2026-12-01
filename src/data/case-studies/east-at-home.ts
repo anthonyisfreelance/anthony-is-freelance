@@ -17,7 +17,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'East at Home Shopify Case Study: 82% More Revenue',
     description:
-      'How I redesigned East at Home’s Shopify store mobile first. 82% more revenue and a 14% higher conversion rate in the eight months after launch.',
+      'East at Home’s Shopify store redesigned mobile first. 82% more revenue and a 14% higher conversion rate in the eight months after launch.',
     breadcrumbs: breadcrumbs('East at Home', PATH),
   },
   client: { name: 'East at Home', url: 'https://eastathome.com/', display: 'eastathome.com' },

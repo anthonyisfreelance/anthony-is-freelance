@@ -11,7 +11,7 @@ export const DATA: CaseStudyPageData = {
   meta: {
     path: PATH,
     title: 'Wide Fit Shoes Shopify Case Study: One System, Two Stores',
-    description: 'How I redesigned Wide Fit Shoes on its existing Shopify theme, with one design system running its UK and US stores.',
+    description: 'Wide Fit Shoes redesigned on its existing Shopify theme, with one design system running its UK and US stores.',
     breadcrumbs: breadcrumbs('Wide Fit Shoes', PATH),
   },
   // [CONFIRM] store URLs. The US store is widefitshoes.com.

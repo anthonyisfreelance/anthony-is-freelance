@@ -17,7 +17,7 @@ import { testimonial, creditLine } from './testimonials';
 export const META = {
   title: 'Shopify Designer UK | Shopify Expert for DTC Brands',
   description:
-    "I'm Anthony Bliss, a freelance Shopify UX designer in Cornwall. Winner of UK eCommerce Website of the Year 2026. Bespoke stores for DTC brands.",
+    "UK freelance Shopify designer Anthony Bliss, winner of UK eCommerce Website of the Year 2026. Shopify expert in Cornwall with long-standing build partners.",
 };
 
 export const HERO = {

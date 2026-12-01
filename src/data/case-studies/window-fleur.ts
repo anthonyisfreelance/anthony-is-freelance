@@ -11,7 +11,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Window Fleur Shopify Case Study: Three Pages in One Screen',
     description:
-      'How I redesigned Window Fleur’s subscription journey into one mobile screen, then rebuilt the whole Shopify store around an accessible design system.',
+      'Window Fleur’s three-page subscription journey became one mobile screen, with a new Shopify store designed around it to accessible standards.',
     breadcrumbs: breadcrumbs('Window Fleur', PATH),
   },
   // [CONFIRM] store URL

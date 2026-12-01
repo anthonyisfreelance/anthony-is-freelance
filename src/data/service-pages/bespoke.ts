@@ -23,7 +23,7 @@ export const BESPOKE: ServicePage = {
   meta: {
     title: 'Bespoke Shopify Store Design UK | Anthony is Freelance',
     description:
-      'Bespoke Shopify store design from £10,000 + VAT. Every template designed around your products, in six to eight weeks. By Anthony Bliss.',
+      'Bespoke Shopify store design. Every template of your Shopify website designed around your products, not adapted from a theme, in six to eight weeks.',
     path: URLS.bespoke,
     name: 'Bespoke store design',
     serviceType: 'Bespoke Shopify website design',

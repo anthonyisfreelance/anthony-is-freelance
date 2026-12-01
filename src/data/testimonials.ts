@@ -128,7 +128,7 @@ export const TESTIMONIALS_PAGE = {
   path: URLS.testimonials,
   title: 'Anthony Bliss Reviews | Shopify Design Client Testimonials',
   description:
-    'What Drink Finder, East at Home and six more Shopify clients say about working with Anthony Bliss. Word for word, named and dated.',
+    'Anthony Bliss reviews from eight Shopify clients, including Drink Finder, East at Home and Thameen London. Word for word, named and dated.',
   eyebrow: 'Shopify designer reviews',
   heading: 'What clients say about past projects.',
   intro:

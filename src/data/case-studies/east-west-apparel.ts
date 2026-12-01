@@ -11,7 +11,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'East West Apparel Shopify Case Study: WooCommerce Migration',
     description:
-      'How I moved East West Apparel from WooCommerce to Shopify with a grunge look of its own, built on a modular system that keeps shopping easy.',
+      'East West Apparel’s move from WooCommerce to Shopify, with a grunge look of its own on a modular system that keeps shopping easy.',
     breadcrumbs: breadcrumbs('East West Apparel', PATH),
   },
   // [CONFIRM] store URL

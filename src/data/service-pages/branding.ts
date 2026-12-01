@@ -9,7 +9,7 @@ export const BRANDING: ServicePage = {
   meta: {
     title: 'Freelance Brand Designer for Shopify | Anthony is Freelance',
     description:
-      'Brand design for Shopify brands, from a refined logo, palette and typeface to a full identity, designed alongside the store it lives in. Since 2005.',
+      'Freelance brand designer for Shopify brands. From a refined logo, palette and typeface to a full identity, designed alongside the store it lives in.',
     path: URLS.branding,
     name: 'Branding',
     serviceType: 'Ecommerce brand identity',

@@ -9,7 +9,7 @@ export const SUBSCRIPTIONS: ServicePage = {
   meta: {
     title: 'Shopify Subscription Design | Anthony is Freelance',
     description:
-      'Shopify subscription design: product pages, quizzes and build-a-box flows that are easy to join, pause and change. Designed around your subscription app.',
+      'Shopify subscription design: product pages, quizzes and build-a-box flows that are easy to join, pause and change. Fuzzball’s conversion rate rose 63%.',
     path: URLS.subscriptions,
     name: 'Subscriptions',
     serviceType: 'Shopify subscription design',
