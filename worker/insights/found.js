@@ -5,7 +5,8 @@ import { esc } from '../docs/shared.js';
 import { competitorsOf } from './competitors.js';
 import { engineName } from './engine.js';
 import { tabHero } from './hero.js';
-import { stat } from './parts.js';
+import { stat, ARROW } from './parts.js';
+import { groupLabel } from './dashboard.js';
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const unitOf = (e) => (e === 'google_aio' ? 'AI Overviews' : 'answers');
@@ -53,9 +54,22 @@ const pathOf = (url) => {
   }
 };
 
+const citesOf = (r) => {
+  try {
+    const c = typeof r.citations === 'string' ? JSON.parse(r.citations || '[]') : r.citations || [];
+    return Array.isArray(c) ? c : [];
+  } catch {
+    return [];
+  }
+};
+const domainsOf = (brand) => (brand.match_domains || []).map((d) => String(d).replace(/^www\./, '').toLowerCase());
+const isMine = (domains) => (h) => domains.some((d) => h === d || h.endsWith(`.${d}`));
+// The page that lists every answer citing one of the client's pages (Found in AI, ?cited=).
+export const citedHref = (slug, path) => `/admin/brands/${slug}/ai-all/?cited=${encodeURIComponent(path)}`;
+
 export function ownPagesOf({ brand, items = [], audit = null }) {
-  const domains = (brand.match_domains || []).map((d) => String(d).replace(/^www\./, '').toLowerCase());
-  const mine = (h) => domains.some((d) => h === d || h.endsWith(`.${d}`));
+  const domains = domainsOf(brand);
+  const mine = isMine(domains);
   const engines = items.map((it) => it.engine);
   const answers = {};
   const pages = new Map();
@@ -65,13 +79,7 @@ export function ownPagesOf({ brand, items = [], audit = null }) {
       if (r.status !== 'done') continue;
       answers[it.engine]++;
       const seen = new Set();
-      let cites = [];
-      try {
-        cites = typeof r.citations === 'string' ? JSON.parse(r.citations || '[]') : r.citations || [];
-      } catch {
-        cites = [];
-      }
-      for (const c of cites) {
+      for (const c of citesOf(r)) {
         const p = pathOf(c?.url || '');
         if (!p || !mine(p.host) || seen.has(p.path)) continue;
         seen.add(p.path);
@@ -91,7 +99,7 @@ export function ownPagesOf({ brand, items = [], audit = null }) {
     .map((l) => ({ ...l, url: domains[0] ? `https://${domains[0]}${l.path === '/' ? '/' : `${l.path}/`}` : '' }))
     .filter((l) => l.path.startsWith('/') && !/not set/.test(l.path) && !cited.has(l.path))
     .slice(0, 6);
-  return { engines, answers, list, missed };
+  return { slug: brand.slug, engines, answers, list, missed };
 }
 
 const ENGINE_SHORT = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', perplexity: 'Perplexity', google_ai_mode: 'AI Mode', google_aio: 'AI Overviews' };
@@ -101,19 +109,111 @@ export function ownPagesSection(op, { compact = false, link = null } = {}) {
   if (!op?.engines?.length) return '';
   const label = (p) => (p.path === '/' ? 'Homepage' : p.path);
   const rows = (compact ? op.list.slice(0, 6) : op.list.slice(0, 30))
-    .map((p) => `<tr><th scope="row"><a href="${esc(p.url)}" rel="noopener" target="_blank">${esc(label(p))}</a>${p.title ? `<span class="url">${esc(p.title)}</span>` : ''}</th>${op.engines.map((e) => `<td class="r">${p.by[e] || '<span class="muted">0</span>'}</td>`).join('')}<td class="r"><b>${p.total}</b></td></tr>`)
+    .map((p) => `<tr><th scope="row"><a href="${esc(op.slug ? citedHref(op.slug, p.path) : p.url)}">${esc(label(p))}</a>${p.title ? `<span class="url">${esc(p.title)}</span>` : ''}</th>${op.engines.map((e) => `<td class="r">${p.by[e] || '<span class="muted">0</span>'}</td>`).join('')}<td class="r"><b>${p.total}</b></td></tr>`)
     .join('');
   const missed = op.missed.length
     ? `<p class="ov-body own-missed"><b>Visited but never cited.</b> Your most visited pages that no assistant cites: ${op.missed.map((m) => `${m.url ? `<a href="${esc(m.url)}" rel="noopener" target="_blank">` : ''}${esc(m.path === '/' ? 'Homepage' : m.path)}${m.url ? '</a>' : ''} (${m.sessions.toLocaleString('en-GB')} visits)`).join(', ')}.</p>`
     : '';
   const intro = op.list.length
-    ? `${op.list.length} of your pages are cited${compact && op.list.length > 6 ? ', the top six here' : ''}. Each number is how many of that assistant's latest answers link to the page, counted once an answer. Gemini names sites, not pages, so its citations count against the homepage.`
+    ? `${op.list.length} of your pages are cited${compact && op.list.length > 6 ? ', the top six here' : ''}. Each number is how many of that assistant's latest answers link to the page, counted once an answer. Open a page to see the questions behind it. Gemini names sites, not pages, so its citations count against the homepage.`
     : 'No assistant cites any of your pages yet.';
   return `<style>${OWN_PAGES_CSS}</style><section class="${compact ? 'ov-sec' : 'sec full'} own-pages" id="own-pages"><h2${compact ? ' class="ov-h2"' : ''}>${compact ? '<span class="ov-eyebrow">Your pages<span class="sr">. </span></span>What the AI reads' : 'Your pages the assistants cite'}</h2>
     <p class="${compact ? 'ov-body' : 'sec-note'}">${intro}</p>
     ${op.list.length ? `<div class="table-wrap"><table class="own-table"><thead><tr><th>Page</th>${op.engines.map((e) => `<th class="r">${ENGINE_SHORT[e] || esc(e)}</th>`).join('')}<th class="r">In all</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><th scope="row">Answers checked</th>${op.engines.map((e) => `<td class="r">${op.answers[e] || 0}</td>`).join('')}<td></td></tr></tfoot></table></div>` : ''}
     ${missed}${compact && link ? `<p><a class="ov-link" href="${esc(link)}">Every page, every assistant</a></p>` : ''}</section>`;
+}
+
+/* ---------- One of your pages, every answer that cites it ---------- */
+
+// For one page: each assistant's latest answers that link to it (counted on its own, never
+// blended), the questions behind them, what the assistants searched first, and the other sites
+// linked in the same answers. items: [{ engine, rows }] as above.
+export function citedPageOf({ brand, items = [], path }) {
+  const want = String(path || '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase() || '/';
+  const mine = isMine(domainsOf(brand));
+  const cp = { path: want, url: '', title: '', total: 0, engines: [], prompts: new Map(), searched: new Map(), alongside: new Map() };
+  const bump = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+  for (const it of items) {
+    const e = { engine: it.engine, answers: 0, cites: 0, named: 0 };
+    for (const r of it.rows || []) {
+      if (r.status !== 'done') continue;
+      e.answers++;
+      const key = r.prompt_id || r.prompt_text;
+      const pr = cp.prompts.get(key) || { text: r.prompt_text, grp: r.grp, by: {}, cited: 0 };
+      const cell = pr.by[it.engine] || { asked: 0, cited: 0, first: null };
+      cell.asked++;
+      let hit = false;
+      const others = new Set();
+      for (const c of citesOf(r)) {
+        const p = pathOf(c?.url || '');
+        if (!p) continue;
+        if (!mine(p.host)) {
+          others.add(p.host);
+          continue;
+        }
+        if (p.path !== want) continue;
+        hit = true;
+        if (!cp.url) cp.url = `https://${p.host}${p.path === '/' ? '/' : `${p.path}/`}`;
+        if (!cp.title && c.title && !/^https?:/i.test(c.title)) cp.title = String(c.title).slice(0, 120);
+      }
+      if (hit) {
+        cell.cited++;
+        cell.first ??= r.id;
+        pr.cited++;
+        e.cites++;
+        cp.total++;
+        if (Number(r.brand_named)) e.named++;
+        for (const h of others) bump(cp.alongside, h);
+        let qs = [];
+        try {
+          qs = typeof r.queries === 'string' ? JSON.parse(r.queries || '[]') : r.queries || [];
+        } catch {
+          qs = [];
+        }
+        for (const q of new Set((Array.isArray(qs) ? qs : []).filter((q) => typeof q === 'string').map((q) => q.trim().toLowerCase()).filter(Boolean))) bump(cp.searched, q);
+      }
+      pr.by[it.engine] = cell;
+      cp.prompts.set(key, pr);
+    }
+    cp.engines.push(e);
+  }
+  const top = (m, n) => [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
+  return {
+    ...cp,
+    prompts: [...cp.prompts.values()].filter((p) => p.cited).sort((a, b) => b.cited - a.cited || String(a.grp).localeCompare(String(b.grp))),
+    searched: top(cp.searched, 15),
+    alongside: top(cp.alongside, 10),
+  };
+}
+
+export function citedPageTab({ brand, cp, back }) {
+  const label = cp.path === '/' ? 'Homepage' : cp.path;
+  const links = `<p class="cited-links">${cp.url ? `<a class="ov-link out" href="${esc(cp.url)}" rel="noopener" target="_blank">Open the page${ARROW}</a>` : ''}<a class="ov-link" href="${esc(back)}">Every page</a></p>`;
+  if (!cp.total) {
+    return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'Your page in AI answers', title: label, copy: 'No assistant links to this page in its latest run.', under: links })}`;
+  }
+  const n = cp.engines.filter((e) => e.cites).length;
+  const copy = `${cp.title ? `${esc(cp.title)}. ` : ''}Linked in ${cp.total} ${cp.total === 1 ? 'answer' : 'answers'} from ${n === 1 ? 'one assistant' : `${n} assistants`}, each from its latest run and counted on its own.`;
+  const stats = cp.engines.map((e) => stat({ value: `${e.cites} of ${e.answers}`, label: engineName(e.engine), about: 'assistant', caption: e.cites ? `Answers that link to this page. ${e.named} of them name you.` : 'Not linked in its latest run.' })).join('');
+  const shown = cp.engines.filter((e) => e.answers);
+  const rows = cp.prompts.map((p) => `<tr><th scope="row">${esc(p.text)}<span class="url">${esc(groupLabel(brand, p.grp))}</span></th>${shown.map((e) => {
+    const c = p.by[e.engine];
+    if (!c) return '<td class="r"><span class="muted">–</span></td>';
+    return `<td class="r">${c.cited ? `<a href="/admin/brands/${esc(brand.slug)}/answers/${c.first}/">${c.cited} of ${c.asked}</a>` : `<span class="muted">0 of ${c.asked}</span>`}</td>`;
+  }).join('')}</tr>`).join('');
+  const gemini = shown.some((e) => e.engine === 'gemini') ? ' Gemini names sites, not pages, so it only counts against the homepage.' : '';
+  const searched = cp.searched.length
+    ? `<section class="sec full own-pages"><h2>What the assistants searched first</h2><p class="sec-note">The web searches the assistants ran before the answers that link here. Being found for these is how the page got read.</p><ol class="cited-list">${cp.searched.map(([q, c]) => `<li>${esc(q)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
+    : '';
+  const alongside = cp.alongside.length
+    ? `<section class="sec full own-pages"><h2>Linked alongside it</h2><p class="sec-note">The other sites linked in the same answers: what your page is read next to.</p><ol class="cited-list">${cp.alongside.map(([h, c]) => `<li>${esc(h)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
+    : '';
+  return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'Your page in AI answers', title: label, copy, under: links })}
+  <section class="ov-sec"><dl class="ov-stats">${stats}</dl></section>
+  <section class="sec full own-pages"><h2>The questions that led here</h2><p class="sec-note">Each question is asked several times. The numbers are how many of those answers link to this page; open one to read the answer.${gemini}</p>
+    <div class="table-wrap"><table class="own-table"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${ENGINE_SHORT[e.engine] || esc(e.engine)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
+  ${searched}${alongside}`;
 }
 
 export const OWN_PAGES_CSS = `
@@ -127,4 +227,9 @@ export const OWN_PAGES_CSS = `
 .own-table .r { text-align: right; white-space: nowrap; }
 .own-missed { margin-top: 24px; }
 .own-missed a { color: inherit; }
+.own-table td a { color: inherit; }
+.cited-links { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
+.cited-list { margin: 24px 0 0; padding: 0; list-style: none; }
+.cited-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 400 16px/1.4 var(--display); }
+.cited-list li span { color: var(--muted); white-space: nowrap; }
 `;

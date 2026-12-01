@@ -675,3 +675,8 @@ an "In all" count (never a blended rate), with the pages people land on most in 
 audit that no assistant cites ("Visited but never cited"). The full table is on Found in AI (All
 assistants); the Overview shows the top six under "What the AI reads", after the spotlight. Gemini
 names sites, not pages, so its citations count against the homepage.
+
+Each page in either table opens its own page (`/ai-all/?cited=<path>`, `citedPageOf` and
+`citedPageTab`): how many of each assistant's latest answers link to it, the questions behind them
+(each cell links to the first answer that cites it), the web searches the assistants ran before
+those answers, and the other sites linked in the same answers. At the client link it is `ai/?cited=`.
