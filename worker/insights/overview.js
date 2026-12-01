@@ -380,7 +380,7 @@ function journeyBlock(o) {
   if (!o.x && !o.ai) return '';
   const shop = o.x?.goal?.shop;
   const x = o.x;
-  const cell = (big, small, chg = null, blue = false) => `<td><b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(null, small)}${chg ? badge(chg) : ''}</td>`;
+  const cell = (big, small, chg = null, blue = false) => `<td>${chg ? badge(chg) : ''}<b${blue ? ' class="blue"' : ''}>${big}</b>${capLine(null, small)}</td>`;
   const none = (why) => `<td class="ov-quiet">${esc(why)}</td>`;
   const uk = o.search?.uk;
   const g = o.google;
@@ -436,6 +436,7 @@ function floorBlock(o, h, media, days) {
       ${heading('Behaviour', 'On the shop floor', 2, has ? behaviourHeadline(b) : 'Connect Microsoft Clarity to see where people get stuck: rage clicks, dead clicks and quick backs, page by page.')}
       ${two}
       ${link(h.behaviour, has ? 'The pages to look at first' : 'Connect Clarity')}
+      ${media.page ? `<p class="ov-floor-cap">In the picture: ${esc(path(media.page.url))}, ${media.page.from === 'ga4' ? 'your most visited landing page after the homepage, in GA4' : 'your busiest page after the homepage, in Clarity'}${media.page.taken_at ? `. Taken ${esc(fmtDate(media.page.taken_at))}` : ''}.</p>` : ''}
     </div>
   </section>`;
 }
@@ -843,7 +844,7 @@ body.site .totals dt { order: 2; margin-top: 16px; }
 body.site .totals p { order: 3; }
 body.site .steps li { grid-template-columns: 112px minmax(0, 1fr); }
 body.site .rcard, body.site .desc-card, body.site .site-card { padding: 24px 0 0; background: transparent; border-top: 1px solid var(--line); }
-body.site .desc-card.me, body.site .desc-card.you { border: 0; border-top: 2px solid var(--blue); }
+body.site .desc-card.me, body.site .desc-card.you { border: 0; border-top: 2px solid var(--blue); outline: 0; }
 body.site .bh-body .n { font: 500 64px/0.9 var(--display); }
 body.site .bh-body h3 { margin-top: 16px; font-size: 26px; text-transform: uppercase; }
 /* Changes are tags (tone.js): solid for good news, outlined for bad, grey for no change. Blue stays the brand accent only. */
@@ -898,8 +899,8 @@ body.site .steps.wins .n { font-size: 38px; }
 .ai-field .score-list li.me, .ai-field .score-list li.me .pts { color: var(--blue); }
 .ai-field .score-list .who small, .field .nm small { margin-left: 8px; padding: 2px 6px; border: 1px solid var(--blue); font: 500 11px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink); vertical-align: middle; }
 /* The homepage peeks a little way down the page and back, like the recordings on the site. */
-.ov-screen.tall img { animation: ov-peek 14s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
-@keyframes ov-peek { 0%, 18% { transform: translateY(0); } 44%, 62% { transform: translateY(max(calc(-100% + 100cqh), -90cqh)); } 88%, 100% { transform: translateY(0); } }
+.ov-screen.tall img { animation: ov-peek 12s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+@keyframes ov-peek { 0%, 4% { transform: translateY(0); } 42%, 52% { transform: translateY(max(calc(-100% + 100cqh), -90cqh)); } 92%, 100% { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .ov-screen.tall img { animation: none; } }
 /* Visits: the funnel takes half the width, like the blocks below it. */
 body.site .fn .changed-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1077,7 +1078,7 @@ body.site .sheet > .sub-tabs + :not(.ov-hero):not(.run-strip):not(.summary), bod
 /* At a glance: the numbers sit as close under the heading as the other sections' content. */
 .ov-sec > .ov-stats { margin-top: 40px; }
 /* The journey: the change badge under each number and its words. */
-.ov-table td .chg-badge-line { margin: 16px 0 0; }
+.ov-table td .chg-badge-line { margin: 0 0 16px; }
 /* What to do next has a line above it, as the section under it does. */
 .ov-floor + .ov-sec { border-top: 1px solid var(--line); }
 /* The detail opens straight into its first section, without a line under the grey bar. */
@@ -1146,4 +1147,29 @@ body .ov-dark .chg-badge:has(> svg.g.up) { background: #ffffff; color: #111111; 
   .listed-table tbody td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font: 500 12px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
   .listed-table tbody td:first-child .pg { grid-template-columns: 24px minmax(0, 1fr); }
 }
+
+/* ---- QA round 9, 1 December 2026 ---- */
+/* Big screens, as on anthonyis.uk: past 2560px the page margin grows so the content stops at
+   2512px and centres, while bands, the bars and the shop floor picture keep running to the edges. */
+@media (min-width: 2560px) {
+  body.site { --pm: calc((100vw - 2560px) / 2 + 24px); }
+  body.site :is(.bar, .sheet > .tabs-row, .sheet > .sub-tabs, .ov-band, .ov-hero:not(.with-phone), .summary) { padding-left: var(--pm); padding-right: var(--pm); }
+  body.site .sheet > :is(.ov-sec, .sec, .ga-more, .tools, .ov-stats, h1, h2, .mast, .doc-tabs, p, .runs-client, .run-strip, .ov-edit) { margin-left: var(--pm); margin-right: var(--pm); }
+  body.site .sheet > :not(.mast):not(.doc-tabs):not(.tabs-row):not(.sub-tabs):not(.menu-sheet):not(.ov-hero):not(.ov-band):not(.ov-floor):not(.ov-sec):not(.ov-edit):not(.summary):not(.tools):not(.run-strip) { margin-left: var(--pm); margin-right: var(--pm); }
+  .ov-floor > .ov-copy { padding-right: var(--pm); }
+  .ov-floor > .ov-copy:only-child { padding-left: var(--pm); }
+  .ov-hero.with-phone > .ov-copy { padding-left: var(--pm); }
+}
+/* A headline number's note (the question list changed) on its own line under the caption. */
+.ov-cap-note { order: 4; margin: 8px 0 0; font: 400 13px/1.45 var(--serif); color: var(--muted); }
+/* The shop floor: a caption at the foot of the picture, saying which page it is and why. */
+.ov-floor > .ov-copy:has(> .ov-floor-cap) { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding-bottom: 0; }
+.ov-floor > .ov-copy:has(> .ov-floor-cap) > :first-child { margin-top: auto; }
+.ov-floor-cap { margin: auto 0 0; padding: 16px 0 24px; border-top: 1px solid var(--line); font: 400 14px/1.45 var(--serif); color: var(--muted); }
+@media (max-width: 1023px) { .ov-floor-cap { margin-top: 40px; } .ov-floor > .ov-copy:has(> .ov-floor-cap) { padding-bottom: 40px; } }
+/* GA4: the period, big and plain. */
+.ga-period { margin: 0; font: 400 14px/1.5 var(--serif); color: var(--muted); }
+.ga-period b { display: block; margin-bottom: 8px; font: 500 40px/1 var(--display); text-transform: uppercase; color: var(--ink); }
+/* Where you win: a readable line length. */
+body.site .steps.wins .win { max-width: 676px; }
 `;

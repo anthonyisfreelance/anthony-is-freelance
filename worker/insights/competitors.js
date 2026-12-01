@@ -437,7 +437,9 @@ export const COMPETITOR_CSS = `
 .desc-card.me { outline: 2px solid var(--blue); outline-offset: -2px; }
 .desc-card .lbl { font: 500 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .desc-card ul { margin: 8px 0 0; padding-left: 18px; font: 400 14px/1.5 var(--serif); }
-.sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.sites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1100px) { .sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .sites { grid-template-columns: 1fr; } }
 .site-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 16px; background: var(--box); }
 .site-card .ov-phone { margin: 0; }
 .site-card .noshot { display: block; width: 100%; aspect-ratio: 1 / 1; background: var(--box); }

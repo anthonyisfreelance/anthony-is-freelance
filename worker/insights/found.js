@@ -32,10 +32,11 @@ export function aiAllTab({ brand, items = [], href = (e) => e, audit = null }) {
     const d = was == null ? null : rate(c) - was;
     // A changed question list is compared like for like (dashboard.js, likeForLike).
     const chg = c.same ? likeChange(c.same) : d == null ? null : { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} on the run before` : 'Same as the run before', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
-    const like = c.same ? ` ${likeNote(c.same, { what: engine === 'google_aio' ? 'searches that showed an AI Overview both times' : 'questions asked both times' })}` : '';
+    // On its own line, short: the badge already says "like for like".
+    const like = !c.same ? '' : c.same.now == null || c.same.before == null ? 'New question list, so nothing to compare yet.' : `Counted on the ${c.same.questions} ${engine === 'google_aio' ? 'searches with an AI Overview both times' : 'questions asked both times'}: ${c.same.now}% now, ${c.same.before}% then.`;
     const place = c.me.answers ? `${c.tied?.length ? 'Joint ' : ''}${ordinal(c.place)} of ${c.field}.` : 'Not named.';
     const lead = c.top && !c.top.isBrand ? ` ${c.top.name} is named most, in ${c.top.answers}.` : '';
-    return stat({ value: `${rate(c)}%`, label: engineName(engine), about: 'assistant', chg, caption: `${c.me.answers} of ${c.n} ${unitOf(engine)}. ${place}${lead}${like}`, href: href(engine), linkText: 'Open' });
+    return stat({ value: `${rate(c)}%`, label: engineName(engine), about: 'assistant', chg, caption: `${c.me.answers} of ${c.n} ${unitOf(engine)}. ${place}${lead}`, note: like, href: href(engine), linkText: 'Open' });
   });
   return `${tabHero({ eyebrow: 'Every assistant, side by side', title, copy: esc(copy) })}
   <section class="ov-sec ai-all"><dl class="ov-stats">${stats.join('')}</dl>

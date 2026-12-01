@@ -11,13 +11,14 @@ export const heading = (eyebrowText, text, level = 2, body = '') => `<h${level} 
 // One headline number: the change badge, the figure, its label (with "About this number" when there
 // is one), then a hairline and the context in small type.
 // "90 of 90" keeps the numbers big and sets the "of" small, on one line.
-export function stat({ value, label, chg, caption, href, linkText, about = '' }) {
+export function stat({ value, label, chg, caption, href, linkText, about = '', note = '' }) {
   const shown = typeof value === 'string' ? value.replace(/^([^\s<]+) of ([^\s<]+)$/, '<span class="of-pair">$1<small> of </small>$2</span>') : value;
   return `<div class="ov-stat">
     <dd class="ov-chg">${badge(chg)}</dd>
     <dd class="ov-num${value === '–' ? ' none' : ''}">${shown}</dd>
     <dt>${esc(label)}${info(about)}</dt>
     <dd class="ov-cap"><span>${esc(caption)}</span>${href ? `<a class="ov-cap-link" href="${esc(href)}">${esc(linkText)}${ARROW}</a>` : ''}</dd>
+    ${note ? `<dd class="ov-cap-note">${esc(note)}</dd>` : ''}
   </div>`;
 }
 
