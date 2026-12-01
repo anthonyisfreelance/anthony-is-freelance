@@ -4,7 +4,7 @@
 
 import { esc, fmtDate, fmtDateTime, masthead, eyebrow, shell, topBar, backLink } from '../docs/shared.js';
 import { ADMIN_CSS, DASH_CSS, ADMIN_SCRIPT } from '../docs/admin.js';
-import { DASH_STYLES } from './dashboard.js';
+import { DASH_STYLES, EVERY, scheduleLine } from './dashboard.js';
 import { formatPromptList } from './prompts.js';
 import { GA4_CSS, FUNNEL_CSS } from './ga4view.js';
 import { COMPETITOR_CSS } from './competitors.js';
@@ -288,7 +288,7 @@ export function brandsPage({ base, brands, sample = false, notes = '' }) {
       const admin = b.href || `/admin/brands/${b.slug}/overview/`;
       return `<div class="adm-row">
       <div class="c-name"><a href="${esc(admin)}"><b>${esc(b.name)}</b></a><span>${esc((b.match_domains || []).join(', '))}</span></div>
-      <div class="c-meta">${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'}<span>${b.active === 0 ? 'Weekly run off' : `Weekly on ${esc(WEEKDAYS[b.run_weekday] || '')}s`} · ${b.prompt_count} prompts</span></div>
+      <div class="c-meta">${b.last_run ? `Last run ${esc(fmtDateTime(b.last_run))}` : 'No runs yet'}<span>${esc(scheduleLine(b))} · ${b.prompt_count} prompts</span></div>
       <div class="c-act"><a class="ghost small primary" href="${esc(admin)}">Open</a>${sample ? '' : `<a class="ghost small" href="/admin/brands/${esc(b.slug)}/export/" download>Download</a>`}</div>
     </div>`;
     })
@@ -346,7 +346,7 @@ function realQuestions(real, prompts) {
 }
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '', real = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, run_every: 2, active: 0, groups: {} };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -365,10 +365,10 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Clarity project id', `<input name="clarity_project" maxlength="40" pattern="[A-Za-z0-9]+" value="${esc(b.clarity_project || '')}">`, { hint: `Optional, for links into Clarity: the code in the project's address (clarity.microsoft.com/projects/view/<this>/). The Clarity token goes in Cloudflare as a secret${isNew ? ' named after the brand (shown here once it is saved)' : ` named ${claritySecret(b.slug)}`}.` })}
     ${field('Shop or service', `<input name="ga4_goal" maxlength="40" placeholder="Worked out by the audit" value="${esc(b.ga4_goal || '')}">`, { hint: 'Leave empty: the audit works it out from GA4. Purchases mean a shop; otherwise the key event the site records (a form sent) means a service, counted as enquiries. Only fill this in to override it: "purchase" for a shop, or the event to count as an enquiry, such as generate_lead.' })}
     ${field('What an enquiry is worth (£)', `<input name="enquiry_value" inputmode="numeric" maxlength="7" placeholder="Not set" value="${b.enquiry_value ? esc(String(b.enquiry_value)) : ''}">`, { hint: 'Services only, and only if the client has told you. Whole pounds. When set, the report says what the enquiries from search and AI are worth at this value. Leave empty to show no value.' })}
-    ${field('Times each prompt is asked a week', `<input name="asks_per_week" type="number" min="1" max="10" value="${Number(b.asks_per_week) || 3}">`)}
-    ${field('Weekly run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}
+    ${field('How often it runs', `<select name="run_every">${EVERY.map(([n, l]) => `<option value="${n}"${(Number(b.active) ? Number(b.run_every) || 2 : 0) === n ? ' selected' : ''}>${l}</option>`).join('')}</select>`, { hint: 'Each run asks every prompt in every assistant, so it costs the same each time. A baseline only needs Run everything once.' })}
+    ${field('Run day', `<select name="run_weekday">${WEEKDAYS.map((d, i) => `<option value="${i}"${Number(b.run_weekday) === i ? ' selected' : ''}>${d}</option>`).join('')}</select>`, { hint: 'The run starts from 6am UK time that day.' })}
+    ${field('Times each prompt is asked a run', `<input name="asks_per_week" type="number" min="1" max="10" value="${Number(b.asks_per_week) || 3}">`)}
     <label class="check wide"><input type="checkbox" name="uk_only"${b.uk_only ? ' checked' : ''}> <span>GA4: UK visitors only</span></label>
-    ${isNew ? '' : `<label class="check wide"><input type="checkbox" name="active"${b.active ? ' checked' : ''}> <span>Weekly run switched on</span></label>`}
     ${isNew ? '' : `<fieldset class="wide client-tabs"><legend>The client sees</legend>
       <p class="sec-note">The Overview always shows. Each other tab shows once there is data behind it, unless it's switched off here.</p>
       ${SWITCHABLE.map(([k, l]) => `<label class="check"><input type="checkbox" name="show_${k}"${hiddenOf(b).includes(k) ? '' : ' checked'}> <span>${esc(k === 'visits' ? 'Visits and orders (or enquiries)' : l)}</span></label>`).join('')}
@@ -461,10 +461,10 @@ export function placeholderTab(kind, brand) {
 }
 
 export function scheduleTab(brand, { nextRun }) {
-  return `<section class="sec full"><h2>Weekly run</h2>
+  return `<section class="sec full"><h2>Scheduled run</h2>
     <table class="kv"><tbody>
-      <tr><th>Status</th><td>${brand.active ? 'On' : 'Off (switch it on in Settings)'}</td></tr>
-      <tr><th>When</th><td>Every ${esc(WEEKDAYS[brand.run_weekday] || '')}, from 6am UK time</td></tr>
+      <tr><th>Status</th><td>${brand.active ? 'On' : 'Off: runs only when you press Run (change it in Settings)'}</td></tr>
+      ${brand.active ? `<tr><th>When</th><td>${esc(scheduleLine(brand))}, from 6am UK time</td></tr>` : ''}
       <tr><th>Each prompt asked</th><td>${Number(brand.asks_per_week) || 3} times</td></tr>
       ${brand.active && nextRun ? `<tr><th>Next run</th><td>${esc(fmtDate(nextRun, 'long'))}</td></tr>` : ''}
     </tbody></table>

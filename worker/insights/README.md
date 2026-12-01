@@ -65,6 +65,11 @@ lead event (empty for a shop), a UK-only switch, how many times each
   scored by rule only (the scoring model couldn't be reached), with Re-score to put that right. **Stop run** cancels what is
   still waiting, and any answer stuck mid-ask for over two minutes (a request cut off before it
   answered; left alone, it is retried after 10 minutes), so the run completes with what it has. With nothing queued, the cron stops after one query.
+- **How often** (Settings, `brands.run_every`, step 32): every week, every two weeks (the default),
+  every four weeks, or only when Anthony presses Run (`active = 0`). A new client starts on "only
+  when I press Run", so a baseline runs once. The scheduled run is due on the weekday when there
+  is none this ISO week and none in the last `run_every` weeks less a day (`NOT_RUN` in runner.js).
+  Each run asks every prompt in every assistant, so it costs the same each time.
 - **The dashboard** shows, for a run: mention rate, average position when named, own site cited,
   the group A against group B gap, the trend across runs (with the launch date marked), a table per
   group, who is named instead (and how often above the brand), the most cited pages and sites, how

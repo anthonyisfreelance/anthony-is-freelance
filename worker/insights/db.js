@@ -378,6 +378,9 @@ export const STEPS = [
   [`ALTER TABLE prompt_ideas ADD COLUMN wordings TEXT NOT NULL DEFAULT '[]'`, `ALTER TABLE prompts ADD COLUMN intent TEXT`],
   // 31: a review of the whole list: a verdict (keep, reword, drop) on each prompt already tracked.
   [`ALTER TABLE prompt_ideas ADD COLUMN verdict TEXT`, `ALTER TABLE prompt_ideas ADD COLUMN prompt_text TEXT`],
+  // 32: how often the scheduled run comes round: every 1, 2 or 4 weeks (brands.active still
+  // switches it off altogether).
+  [`ALTER TABLE brands ADD COLUMN run_every INTEGER NOT NULL DEFAULT 2`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

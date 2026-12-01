@@ -1446,7 +1446,7 @@ if (BASE) {
     const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].indexOf(today);
     const hour = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/London', hour: '2-digit', hourCycle: 'h23' }));
     if (hour < 6) return console.log('       (skipped: before 6am UK)');
-    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), active: true });
+    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), run_every: '1' });
     assert.equal(save.ok, true, save.error);
     // wrangler dev --test-scheduled: the cron, as Cloudflare would call it.
     const cronUrl = `${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`;
@@ -1458,6 +1458,13 @@ if (BASE) {
     assert.equal(await weekly(), 1, 'once a week');
     const sched = await get(`/admin/brands/${slug}/schedule/`).then((x) => x.text());
     assert.match(sched, new RegExp(`Every ${today}`));
+    // Every two weeks: last week's run counts, so nothing starts; and the Settings show the choice.
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), run_every: '2' });
+    assert.match(await get(`/admin/brands/${slug}/schedule/`).then((x) => x.text()), new RegExp(`Every other ${today}`));
+    assert.match(await get(`/admin/brands/${slug}/settings/`).then((x) => x.text()), /<option value="2" selected>Every two weeks<\/option>/);
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), run_every: '0' });
+    assert.match(await get(`/admin/brands/${slug}/schedule/`).then((x) => x.text()), /runs only when you press Run/);
+    await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: String(day), run_every: '1' });
   });
 
   await test('tabs: GA4, Reports and Schedule load', async () => {

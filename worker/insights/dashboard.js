@@ -19,6 +19,15 @@ import { isDark, cleanColour } from './screen.js';
 import { engineName, GEMINI_PRICE } from './engine.js';
 import { bigArrow, words } from './tone.js';
 
+// How often the scheduled run comes round, in words: "Every other Monday", or off.
+export const EVERY = [[1, 'Every week'], [2, 'Every two weeks'], [4, 'Every four weeks'], [0, 'Only when I press Run']];
+export function scheduleLine(b) {
+  if (!Number(b.active)) return 'Runs only when you press Run';
+  const day = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][b.run_weekday] || '';
+  const n = Number(b.run_every) || 1;
+  return n === 1 ? `Every ${day}` : n === 2 ? `Every other ${day}` : `Every fourth ${day}`;
+}
+
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const pctText = (n, d) => (d ? `${pct(n, d)}%` : '–');
 const pos = (p) => (p == null || Number.isNaN(p) ? '–' : (Math.round(p * 10) / 10).toFixed(1));
@@ -792,7 +801,7 @@ function runBar({ brand, run, promptCount, progress, sample = false, engine = 'c
        ${run ? `<button type="button" class="ghost small" data-action="rescore" data-token="${sample ? 'SAMPLE' : run.id}" data-label="Re-score this run" data-confirm="Score every answer again?" data-wait="Queuing the answers for scoring…">Re-score this run</button>` : ''}`;
   const status = running && g
     ? `<div class="grow" ${sample ? '' : 'id="progress" '}data-run="${run.id}"><p data-text>${esc(g.label)}</p><span class="meter"><span style="width:${g.percent}%"></span></span></div>`
-    : `<div class="grow">${run ? `Showing the run of ${esc(fmtDateTime(run.started_at))}` : 'No runs yet'}<span>${run?.engine === 'google_aio' ? `${plural(run.total, 'top search', 'top searches')} from Search Console, each checked once` : `${promptCount} prompts, each asked ${plural(Number(brand.asks_per_week) || 3, 'time')}`}. Weekly run ${brand.active ? 'on' : 'off'}.</span></div>`;
+    : `<div class="grow">${run ? `Showing the run of ${esc(fmtDateTime(run.started_at))}` : 'No runs yet'}<span>${run?.engine === 'google_aio' ? `${plural(run.total, 'top search', 'top searches')} from Search Console, each checked once` : `${promptCount} prompts, each asked ${plural(Number(brand.asks_per_week) || 3, 'time')}`}. ${esc(scheduleLine(brand))}.</span></div>`;
   return `<div class="run-bar">${status}${buttons}</div>`;
 }
 

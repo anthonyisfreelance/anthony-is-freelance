@@ -51,6 +51,7 @@ export const SAMPLE_BRAND = {
   uk_only: 1,
   asks_per_week: 3,
   run_weekday: 1,
+  run_every: 2,
   active: 1,
 };
 
