@@ -41,6 +41,31 @@ export function aiAllTab({ brand, items = [], href = (e) => e, audit = null }) {
   ${ownPagesSection(ownPagesOf({ brand, items, audit }))}`;
 }
 
+/* ---------- Facts for the questions box ---------- */
+
+// One line a fact, every assistant counted on its own (chat.js answers only from these).
+export function assistantFacts({ brand, items = [], audit = null }) {
+  const list = items.map((it) => ({ ...it, c: competitorsOf(it.rows, brand, it.prevRows) })).filter((x) => x.c.n);
+  if (!list.length) return [];
+  const f = [`AI assistants checked: ${list.map((x) => engineName(x.engine)).join(', ')}. Each is asked the same questions and counted on its own; their numbers are never added together or averaged.`];
+  for (const { engine, c } of list) {
+    const was = c.me.before?.rate;
+    const place = c.me.answers ? `${c.tied?.length ? 'joint ' : ''}${ordinal(c.place)} of ${c.field} businesses named` : 'not named';
+    const lead = c.top && !c.top.isBrand ? ` The business it names most is ${c.top.name}, in ${c.top.answers}.` : '';
+    f.push(`${engineName(engine)}: names ${brand.name} in ${c.me.answers} of ${c.n} ${unitOf(engine)} (${c.me.rate}%), ${place}${was == null ? '' : `, against ${was}% in the run before`}.${lead}`);
+  }
+  if (list.length > 1) {
+    const s = [...list].sort((a, b) => b.c.me.rate - a.c.me.rate);
+    f.push(`The assistant that names ${brand.name} most often is ${engineName(s[0].engine)} (${s[0].c.me.rate}%); least often, ${engineName(s[s.length - 1].engine)} (${s[s.length - 1].c.me.rate}%).`);
+  }
+  const op = ownPagesOf({ brand, items, audit });
+  if (op.list.length) {
+    f.push(`${brand.name}'s own pages linked in the assistants' latest answers: ${op.list.length}. Most linked: ${op.list.slice(0, 5).map((p) => `${p.path === '/' ? 'the homepage' : p.path} (${op.engines.filter((e) => p.by[e]).map((e) => `${ENGINE_SHORT[e] || e} ${p.by[e]}`).join(', ')})`).join('; ')}.`);
+  }
+  if (op.missed.length) f.push(`Most visited pages (visits by people from any source, in Google Analytics) that no assistant links to: ${op.missed.map((m) => `${m.path === '/' ? 'the homepage' : m.path} (${m.sessions} visits)`).join(', ')}.`);
+  return f;
+}
+
 /* ---------- Your pages the assistants cite ---------- */
 
 // The client's own pages cited in each assistant's latest answers, counted once an answer, side by

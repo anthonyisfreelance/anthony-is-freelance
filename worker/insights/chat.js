@@ -21,7 +21,7 @@ const pc = (r) => (r == null ? null : `${r < 10 ? Math.round(r * 10) / 10 : Math
 
 // Everything the answer may draw on, one fact a line.
 export function reportFacts(o, checks = null) {
-  const f = [...headlineFacts(o)];
+  const f = [...headlineFacts(o), ...(o.assistantFacts || [])];
   if (o.ai?.rivals?.length) f.push(`Businesses ChatGPT names most: ${o.ai.rivals.slice(0, 5).map((r) => `${r.name} (${r.rate}%)`).join(', ')}.`);
   if (o.ai?.listed?.length) f.push(`Sites AI answers cite that list competitors and not ${o.brand.name}: ${o.ai.listed.slice(0, 3).map((l) => l.domain).join(', ')}.`);
   for (const r of (o.positions?.nearly || []).slice(0, 3)) f.push(`Google: "${r.query}" is on page two, at position ${Math.round(r.position * 10) / 10}.`);
@@ -54,6 +54,7 @@ export function reportFacts(o, checks = null) {
 const INSTRUCTIONS = `You answer a client's questions about their search and discovery report. A freelance Shopify designer, Anthony Bliss, sends it to them each month. It says how people find their business on Google and in AI answers such as ChatGPT, what happens when they visit, and what to do next.
 
 Rules:
+- The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
