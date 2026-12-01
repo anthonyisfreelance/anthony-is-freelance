@@ -1109,4 +1109,30 @@ body.site h2.answer-q + .sec { border-top: 0; }
   /* Numbered lists: the number above its words, so neither runs into the other. */
   body.site .steps li { grid-template-columns: 1fr; gap: 8px; }
 }
+
+/* ---- QA round 8, 1 December 2026 ---- */
+/* The grey second row stays under the menu as the page scrolls (--nav-h and --stick are set by the
+   page script from the rows' real heights). */
+body.site .sheet > .sub-tabs { position: sticky; top: var(--nav-h, 0px); z-index: 39; }
+/* On the dark spotlight, a change upwards is black on white. */
+body .ov-dark .chg-badge:has(> svg.g.up) { background: #ffffff; color: #111111; }
+/* A headline number's link: its own arrow, right aligned and level with the top of the caption. */
+.ov-cap:has(> .ov-cap-link) { justify-content: space-between; gap: 24px; }
+.ov-cap-link { flex: none; display: inline-flex; align-items: center; gap: 4px; font: 500 14px/1.35 var(--display); text-transform: uppercase; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.ov-cap-link .ov-ar { width: 14px; height: 14px; }
+@media (max-width: 900px) {
+  /* The journey on a phone: each step's change badge above its number, as in the numbers at a glance. */
+  .ov-table td:not(.ov-quiet) { display: flex; flex-direction: column; align-items: flex-start; }
+  .ov-table td::before { order: -2; }
+  .ov-table td .chg-badge-line { order: -1; margin: 0 0 12px; }
+  /* Where to get listed: each page on its own, then who is named and the two counts, labelled. */
+  body.site .listed-table { min-width: 0; }
+  .listed-table thead { display: none; }
+  .listed-table tbody tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  .listed-table tbody td { display: block; padding: 0; border: 0; text-align: left !important; }
+  .listed-table tbody td:first-child, .listed-table tbody td:nth-child(2) { grid-column: 1 / -1; }
+  .listed-table tbody td + td { margin-top: 12px; }
+  .listed-table tbody td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font: 500 12px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .listed-table tbody td:first-child .pg { grid-template-columns: 24px minmax(0, 1fr); }
+}
 `;

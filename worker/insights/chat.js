@@ -146,8 +146,8 @@ const ICON_CLOSE = '<svg class="ic ic-close" width="18" height="18" viewBox="0 0
 export function askBox(post, left) {
   return `<aside class="ask" id="ask" data-post="${post}"><button type="button" class="ask-open" aria-expanded="false" aria-controls="ask-panel">${ICON_ASK}${ICON_CLOSE}<span class="when-closed">Ask about this report</span><span class="when-open">Close</span></button>
     <div class="ask-panel" id="ask-panel" hidden><p class="ask-h">Ask about this report</p><div class="ask-log" aria-live="polite"></div>
-    <form class="ask-form"><label class="sr" for="ask-q">Your question</label><textarea id="ask-q" maxlength="400" rows="3" placeholder="For example: why did visits from Google drop?"></textarea>
-    <button type="submit" class="btn">Ask</button>${left == null ? '' : `<p class="ask-note"><span class="ask-left">${left}</span> of ${MONTHLY} questions left this month.</p>`}</form></div></aside>`;
+    <div class="ask-form"><label class="sr" for="ask-q">Your question</label><textarea id="ask-q" maxlength="400" rows="3" placeholder="For example: why did visits from Google drop?"></textarea>
+    <button type="button" class="btn">Ask</button>${left == null ? '' : `<p class="ask-note"><span class="ask-left">${left}</span> of ${MONTHLY} questions left this month.</p>`}</div></div></aside>`;
 }
 
 export const ASK_CSS = `

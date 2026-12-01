@@ -46,6 +46,24 @@ export const INFO = {
     how: 'Each answer lists the pages it read. This counts the answers where at least one of those pages is on your site. It includes questions that already name you.',
     from: AI_FROM,
   },
+  'own-pages': {
+    title: 'Your pages the assistants cite',
+    what: 'Your own pages that the AI assistants link to in their answers, assistant by assistant.',
+    how: "From each assistant's latest run. A page counts once an answer, however many times that answer links to it. Each assistant has its own column and the numbers are never blended into one rate. Gemini names sites, not pages, so its links count against the homepage.",
+    from: 'The links in the answers to the questions asked every week, from the UK.',
+  },
+  'never-cited': {
+    title: 'Visited but never cited',
+    what: 'Your most visited pages that none of the assistants link to in their latest answers.',
+    how: "The visits are people, not AI: every visit that started on the page, from any source (Google, AI assistants, direct, social), in the latest GA4 audit's period. The report can see that no assistant linked a page, not why. Usually another page answers the question better, or the page isn't found for the web searches the assistant runs before it answers. Open a cited page to see those searches.",
+    from: `${GA4_FROM} The links come from each assistant's latest run.`,
+  },
+  'searched-first': {
+    title: 'What the assistants searched first',
+    what: 'The web searches an assistant ran, in its own words, before writing an answer that links to this page.',
+    how: 'Each search counts once an answer. Not every assistant shares its searches: ChatGPT, Claude and Perplexity do; Gemini and Google only sometimes.',
+    from: 'The search details each assistant sends back with its answer.',
+  },
   share: {
     title: 'Share of business mentions',
     what: 'Of every time any business is named in these answers, the share that is you.',
