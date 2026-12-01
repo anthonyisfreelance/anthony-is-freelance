@@ -7,8 +7,8 @@
 //      progress page asks for the next batch every few seconds. On the cron alone a run of 90
 //      answers takes about 25 minutes, and a whole issue (every assistant) a little over an hour,
 //      so nothing needs a page left open.
-//   3. The same cron starts each brand's weekly run on its weekday (after INSIGHTS_RUN_HOUR, UK
-//      time, default 6), once per ISO week.
+//   3. The same cron starts each brand's scheduled run on its weekday (after INSIGHTS_RUN_HOUR, UK
+//      time, default 6), every 1, 2 or 4 weeks (brands.run_every), unless it's switched off.
 //   4. A failed answer is retried twice, then marked failed. Rate limits don't use up a try.
 //      A run is finished when nothing in it is pending; failures are counted, not hidden. A run
 //      that ends with fewer than half its answers isn't a result: it is marked failed (or
@@ -358,25 +358,29 @@ export async function workBatches(env) {
   return { parallel: parts, ...own, claimed: own.claimed + parts.reduce((t, p) => t + (p.claimed || 0), 0) };
 }
 
+// A brand's scheduled run is due on its weekday when there's none this week and none in the last
+// run_every weeks (less a day, so the same weekday comes round). Binds: the ISO week, then now.
+const NOT_RUN = `NOT EXISTS (SELECT 1 FROM runs r WHERE r.brand_id = b.id AND r.kind = 'weekly'
+  AND (r.week = ? OR r.started_at > strftime('%Y-%m-%dT%H:%M:%fZ', ?, '-' || (max(1, coalesce(b.run_every, 1)) * 7 - 1) || ' days')))`;
+
 export async function cron(env, when = new Date()) {
   const d = db(env);
   const clock = ukClock(when);
+  const at = when.toISOString();
   const hourOk = clock.hour >= (Number(env.INSIGHTS_RUN_HOUR) || 6);
   // One query decides whether there is anything to do.
   const s = await d
     .prepare(`SELECT
       (SELECT count(*) FROM answers WHERE status = 'pending' OR status = 'working') AS answers,
       (SELECT count(*) FROM scores WHERE (status IN ('pending', 'partial') AND tries < ?) OR status = 'scoring') AS scores,
-      (SELECT count(*) FROM brands b WHERE b.active = 1 AND b.run_weekday = ? AND ? = 1
-        AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.brand_id = b.id AND r.kind = 'weekly' AND r.week = ?)) AS due`)
-    .bind(MAX_TRIES, clock.weekday, hourOk ? 1 : 0, clock.week)
+      (SELECT count(*) FROM brands b WHERE b.active = 1 AND b.run_weekday = ? AND ? = 1 AND ${NOT_RUN}) AS due`)
+    .bind(MAX_TRIES, clock.weekday, hourOk ? 1 : 0, clock.week, at)
     .first();
   const out = { started: [], batch: null };
   if (s.due) {
     const { results } = await d
-      .prepare(`SELECT * FROM brands b WHERE b.active = 1 AND b.run_weekday = ?
-        AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.brand_id = b.id AND r.kind = 'weekly' AND r.week = ?)`)
-      .bind(clock.weekday, clock.week)
+      .prepare(`SELECT * FROM brands b WHERE b.active = 1 AND b.run_weekday = ? AND ${NOT_RUN}`)
+      .bind(clock.weekday, clock.week, at)
       .all();
     for (const b of results) {
       try {

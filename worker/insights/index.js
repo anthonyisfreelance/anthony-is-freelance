@@ -536,7 +536,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     media.headline = await headlineFor(env, o);
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
-    const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
+    const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? await nextRunDay(env, brand) : null, days: clarity });
     // Your pages the assistants cite, from each one's latest finished run.
     const own = (await Promise.all((await engines()).map(async (engine) => {
       const r = (await trendOf(env, brand.id, engine, as)).find((x) => x.status === 'complete' && x.n);
@@ -560,7 +560,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const shown = list.filter((w) => !as || w.done_on <= as);
     return page({ base, brand, active: tab, content: walkthroughTab({ brand, list: shown, shop: goalFor(brand, audit).shop, today: ukClock().day }) });
   }
-  if (tab === 'schedule') return html(await shell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
+  if (tab === 'schedule') return html(await shell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: await nextRunDay(env, brand) }) }));
   if (tab === 'ai-all' && rest.length === 1) {
     // Found in AI: the last two finished runs of each assistant, side by side.
     const items = await assistantItems(env, brand, as);
@@ -854,13 +854,21 @@ function download(env, ctx, brands, { all = false } = {}) {
   return response;
 }
 
-function nextRunDay(brand) {
+// The next scheduled run: the brand's weekday, once run_every weeks have passed since the last one.
+async function nextRunDay(env, brand) {
   const c = ukClock();
-  let days = (Number(brand.run_weekday) - c.weekday + 7) % 7;
-  if (days === 0 && c.hour >= 6) days = 7;
-  const d = new Date(`${c.day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+  const last = await db(env).prepare(`SELECT max(started_at) AS at FROM runs WHERE brand_id = ? AND kind = 'weekly'`).bind(brand.id).first();
+  const from = new Date(`${c.day}T12:00:00Z`);
+  if (last?.at) {
+    const ok = new Date(`${last.at.slice(0, 10)}T12:00:00Z`);
+    ok.setUTCDate(ok.getUTCDate() + (Math.max(1, Number(brand.run_every) || 1) * 7 - 1));
+    if (ok > from) from.setTime(ok.getTime());
+  }
+  const fromDay = from.toISOString().slice(0, 10);
+  let days = (Number(brand.run_weekday) - from.getUTCDay() + 7) % 7;
+  if (days === 0 && fromDay === c.day && c.hour >= 6) days = 7;
+  from.setUTCDate(from.getUTCDate() + days);
+  return from.toISOString().slice(0, 10);
 }
 
 const TREND_SQL = `SELECT r.id, r.kind, r.engine, r.status, r.started_at, r.completed_at, r.attempts, r.total,
@@ -1061,11 +1069,19 @@ function brandFields(f, { isNew }) {
     uk_only: f.uk_only ? 1 : 0,
     asks_per_week: Math.min(10, Math.max(1, Math.round(Number(f.asks_per_week) || 3))),
     run_weekday: Math.min(6, Math.max(0, Math.round(Number(f.run_weekday ?? 1)))),
-    active: f.active === undefined ? 1 : f.active ? 1 : 0,
+    // How often: 1, 2 or 4 weeks, or 0 for only when Anthony presses Run (a baseline). A new client
+    // starts on 0, so nothing runs again until he chooses. Older forms send the active switch.
+    ...runEvery(f, isNew),
     // Tabs switched off for the client view (the Settings form sends each switch as true or false;
     // a save without them leaves every tab on). A new brand starts with every tab on.
     client_hidden: isNew ? '[]' : JSON.stringify(SWITCHABLE.map(([k]) => k).filter((k) => f[`show_${k}`] === false)),
   };
+}
+
+function runEvery(f, isNew) {
+  if (f.run_every === undefined) return { active: f.active === undefined ? (isNew ? 0 : 1) : f.active ? 1 : 0, run_every: 2 };
+  const n = Number(f.run_every);
+  return [1, 2, 4].includes(n) ? { active: 1, run_every: n } : { active: 0, run_every: 2 };
 }
 
 async function act(env, body, ctx, request, base) {
@@ -1080,9 +1096,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, shopify_domain, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, shopify_domain, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, run_every, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
   }
@@ -1277,8 +1293,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, shopify_domain = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.client_hidden, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, shopify_domain = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, run_every = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.client_hidden, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {
