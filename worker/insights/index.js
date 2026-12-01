@@ -1008,8 +1008,10 @@ async function visibilityTab(env, url, brand, view = {}, engines = ['chatgpt'], 
   const screen = homepageOf(brand)
     ? { src: shot ? `/admin/brands/${brand.slug}/screen/?t=${encodeURIComponent(shot.taken_at)}` : null, tall: shot?.has_tall ? `/admin/brands/${brand.slug}/screen/?tall=1&t=${encodeURIComponent(shot.taken_at)}` : null, url: shot?.url || homepageOf(brand), tint: shot?.tint, taken_at: shot?.taken_at, action }
     : null;
-  const [checks, sites, marks, audit] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id), sourceMarks(env, brand.id), latestAudit(env, brand.id, until(as))]);
-  return { engine, run, content: visibilityContent({ brand, trend, run, rows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites, marks, shop: goalFor(brand, audit).shop }) };
+  // The finished run before this one, so a changed question list is compared like for like.
+  const before = trend.slice(trend.findIndex((r) => r.id === run.id) + 1).find((r) => r.status === 'complete' && r.n);
+  const [checks, sites, marks, audit, prevRows] = await Promise.all([descChecks(env, brand.id), rivalSites(env, brand.id), sourceMarks(env, brand.id), latestAudit(env, brand.id, until(as)), before ? competitorRows(env, before.id) : null]);
+  return { engine, run, content: visibilityContent({ brand, trend, run, rows, prevRows, group, prompt, named, link, answerHref, progress, promptCount, screen, engine, descChecks: checks, sites, marks, shop: goalFor(brand, audit).shop }) };
 }
 
 // The AI assistants with a page in the menu. For Anthony: every one that's switched on, plus any

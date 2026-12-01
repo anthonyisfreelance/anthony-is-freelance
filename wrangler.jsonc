@@ -1,7 +1,8 @@
 {
   // Static site served from Cloudflare Workers static assets.
-  // The worker only runs for /api/* (the form and the test-site comment tool) and the 410s; every other
-  // request goes straight to the files in ./dist. The cron below runs the insights queue.
+  // The worker runs first for pages (any path ending in a slash), /api/* (the form and the test-site
+  // comment tool), the subdomains' own paths and the 410s; files go straight from ./dist. On
+  // anthonyis.uk the worker hands a page straight to ./dist. The cron below runs the insights queue.
   "name": "anthony-is-freelance",
   "compatibility_date": "2026-10-18",
   "main": "./worker/index.js",
@@ -50,6 +51,12 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
+      // Every page (paths ending in a slash, never a file). docs. and insights. are custom domains on
+      // this worker and share its files, so a page of the site asked for on either one must reach the
+      // worker to be sent to anthonyis.uk (toSite in worker/index.js). Without this the whole site
+      // also opened as a copy on both subdomains (found 1 December 2026: ChatGPT was citing
+      // insights.anthonyis.uk/about/). Each page view is one worker request (Workers Free: 100,000 a day).
+      "/*/",
       "/api/*",
       // Client quotes, contracts and invoices on docs.anthonyis.uk (worker/docs/). "/" sends the
       // subdomain's root to anthonyis.uk; on anthonyis.uk itself these paths fall through to the site.

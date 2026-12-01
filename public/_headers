@@ -6,6 +6,10 @@ https://:prefix.:subdomain.workers.dev/*
 https://docs.anthonyis.uk/*
   X-Robots-Tag: noindex
 
+# The same for the insights subdomain: its pages set their own headers, this covers the shared files.
+https://insights.anthonyis.uk/*
+  X-Robots-Tag: noindex
+
 # Built files carry a content hash in their name, so they never change.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

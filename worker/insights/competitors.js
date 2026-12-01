@@ -11,7 +11,7 @@
 
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { db, now, parse } from './db.js';
-import { leaderboard, safeLink, groupKeys, groupLabel, nameList, ordWord } from './dashboard.js';
+import { leaderboard, likeForLike, safeLink, groupKeys, groupLabel, nameList, ordWord } from './dashboard.js';
 import { tabHero } from './hero.js';
 import { info } from './info.js';
 import { phoneTile, topPhone, topCaption } from './parts.js';
@@ -43,7 +43,12 @@ export function openRows(rows, brand) {
 export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   const open = openRows(rows, brand);
   const board = leaderboard(open, brand);
-  const prevBoard = prevRows ? leaderboard(openRows(prevRows, brand), brand) : null;
+  // The run before only compares whole when it asked the same questions. When the list changed,
+  // `same` holds the like-for-like numbers (dashboard.js, likeForLike) and nothing is compared whole:
+  // no `before` on any business and no prevPlace.
+  const prevOpen = prevRows ? openRows(prevRows, brand) : null;
+  const same = likeForLike(open, prevOpen, brand);
+  const prevBoard = prevOpen && !same ? leaderboard(prevOpen, brand) : null;
   const groups = groupKeys(brand, open).map((g) => ({ key: g, label: groupLabel(brand, g), rows: open.filter((r) => r.grp === g) }));
   const byGroup = groups.map((g) => ({ ...g, board: leaderboard(g.rows, brand) }));
 
@@ -146,7 +151,7 @@ export function competitorsOf(rows, brand, prevRows = null, marks = new Map()) {
   // Whoever is named most: first in the list (most answers; the one placed higher on a tie).
   const first = board.list[0];
   const leader = first ? (first.isBrand ? me : rivals[0] || null) : null;
-  return { unsorted: waiting.size, n: board.n, run: null, me, rivals, top: leader, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
+  return { unsorted: waiting.size, n: board.n, run: null, me, rivals, top: leader, place: board.rank, tied: (board.tied || []).map((e) => ({ name: e.name })), field: board.list.length, prevPlace: prevBoard?.rank ?? null, same, groups: byGroup.map((g) => ({ key: g.key, label: g.label, n: g.board.n })), listed, described: rivals.some((r) => r.descriptions.length) || me.descriptions.length > 0 };
 }
 
 /* ---------- Site checks ---------- */

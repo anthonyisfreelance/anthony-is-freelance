@@ -12,7 +12,7 @@ import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText, per
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words, badge } from './tone.js';
 import { RATINGS } from './audit.js';
-import { phoneFrame, namesText } from './dashboard.js';
+import { phoneFrame, namesText, likeChange, likeNote } from './dashboard.js';
 import { ARROW, link, heading, stat, phoneTile } from './parts.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
 
@@ -40,6 +40,17 @@ function placeChange(now, before) {
   return { text: `${d > 0 ? 'Up' : 'Down'} ${plural(Math.abs(d), 'place')} on the run before`, dir: Math.sign(d), cls: d > 0 ? 'good' : 'bad' };
 }
 
+// How often the brand is named against the run before. When the question list changed between the
+// two, the change is counted only on the questions asked both times (ai.same) and says so.
+const namedChange = (ai) => (ai.same ? likeChange(ai.same) : ptsChange(ai.me.rate, ai.me.before?.rate));
+function placeMoved(ai) {
+  const s = ai.same;
+  if (!s) return placeChange(ai.place, ai.prevPlace);
+  if (s.place == null || s.prevPlace == null) return null;
+  const d = s.prevPlace - s.place;
+  if (!d) return { text: 'Same place, like for like', dir: 0, cls: '' };
+  return { text: `${d > 0 ? 'Up' : 'Down'} ${plural(Math.abs(d), 'place')}, like for like`, dir: Math.sign(d), cls: d > 0 ? 'good' : 'bad' };
+}
 
 /* ---------- What the page reads ---------- */
 
@@ -217,7 +228,7 @@ const found = (o, k = 'now') => {
 // The cover's title, from which way things moved: never more than the numbers say.
 export function coverTitle(o) {
   if (!o.ai && !o.x) return 'How people find you';
-  const ai = o.ai ? dir(o.ai.me.rate, o.ai.me.before?.rate) : 0;
+  const ai = o.ai ? (o.ai.same ? dir(o.ai.same.now, o.ai.same.before) : dir(o.ai.me.rate, o.ai.me.before?.rate)) : 0;
   const g = o.pageOne ? dir(o.pageOne.now, o.pageOne.before) : 0;
   const c = o.x?.compare ? dir(found(o), found(o, 'before')) : 0;
   // Coming first is the news, whichever way the rates moved.
@@ -269,13 +280,13 @@ function numbersBlock(o, h) {
   const items = [];
   if (o.ai) {
     const { me, n, rivals } = o.ai;
-    items.push(stat({ value: `${me.rate}%`, label: 'Named by ChatGPT', about: 'named', chg: ptsChange(me.rate, me.before?.rate), caption: `Of ${num(n)} answers to questions that don't name you.` }));
+    items.push(stat({ value: `${me.rate}%`, label: 'Named by ChatGPT', about: 'named', chg: namedChange(o.ai), caption: `Of ${num(n)} answers to questions that don't name you.${o.ai.same ? ` ${likeNote(o.ai.same)}` : ''}` }));
     items.push(stat({
       // A tie shows as =1st, the same as the Competitors list.
       value: me.answers ? `${o.ai.tied?.length ? '=' : ''}${ordinal(o.ai.place)}` : '–',
       label: 'Against competitors',
       about: 'place',
-      chg: me.answers ? placeChange(o.ai.place, o.ai.prevPlace) : null,
+      chg: me.answers ? placeMoved(o.ai) : null,
       caption: me.answers ? `${o.ai.tied?.length ? `Level with ${namesText(o.ai.tied)}, of` : 'Of'} ${plural(o.ai.field, 'business', 'businesses')} named, by how many answers name each.${o.ai.place !== 1 && rivals[0] ? ` ${rivals[0].name} is first.` : ''}` : `Not named yet.${rivals[0] ? ` ${rivals[0].name} is first.` : ''}`,
     }));
   } else {
@@ -385,7 +396,7 @@ function journeyBlock(o) {
       <thead><tr><th></th><th>Seen</th><th>Visited</th><th>${shop ? 'Bought' : 'Got in touch'}</th></tr></thead>
       <tbody>
         <tr><th>Google</th>${row(uk ? cell(num(uk.now.impressions), 'Times in UK results', x.compare ? changeWords(uk.now.impressions, uk.before?.impressions, x) : null) : none(x ? 'Search Console not connected.' : noAudit), x ? cell(num(g?.sessions || 0), 'Visits from Google search', x.compare ? changeWords(g?.sessions || 0, g?.before?.sessions || 0, x) : null) : none(noAudit), x ? goal(g?.conv || 0, g?.before?.conv || 0, g?.revenue) : none(noAudit))}</tr>
-        <tr><th>AI assistants</th>${row(o.ai ? cell(`${o.ai.me.rate}%`, 'Of ChatGPT answers name you', ptsChange(o.ai.me.rate, o.ai.me.before?.rate)) : none('No AI visibility run yet.'), x ? cell(num(a.now.sessions), 'Visits from AI assistants', x.compare ? changeWords(a.now.sessions, a.before?.sessions, x) : null) : none(noAudit), x ? goal(a.now.conv, a.before?.conv ?? 0, a.now.revenue) : none(noAudit))}</tr>
+        <tr><th>AI assistants</th>${row(o.ai ? cell(`${o.ai.me.rate}%`, 'Of ChatGPT answers name you', namedChange(o.ai)) : none('No AI visibility run yet.'), x ? cell(num(a.now.sessions), 'Visits from AI assistants', x.compare ? changeWords(a.now.sessions, a.before?.sessions, x) : null) : none(noAudit), x ? goal(a.now.conv, a.before?.conv ?? 0, a.now.revenue) : none(noAudit))}</tr>
       </tbody></table></div>
   </section>`;
 }
