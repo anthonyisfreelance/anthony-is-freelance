@@ -2033,6 +2033,11 @@ if (BASE) {
     assert.match(a, new RegExp(`href="/admin/brands/${slug}/"[^>]*>Open</a>`));
     assert.match(a.match(/<nav class="sub-tabs"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '', /aria-current="page">All assistants<\/a>/);
     assert.doesNotMatch(a.match(/<section class="ov-sec">[\s\S]*?<\/section>/)?.[0] || '', /\/100|score/i, 'no composite score');
+    // Your pages the assistants cite: each assistant side by side, and on the Overview, the top few.
+    assert.match(a, /<section class="sec full own-pages" id="own-pages"><h2>Your pages the assistants cite<\/h2>/);
+    assert.match(a, /(No assistant cites any of your pages yet|<th class="r">ChatGPT<\/th>[\s\S]*?<th class="r">In all<\/th>)/);
+    const ovp = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.match(ovp, /<section class="ov-sec own-pages" id="own-pages"><h2 class="ov-h2"><span class="ov-eyebrow">Your pages/);
     const g = await get(`/admin/brands/${slug}/google/`);
     assert.equal(g.status, 200);
     const gt = await g.text();

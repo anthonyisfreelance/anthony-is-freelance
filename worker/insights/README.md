@@ -668,3 +668,10 @@ traffic (platform facts, benchmarks) doesn't become prompts.
 
 On a phone the dark admin bar folds its links (Download PDF, Runs, Prompts, Edit, Reports,
 Schedule, Settings) into one **Admin** button at the top right, which opens them in a panel.
+
+**Your pages the assistants cite** (`found.js`, `ownPagesOf`): the client's own pages cited in
+each assistant's latest finished run, counted once an answer, each assistant in its own column and
+an "In all" count (never a blended rate), with the pages people land on most in the latest GA4
+audit that no assistant cites ("Visited but never cited"). The full table is on Found in AI (All
+assistants); the Overview shows the top six under "What the AI reads", after the spotlight. Gemini
+names sites, not pages, so its citations count against the homepage.

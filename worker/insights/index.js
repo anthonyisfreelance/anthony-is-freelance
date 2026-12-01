@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -537,7 +537,13 @@ async function brandPages(env, url, brand, rest, view = {}) {
     const walks = (await walkthroughs(env, brand.id)).filter((w) => !as || w.done_on <= as);
     const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
     const footer = overviewFooter(o, overviewHrefs(brand), { next: brand.active && !as ? nextRunDay(brand) : null, days: clarity });
-    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, marks, work: await workLog(env, brand.id) }) });
+    // Your pages the assistants cite, from each one's latest finished run.
+    const own = (await Promise.all((await engines()).map(async (engine) => {
+      const r = (await trendOf(env, brand.id, engine, as)).find((x) => x.status === 'complete' && x.n);
+      return r ? { engine, rows: await competitorRows(env, r.id) } : null;
+    }))).filter(Boolean);
+    const ownPages = ownPagesSection(ownPagesOf({ brand, items: own, audit }), { compact: true, link: `/admin/brands/${brand.slug}/ai-all/#own-pages` });
+    return page({ base, brand, active: tab, theme: 'site', footer, content: overviewTab({ brand, run, rows, prevRows, audit, today, media, days: clarity, checks, marks, work: await workLog(env, brand.id), ownPages }) });
   }
   if (tab === 'cover' && rest.length === 1) {
     const img = await coverImage(env, brand.id);
@@ -565,7 +571,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
       return { engine, run, rows, prevRows };
     }))).filter(Boolean);
     const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
-    return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href }) });
+    return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href, audit: await latestAudit(env, brand.id, until(as)) }) });
   }
   if (tab === 'google' && rest.length === 1) {
     const audit = await latestAudit(env, brand.id, until(as));
