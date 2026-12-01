@@ -6,6 +6,7 @@ import { competitorsOf } from './competitors.js';
 import { engineName } from './engine.js';
 import { tabHero } from './hero.js';
 import { stat, ARROW } from './parts.js';
+import { info } from './info.js';
 import { groupLabel } from './dashboard.js';
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
@@ -102,6 +103,9 @@ export function ownPagesOf({ brand, items = [], audit = null }) {
   return { slug: brand.slug, engines, answers, list, missed };
 }
 
+// On a phone the columns are narrow, so the heads shorten (the full name stays for screen readers).
+const ENGINE_TINY = { chatgpt: 'GPT', gemini: 'Gemini', claude: 'Claude', perplexity: 'Perp.', google_ai_mode: 'Mode', google_aio: 'AIO' };
+const head = (full, tiny) => `<span class="lg">${esc(full)}</span><span class="sm" aria-hidden="true">${esc(tiny)}</span>`;
 const ENGINE_SHORT = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', perplexity: 'Perplexity', google_ai_mode: 'AI Mode', google_aio: 'AI Overviews' };
 
 // Full table (Found in AI), or the top few with the pages missed (Overview, compact).
@@ -112,14 +116,14 @@ export function ownPagesSection(op, { compact = false, link = null } = {}) {
     .map((p) => `<tr><th scope="row"><a href="${esc(op.slug ? citedHref(op.slug, p.path) : p.url)}">${esc(label(p))}</a>${p.title ? `<span class="url">${esc(p.title)}</span>` : ''}</th>${op.engines.map((e) => `<td class="r">${p.by[e] || '<span class="muted">0</span>'}</td>`).join('')}<td class="r"><b>${p.total}</b></td></tr>`)
     .join('');
   const missed = op.missed.length
-    ? `<p class="ov-body own-missed"><b>Visited but never cited.</b> Your most visited pages that no assistant cites: ${op.missed.map((m) => `${m.url ? `<a href="${esc(m.url)}" rel="noopener" target="_blank">` : ''}${esc(m.path === '/' ? 'Homepage' : m.path)}${m.url ? '</a>' : ''} (${m.sessions.toLocaleString('en-GB')} visits)`).join(', ')}.</p>`
+    ? `<p class="ov-body own-missed"><b>Visited but never cited.</b>${info('never-cited')} Your most visited pages that no assistant links to. These are visits by people from any source, in Google Analytics, not visits by the AI: ${op.missed.map((m) => `${m.url ? `<a href="${esc(m.url)}" rel="noopener" target="_blank">` : ''}${esc(m.path === '/' ? 'Homepage' : m.path)}${m.url ? '</a>' : ''} (${m.sessions.toLocaleString('en-GB')} visits)`).join(', ')}.</p>`
     : '';
   const intro = op.list.length
     ? `${op.list.length} of your pages are cited${compact && op.list.length > 6 ? ', the top six here' : ''}. Each number is how many of that assistant's latest answers link to the page, counted once an answer. Open a page to see the questions behind it. Gemini names sites, not pages, so its citations count against the homepage.`
     : 'No assistant cites any of your pages yet.';
-  return `<style>${OWN_PAGES_CSS}</style><section class="${compact ? 'ov-sec' : 'sec full'} own-pages" id="own-pages"><h2${compact ? ' class="ov-h2"' : ''}>${compact ? '<span class="ov-eyebrow">Your pages<span class="sr">. </span></span>What the AI reads' : 'Your pages the assistants cite'}</h2>
+  return `<style>${OWN_PAGES_CSS}</style><section class="${compact ? 'ov-sec' : 'sec full'} own-pages" id="own-pages"><h2${compact ? ' class="ov-h2"' : ''}>${compact ? '<span class="ov-eyebrow">Your pages<span class="sr">. </span></span>What the AI reads' : 'Your pages the assistants cite'}${info('own-pages')}</h2>
     <p class="${compact ? 'ov-body' : 'sec-note'}">${intro}</p>
-    ${op.list.length ? `<div class="table-wrap"><table class="own-table"><thead><tr><th>Page</th>${op.engines.map((e) => `<th class="r">${ENGINE_SHORT[e] || esc(e)}</th>`).join('')}<th class="r">In all</th></tr></thead><tbody>${rows}</tbody>
+    ${op.list.length ? `<div class="table-wrap"><table class="own-table" style="--cols: ${op.engines.length + 1}"><thead><tr><th>Page</th>${op.engines.map((e) => `<th class="r">${head(ENGINE_SHORT[e] || e, ENGINE_TINY[e] || ENGINE_SHORT[e] || e)}</th>`).join('')}<th class="r">${head('In all', 'All')}</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><th scope="row">Answers checked</th>${op.engines.map((e) => `<td class="r">${op.answers[e] || 0}</td>`).join('')}<td></td></tr></tfoot></table></div>` : ''}
     ${missed}${compact && link ? `<p><a class="ov-link" href="${esc(link)}">Every page, every assistant</a></p>` : ''}</section>`;
 }
@@ -204,7 +208,7 @@ export function citedPageTab({ brand, cp, back }) {
   }).join('')}</tr>`).join('');
   const gemini = shown.some((e) => e.engine === 'gemini') ? ' Gemini names sites, not pages, so it only counts against the homepage.' : '';
   const searched = cp.searched.length
-    ? `<section class="sec full own-pages"><h2>What the assistants searched first</h2><p class="sec-note">The web searches the assistants ran before the answers that link here. Being found for these is how the page got read.</p><ol class="cited-list">${cp.searched.map(([q, c]) => `<li>${esc(q)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
+    ? `<section class="sec full own-pages"><h2>What the assistants searched first${info('searched-first')}</h2><p class="sec-note">The web searches the assistants ran before the answers that link here. Being found for these is how the page got read.</p><ol class="cited-list">${cp.searched.map(([q, c]) => `<li>${esc(q)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
     : '';
   const alongside = cp.alongside.length
     ? `<section class="sec full own-pages"><h2>Linked alongside it</h2><p class="sec-note">The other sites linked in the same answers: what your page is read next to.</p><ol class="cited-list">${cp.alongside.map(([h, c]) => `<li>${esc(h)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
@@ -212,7 +216,7 @@ export function citedPageTab({ brand, cp, back }) {
   return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'Your page in AI answers', title: label, copy, under: links })}
   <section class="ov-sec"><dl class="ov-stats">${stats}</dl></section>
   <section class="sec full own-pages"><h2>The questions that led here</h2><p class="sec-note">Each question is asked several times. The numbers are how many of those answers link to this page; open one to read the answer.${gemini}</p>
-    <div class="table-wrap"><table class="own-table"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${ENGINE_SHORT[e.engine] || esc(e.engine)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
+    <div class="table-wrap"><table class="own-table" style="--cols: ${shown.length}"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
   ${searched}${alongside}`;
 }
 
@@ -228,6 +232,27 @@ export const OWN_PAGES_CSS = `
 .own-missed { margin-top: 24px; }
 .own-missed a { color: inherit; }
 .own-table td a { color: inherit; }
+/* The column heads stay under the menu as the table scrolls, so the numbers can be followed down. */
+body.site .own-pages .table-wrap { overflow: visible; }
+.own-table thead th { position: sticky; top: var(--stick, 0px); z-index: 2; background: #ffffff; }
+.own-table .sm { display: none; }
+.own-missed .info { margin: 0 8px; vertical-align: middle; }
+@media (max-width: 900px) {
+  /* On a phone: each page's name across the width, its numbers in a row under it, and the heads
+     held at the top, so nothing scrolls sideways. */
+  body.site .own-table { display: block; width: 100%; min-width: 0; }
+  .own-table thead, .own-table tbody, .own-table tfoot { display: block; }
+  .own-table thead { position: sticky; top: var(--stick, 0px); z-index: 2; background: #ffffff; }
+  .own-table thead th { position: static; }
+  .own-table tr { display: grid; grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr)); }
+  .own-table thead th:first-child { display: none; }
+  .own-table th[scope=row] { grid-column: 1 / -1; padding: 20px 0 6px; border-bottom: 0; }
+  .own-table td, .own-table thead th { padding: 10px 2px; text-align: center !important; }
+  .own-table thead th { font-size: 11px; letter-spacing: 0; }
+  .own-table tfoot th[scope=row] { padding-top: 16px; }
+  .own-table .lg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .own-table .sm { display: inline; }
+}
 .cited-links { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
 .cited-list { margin: 24px 0 0; padding: 0; list-style: none; }
 .cited-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 400 16px/1.4 var(--display); }

@@ -584,7 +584,7 @@ export const FINDER_CSS = `
 body.site .pf-head h2 { margin: 0; }
 .pf-side { display: grid; gap: 24px; justify-items: start; }
 .pf-status { margin: 0; max-width: 676px; font: 500 20px/1.35 var(--display); }
-.pf-go { display: grid; gap: 10px; justify-items: start; max-width: 560px; }
+.pf-go { display: grid; gap: 10px; justify-items: stretch; width: 100%; }
 .pf-go .btn { width: auto; min-width: 200px; gap: 24px; }
 .pf-go .btn svg { width: 18px; height: 18px; flex: none; }
 .pf-go small { font: 400 13px/1.4 var(--display); color: var(--muted); }
@@ -637,7 +637,8 @@ body.site .pf-head h2 { margin: 0; }
 .pf-tag { display: inline-block; margin-right: 12px; padding: 4px 8px; vertical-align: 3px; background: var(--box); font: 500 11px/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
 .pf-v.is-keep .pf-tag { background: var(--ink); color: #ffffff; }
 .pf-new-h { margin: 64px 0 0; font: 500 26px/1.15 var(--display); text-transform: uppercase; }
-.pf-btns { display: flex; flex-wrap: wrap; gap: 12px; }
+.pf-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; width: 100%; }
+.pf-go .pf-btns > * { width: 100%; min-width: 0; display: inline-flex; align-items: center; justify-content: space-between; }
 .pf-idea .ev { margin: 0; font: 400 14px/1.5 var(--display); color: var(--muted); }
 .pf-idea .ev b { font-weight: 500; color: var(--ink); }
 .pf-idea .ev q { font-style: italic; }

@@ -17,7 +17,7 @@ export function stat({ value, label, chg, caption, href, linkText, about = '' })
     <dd class="ov-chg">${badge(chg)}</dd>
     <dd class="ov-num${value === '–' ? ' none' : ''}">${shown}</dd>
     <dt>${esc(label)}${info(about)}</dt>
-    <dd class="ov-cap"><span>${esc(caption)}${href ? ` <a href="${esc(href)}">${esc(linkText)}</a>` : ''}</span></dd>
+    <dd class="ov-cap"><span>${esc(caption)}</span>${href ? `<a class="ov-cap-link" href="${esc(href)}">${esc(linkText)}${ARROW}</a>` : ''}</dd>
   </div>`;
 }
 

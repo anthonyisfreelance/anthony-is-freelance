@@ -2030,12 +2030,12 @@ if (BASE) {
     const a = await all.text();
     assert.match(a, /Named most by|Not named most by/);
     assert.match(a, /ChatGPT<span|>ChatGPT</);
-    assert.match(a, new RegExp(`href="/admin/brands/${slug}/"[^>]*>Open</a>`));
+    assert.match(a, new RegExp(`<a class="ov-cap-link" href="/admin/brands/${slug}/">Open<svg`));
     assert.match(a.match(/<nav class="sub-tabs"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '', /aria-current="page">All assistants<\/a>/);
     assert.doesNotMatch(a.match(/<section class="ov-sec">[\s\S]*?<\/section>/)?.[0] || '', /\/100|score/i, 'no composite score');
     // Your pages the assistants cite: each assistant side by side, and on the Overview, the top few.
-    assert.match(a, /<section class="sec full own-pages" id="own-pages"><h2>Your pages the assistants cite<\/h2>/);
-    assert.match(a, /(No assistant cites any of your pages yet|<th class="r">ChatGPT<\/th>[\s\S]*?<th class="r">In all<\/th>)/);
+    assert.match(a, /<section class="sec full own-pages" id="own-pages"><h2>Your pages the assistants cite<button type="button" class="info"/);
+    assert.match(a, /(No assistant cites any of your pages yet|<th class="r"><span class="lg">ChatGPT<\/span>[\s\S]*?<span class="lg">In all<\/span>)/);
     // Each cited page opens the answers behind it.
     const ck = a.match(/href="(\/admin\/brands\/[^"]+\/ai-all\/\?cited=[^"]+)"/)?.[1];
     if (ck) {
@@ -2044,6 +2044,9 @@ if (BASE) {
       assert.match(cp, /The questions that led here/);
       assert.match(cp, /href="\/admin\/brands\/[^"]+\/answers\/\d+\/">\d+ of \d+<\/a>/);
     }
+    // The question box survives on Anthony's pages (forms are taken out on the way).
+    assert.match(a, /<div class="ask-form">[\s\S]*?<textarea id="ask-q"/);
+    assert.match(a, /popovertarget="info-own-pages"/);
     const none = await get(`/admin/brands/${slug}/ai-all/?cited=${encodeURIComponent('/no-such-page')}`).then((x) => x.text());
     assert.match(none, /No assistant links to this page in its latest run/);
     const ovp = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());

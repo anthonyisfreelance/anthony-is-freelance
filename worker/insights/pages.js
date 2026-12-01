@@ -227,8 +227,8 @@ export const INSIGHTS_SCRIPT = `
     var left = ask.querySelector('.ask-left');
     open.addEventListener('click', function () { panel.hidden = !panel.hidden; open.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) q.focus(); });
     function line(cls, text) { var p = document.createElement('p'); p.className = cls; p.textContent = text; log.appendChild(p); return p; }
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
+    // A div, not a form: forms are taken out of the pages on the way out (client.js).
+    function send() {
       var text = q.value.trim(); if (!text) return;
       var target = ask.getAttribute('data-post');
       var b = form.querySelector('button'); b.disabled = true;
@@ -242,7 +242,9 @@ export const INSIGHTS_SCRIPT = `
         if (r.ok && r.left != null && left) left.textContent = String(r.left);
         a.scrollIntoView({ block: 'nearest' });
       });
-    });
+    }
+    form.querySelector('button').addEventListener('click', send);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAsk); else startAsk();
 })();
@@ -436,6 +438,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   <script>(function () { var n = document.querySelector('.doc-tabs'), a = n && n.querySelector('a[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = Math.max(0, a.getBoundingClientRect().left - n.getBoundingClientRect().left + n.scrollLeft - 24); })();</script>
   ${nav.sheet}
   ${nav.sub}
+  <script>(function () { var r = document.querySelector('.sheet > .tabs-row'), s = document.querySelector('.sheet > .sub-tabs'), d = document.documentElement; function f() { var h = r ? r.offsetHeight : 0; d.style.setProperty('--nav-h', h + 'px'); d.style.setProperty('--stick', h + (s && !s.hidden ? s.offsetHeight : 0) + 'px'); } f(); addEventListener('resize', f); })();</script>
   ${runStrip(brand, runs)}
   ${content}
   ${infoPanels(content)}
