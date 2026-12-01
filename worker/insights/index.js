@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -563,13 +563,7 @@ async function brandPages(env, url, brand, rest, view = {}) {
   if (tab === 'schedule') return html(await shell({ base, brand, active: tab, content: scheduleTab(brand, { nextRun: nextRunDay(brand) }) }));
   if (tab === 'ai-all' && rest.length === 1) {
     // Found in AI: the last two finished runs of each assistant, side by side.
-    const items = (await Promise.all((await engines()).map(async (engine) => {
-      const trend = await trendOf(env, brand.id, engine, as);
-      const [run = null, prev = null] = trend.filter((r) => r.status === 'complete' && r.n);
-      if (!run) return null;
-      const [rows, prevRows] = await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null]);
-      return { engine, run, rows, prevRows };
-    }))).filter(Boolean);
+    const items = await assistantItems(env, brand, as);
     // One of the client's pages: every answer that links to it.
     const cited = url.searchParams.get('cited');
     if (cited) return page({ base, brand, active: tab, content: citedPageTab({ brand, cp: citedPageOf({ brand, items, path: cited.slice(0, 300) }), back: `/admin/brands/${brand.slug}/ai-all/#own-pages` }) });
@@ -805,11 +799,26 @@ async function overviewPdf(env, url, brand, tabs, { token, ctx, request }) {
 }
 
 // The report as a question sees it: the Overview's numbers and the latest site checks.
+// Each assistant the client sees, with its latest finished run and the one before (Found in AI,
+// and the questions box).
+async function assistantItems(env, brand, as = null) {
+  const list = await aiEngines(env, brand, { client: true });
+  return (await Promise.all(list.map(async (engine) => {
+    const trend = await trendOf(env, brand.id, engine, as);
+    const [run = null, prev = null] = trend.filter((r) => r.status === 'complete' && r.n);
+    if (!run) return null;
+    const [rows, prevRows] = await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null]);
+    return { engine, run, rows, prevRows };
+  }))).filter(Boolean);
+}
+
 async function reportOf(env, brand) {
   const { run, rows, prevRows, audit, today, marks } = await overviewData(env, brand);
   const walks = await walkthroughs(env, brand.id);
   const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
   o.work = await workLog(env, brand.id);
+  // Every assistant, not just ChatGPT, so a question about any of them has its numbers.
+  o.assistantFacts = assistantFacts({ brand, items: await assistantItems(env, brand), audit });
   const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
   o.checks = checks;
   return { o, checks };

@@ -726,6 +726,14 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.equal(level.place, 1);
   assert.deepEqual(level.tied, [{ name: 'Big Agency' }]);
   assert.match(competitorsTab({ brand: { ...brand, slug: 'x' }, run: { started_at: '2026-11-27T10:00:00Z' }, rows: [rows[0], rows[2], rows[3]] }), /You're named in 2 of 3 answers \(67%\), level with Big Agency as the most named\./);
+  // The questions box knows every assistant, each on its own.
+  const { assistantFacts } = await import('./found.js');
+  const facts = assistantFacts({ brand, items: [{ engine: 'chatgpt', rows }, { engine: 'perplexity', rows: [rows[2], rows[3], rows[0]] }] });
+  assert.match(facts.join('\n'), /ChatGPT: names Example Studio in 2 of 4 answers \(50%\)/);
+  assert.match(facts.join('\n'), /Perplexity: names Example Studio in 2 of 3 answers \(67%\)/);
+  assert.match(facts.join('\n'), /names Example Studio most often is Perplexity \(67%\); least often, ChatGPT \(50%\)/);
+  assert.match(facts.join('\n'), /never added together or averaged/);
+  assert.match(facts.join('\n'), /Most linked: the homepage \(ChatGPT 1, Perplexity 1\)/);
   assert.deepEqual(blockedBots('User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nDisallow: /admin'), ['GPTBot']);
   assert.deepEqual(blockedBots('User-agent: *\nDisallow: /'), ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Google-Extended']);
   assert.deepEqual(blockedBots(''), []);
