@@ -49,7 +49,10 @@ export const ENTITY = {
     alternateName: 'Anthonyis Limited',
     // Anthonyis Limited was incorporated in 2017 (Companies House), as in the WordPress schema.
     foundingDate: '2017',
-    priceRange: 'From £800 + VAT',
+    // The starting price for a project, matching the homepage and the Clutch profile's minimum
+    // project size. Was "From £800 + VAT" (the UX review), which assistants repeated as his
+    // starting price (Anthony, 1 December 2026). The UX review price stays on the UX page.
+    priceRange: 'From £5,000 + VAT',
     locality: 'Falmouth',
     region: 'Cornwall',
     country: 'GB',
