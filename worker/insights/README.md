@@ -5,6 +5,9 @@ worker). It tracks how AI engines talk about a brand, and later audits GA4 prope
 results into before-and-after reports. Only Anthony logs in. Nothing reaches a client until he
 approves it.
 
+The subdomain shares the site's files, so a page of the site asked for here (`/about/`) 301s to
+the same page on anthonyis.uk (`toSite` in `worker/index.js`); only the paths below are served here.
+
 Built so far: phase 1, the AI visibility tracker, phase 2, reports, and phase 3, the GA4 audit with
 Search Console. Phase 4 adds client brands and scheduled dates.
 
@@ -206,6 +209,13 @@ back up in CSS. The spotlight figure counts up once in view. **Leave out of the 
 and Where to get listed; a business's own site cited in an answer that names it is left out too. It
 reads only what is already saved (the latest finished run, the run before it, and the latest GA4
 audit), so it costs nothing to open (`overview.js`).
+
+**Like for like.** Two runs are only compared whole when they asked the same questions. When the
+question list changed between them, every change against the run before (the Overview's numbers and
+headline facts, All assistants, the questions box, and the two group numbers on an assistant's page)
+is counted on the questions asked both times and says so, and the overall figures are never set
+side by side (`likeForLike` in `dashboard.js`; `same` on what `competitorsOf` returns). A question
+is the same when its words are, whatever its capitals.
 
 - **The headline**, written by fixed rules: how often ChatGPT names the brand and its place among
   the businesses named, how many UK searches it is on Google page one for, and how many of the

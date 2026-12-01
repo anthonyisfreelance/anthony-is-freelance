@@ -740,6 +740,74 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.deepEqual(schemaTypes('<script type="application/ld+json">{"@graph":[{"@type":"Organization"},{"@type":["WebSite","Thing"]}]}</script>'), ['Organization', 'WebSite', 'Thing']);
 });
 
+await test('like for like: a changed question list is compared only on the questions asked both times', async () => {
+  const { likeForLike, likeChange, likeNote, summarise, summaryBlock } = await import('./dashboard.js');
+  const { competitorsOf } = await import('./competitors.js');
+  const { overviewOf, overviewTab, coverTitle } = await import('./overview.js');
+  const { headlineFacts, checkDraft } = await import('./headline.js');
+  const { aiAllTab, assistantFacts } = await import('./found.js');
+  const brand = { name: 'Example Studio', slug: 'x', match_names: ['Example Studio'], match_domains: ['example.com'], groups: { A: 'No modifier', B: 'Freelance', G: 'Problem' } };
+  const rec = (...names) => JSON.stringify(names.map((n) => ({ name: n, is_brand: n === 'Example Studio', description: '', website: '' })));
+  const row = (prompt, named, grp = 'A') => ({ status: 'done', s_status: 'done', grp, prompt_text: prompt, brand_named: named ? 1 : 0, brand_position: named ? 1 : null, recommended: named ? rec('Example Studio', 'Big Agency') : rec('Big Agency'), citations: '[]' });
+  // Before: two questions, named in 3 of 4 answers (75%), 1st.
+  const before = [row('best designer uk', true), row('best designer uk', true), row('Best freelance designer UK', true, 'B'), row('Best freelance designer UK', false, 'B')];
+  // Now: one question dropped, three new ones nobody names the brand on. On the question kept, 2 of 2.
+  const kept = [row('Best Designer UK', true), row('best designer uk', true)];
+  const added = ['conversion stalled who can help', 'top agencies uk', 'best plus agencies uk'].flatMap((q) => [row(q, false, 'G'), row(q, false, 'G')]);
+  const now = [...kept, ...added];
+
+  assert.equal(likeForLike(before, before, brand), null, 'the same questions: compared whole');
+  assert.equal(likeForLike(now, null, brand), null, 'no run before');
+  const s = likeForLike(now, before, brand);
+  assert.deepEqual({ q: s.questions, n: s.n, now: s.now, before: s.before, named: s.named, nBefore: s.nBefore, namedBefore: s.namedBefore }, { q: 1, n: 2, now: 100, before: 100, named: 2, nBefore: 2, namedBefore: 2 }, 'capitals do not make a new question');
+  assert.equal(likeChange(s).text, 'Same as the run before, like for like');
+  assert.equal(likeChange({ now: 45, before: 50 }).text, 'Down 5 points, like for like');
+  assert.equal(likeChange({ now: 51, before: 50 }).text, 'Up 1 point, like for like');
+  assert.equal(likeChange({ now: null, before: null }).text, 'New question list');
+  assert.match(likeNote({ questions: 14, now: 45, before: 50 }), /counted on the 14 questions asked both times: 45% now, 50% then/);
+  assert.match(likeNote(likeForLike(added, before, brand)), /nothing to compare yet/, 'no question in common');
+
+  // The whole figures are never compared across a changed list: 25% now is not "down from 75%".
+  const c = competitorsOf(now, brand, before);
+  assert.equal(c.me.rate, 25);
+  assert.equal(c.me.before, null, 'no whole-list before');
+  assert.equal(c.prevPlace, null);
+  assert.equal(c.rivals[0].before, null, 'nor for a competitor');
+  assert.equal(c.same.now, 100);
+  // An unchanged list still compares whole, as it always did.
+  const whole = competitorsOf(before, brand, [row('best designer uk', false), row('best designer uk', false), row('Best freelance designer UK', true, 'B'), row('Best freelance designer UK', false, 'B')]);
+  assert.equal(whole.same, null);
+  assert.equal(whole.me.before.rate, 25);
+  assert.equal(whole.prevPlace, 2);
+
+  const o = overviewOf({ brand, run: { id: 2, started_at: '2026-12-01T14:00:00Z' }, rows: now, prevRows: before, today: '2026-12-01' });
+  const facts = headlineFacts(o).join(' ');
+  assert.match(facts, /must never be compared with the issue before/);
+  assert.match(facts, /On the 1 questions asked in both issues, Example Studio was named in 100% of answers this issue and 100% the issue before/);
+  assert.doesNotMatch(facts, /the issue before: 75%/, 'the old whole figure is not offered to the writer');
+  assert.equal(checkDraft({ headline: 'Named in 25% of ChatGPT answers', standfirst: 'You were named in 25% of answers, down from 75%. Watch this.' }, headlineFacts(o)).ok, false, 'a draft that brings back the old figure is refused');
+  assert.doesNotMatch(coverTitle(o), /Harder to find/, 'level like for like is not a fall');
+  const page = overviewTab({ brand, run: { id: 2, started_at: '2026-12-01T14:00:00Z' }, rows: now, prevRows: before, today: '2026-12-01', hrefs: { ai: '/a/', competitors: '/c/', listed: '/c/#listed', ga4: '/g/', check: '/g/#check', google: '/s/' } });
+  assert.match(page, /Same as the run before, like for like/);
+  assert.match(page, /The question list changed since the run before, so the change is counted on the 1 questions asked both times: 100% now, 100% then\./);
+  assert.doesNotMatch(page, /Down \d+ points on the run before/);
+
+  const items = [{ engine: 'chatgpt', rows: now, prevRows: before }];
+  assert.match(aiAllTab({ brand, items }), /like for like/);
+  assert.match(assistantFacts({ brand, items }).join(' '), /The overall figure must not be compared with the run before/);
+
+  // An assistant's own page: group A kept one question and gained one, group B lost its only one.
+  const ids = new Map();
+  const answers = [...now, row('best designers for brands uk', false), row('best designers for brands uk', false)].map((r, i) => ({ ...r, id: i + 1, prompt_id: ids.get(r.prompt_text.toLowerCase()) || ids.set(r.prompt_text.toLowerCase(), ids.size + 1).get(r.prompt_text.toLowerCase()), attempt: 1, above: '[]', flags: '[]', domain_cited: 0 }));
+  const block = summaryBlock(summarise(answers, brand), { na: 2, nameda: 2, nb: 2, namedb: 1 }, null, brand, 'chatgpt', new Map(), '', { prevRows: before });
+  assert.match(block, /Same as the last run, like for like/, 'group A: 2 of 2 on the question kept, both times');
+  assert.match(block, /counted on the 1 asked both times \(2 of 2 now\)/);
+  assert.doesNotMatch(block, /Down from 2 of 2 on the last run/, 'not 50% against 100%');
+  assert.doesNotMatch(block, /New questions/, 'a group with no questions now says nothing');
+  // Without the last run's answers it falls back to the run totals, as before.
+  assert.match(summaryBlock(summarise(answers, brand), { na: 2, nameda: 2, nb: 2, namedb: 1 }, null, brand, 'chatgpt', new Map(), ''), /Down from 2 of 2 on the last run/);
+});
+
 await test('overview: headline, cards and next steps from saved data, and it copes with gaps', async () => {
   const { overviewOf, overviewHeadline, overviewActions, overviewTab } = await import('./overview.js');
   const brand = { name: 'Example Studio', slug: 'x', match_names: ['Example Studio'], match_domains: ['example.com'], groups: { A: 'No modifier', B: 'Freelance' } };

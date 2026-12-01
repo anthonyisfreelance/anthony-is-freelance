@@ -1,5 +1,7 @@
-// Worker in front of the static site. Everything is served from ./dist except /api/*,
-// which wrangler.jsonc routes here first (run_worker_first).
+// Worker in front of the static site. Files (styles, images, fonts) are served straight from ./dist.
+// Pages, /api/* and the subdomains' own paths come here first (run_worker_first in wrangler.jsonc):
+// on anthonyis.uk a page is passed straight on to ./dist; on a subdomain it 301s to anthonyis.uk
+// (toSite below), so the site never opens as a copy on docs. or insights.
 //
 // /api/enquiry sends the start-a-project form, and thanks the sender (worker/enquiry.js).
 // docs.anthonyis.uk serves client quotes, contracts and invoices (worker/docs/).
@@ -59,13 +61,20 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/wp-content/uploads/')) return oldImage(request, env, url);
     // The AI visibility tracker and audits, on their own subdomain (worker/insights/README.md).
-    if (url.hostname === (env.INSIGHTS_HOST || 'insights.anthonyis.uk') || env.INSIGHTS_DEV === '1') {
+    const insightsHost = url.hostname === (env.INSIGHTS_HOST || 'insights.anthonyis.uk');
+    if (insightsHost || env.INSIGHTS_DEV === '1') {
       const res = await insights(request, env, ctx);
       if (res) return res;
     }
     // Client quotes, contracts and invoices, on their own subdomain (worker/docs/README.md).
-    if (url.hostname === (env.DOCS_HOST || 'docs.anthonyis.uk') || env.DOCS_DEV === '1') {
+    const docsHost = url.hostname === (env.DOCS_HOST || 'docs.anthonyis.uk');
+    if (docsHost || env.DOCS_DEV === '1') {
       const res = await docs(request, env, ctx);
+      if (res) return res;
+    }
+    // Anything else asked for on a subdomain is a page of the main site: send it there.
+    if (insightsHost || docsHost) {
+      const res = toSite(request, url);
       if (res) return res;
     }
     const path = url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`;
@@ -82,6 +91,19 @@ export default {
     ctx.waitUntil(insightsCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[insights] cron', e)));
   },
 };
+
+// The subdomains are custom domains on this worker, so they share the site's files: without this,
+// every page of the site also opened at insights.anthonyis.uk/about/ and so on, a full copy of the
+// site on another address. ChatGPT was citing those copies (found 1 December 2026). Each one now
+// 301s to the same page on anthonyis.uk. Pages reach the worker through "/*/" in run_worker_first
+// (wrangler.jsonc); fonts, styles and images have no trailing slash, so the subdomains' own pages
+// still load them directly. The comment tool's /api/ calls are left alone.
+const SITE = 'https://anthonyis.uk';
+function toSite(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  if (url.pathname.startsWith('/api/')) return null;
+  return new Response(null, { status: 301, headers: { location: `${SITE}${url.pathname}${url.search}`, 'cache-control': 'public, max-age=3600' } });
+}
 
 // Comments on the documents subdomain may only be about the sample pages.
 const SAMPLES = '/admin/samples/';

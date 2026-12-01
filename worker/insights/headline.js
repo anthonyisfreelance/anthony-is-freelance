@@ -29,6 +29,10 @@ export function headlineFacts(o) {
     const { me, place, field, prevPlace, rivals, n } = o.ai;
     const leader = rivals[0];
     f.push(`ChatGPT: asked ${n} questions a customer might ask. ${name} was named in ${me.rate}% of answers${me.before?.rate != null ? ` (the issue before: ${me.before.rate}%)` : ''}.`);
+    // A changed question list: the two issues only compare on the questions asked in both.
+    const s = o.ai.same;
+    if (s && s.now != null && s.before != null) f.push(`The list of questions changed since the issue before, so this issue's ${me.rate}% must never be compared with the issue before. On the ${s.questions} questions asked in both issues, ${name} was named in ${s.now}% of answers this issue and ${s.before}% the issue before. If you mention a change in how often ChatGPT names ${name}, use only those two figures and say it is on the questions asked both times.`);
+    else if (s) f.push(`The list of questions changed since the issue before, so how often ChatGPT names ${name} cannot be compared with the issue before. Do not say it rose or fell.`);
     const tied = o.ai.tied || [];
     if (me.answers) f.push(`Against ${field} businesses ChatGPT named, ${name} came ${tied.length ? 'joint ' : ''}${ord(place)} of ${field} (place ${place}${tied.length ? `, level with ${tied.map((t) => t.name).join(', ')}` : ''})${prevPlace ? ` (the issue before: ${ord(prevPlace)}, place ${prevPlace})` : ''}.${place > 1 && leader ? ` ${leader.name} came 1st, named in ${leader.rate}%.` : ''}`);
     if (place === 1 && me.answers && !tied.length) f.push(`${name} is named more often than any other business by ChatGPT.`);

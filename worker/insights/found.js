@@ -7,7 +7,7 @@ import { engineName } from './engine.js';
 import { tabHero } from './hero.js';
 import { stat, ARROW } from './parts.js';
 import { info } from './info.js';
-import { groupLabel } from './dashboard.js';
+import { groupLabel, likeChange, likeNote } from './dashboard.js';
 
 const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const unitOf = (e) => (e === 'google_aio' ? 'AI Overviews' : 'answers');
@@ -30,10 +30,12 @@ export function aiAllTab({ brand, items = [], href = (e) => e, audit = null }) {
   const stats = list.map(({ engine, c }) => {
     const was = c.me.before?.rate;
     const d = was == null ? null : rate(c) - was;
-    const chg = d == null ? null : { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} on the run before` : 'Same as the run before', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
+    // A changed question list is compared like for like (dashboard.js, likeForLike).
+    const chg = c.same ? likeChange(c.same) : d == null ? null : { text: d ? `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'} on the run before` : 'Same as the run before', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
+    const like = c.same ? ` ${likeNote(c.same, { what: engine === 'google_aio' ? 'searches that showed an AI Overview both times' : 'questions asked both times' })}` : '';
     const place = c.me.answers ? `${c.tied?.length ? 'Joint ' : ''}${ordinal(c.place)} of ${c.field}.` : 'Not named.';
     const lead = c.top && !c.top.isBrand ? ` ${c.top.name} is named most, in ${c.top.answers}.` : '';
-    return stat({ value: `${rate(c)}%`, label: engineName(engine), about: 'assistant', chg, caption: `${c.me.answers} of ${c.n} ${unitOf(engine)}. ${place}${lead}`, href: href(engine), linkText: 'Open' });
+    return stat({ value: `${rate(c)}%`, label: engineName(engine), about: 'assistant', chg, caption: `${c.me.answers} of ${c.n} ${unitOf(engine)}. ${place}${lead}${like}`, href: href(engine), linkText: 'Open' });
   });
   return `${tabHero({ eyebrow: 'Every assistant, side by side', title, copy: esc(copy) })}
   <section class="ov-sec ai-all"><dl class="ov-stats">${stats.join('')}</dl>
@@ -52,7 +54,7 @@ export function assistantFacts({ brand, items = [], audit = null }) {
     const was = c.me.before?.rate;
     const place = c.me.answers ? `${c.tied?.length ? 'joint ' : ''}${ordinal(c.place)} of ${c.field} businesses named` : 'not named';
     const lead = c.top && !c.top.isBrand ? ` The business it names most is ${c.top.name}, in ${c.top.answers}.` : '';
-    f.push(`${engineName(engine)}: names ${brand.name} in ${c.me.answers} of ${c.n} ${unitOf(engine)} (${c.me.rate}%), ${place}${was == null ? '' : `, against ${was}% in the run before`}.${lead}`);
+    f.push(`${engineName(engine)}: names ${brand.name} in ${c.me.answers} of ${c.n} ${unitOf(engine)} (${c.me.rate}%), ${place}${was == null ? '' : `, against ${was}% in the run before`}.${c.same ? ` ${likeNote(c.same, { what: engine === 'google_aio' ? 'searches that showed an AI Overview both times' : 'questions asked both times' })} The overall figure must not be compared with the run before.` : ''}${lead}`);
   }
   if (list.length > 1) {
     const s = [...list].sort((a, b) => b.c.me.rate - a.c.me.rate);

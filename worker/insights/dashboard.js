@@ -281,6 +281,54 @@ export function leaderboard(rows, brand) {
   };
 }
 
+// Like for like. Two runs can only be compared on the questions both asked: change the question
+// list and the overall figure moves even when no answer did (1 December 2026: a new list took the
+// figure from 44% to 27% while the questions kept were level). A question is the same when its
+// words are, whatever its capitals. Rows are answers with prompt_text.
+//
+// null when both runs asked the same questions (compare them whole). Otherwise the brand's numbers
+// on the questions asked both times: { questions, n, named, now, nBefore, namedBefore, before,
+// place, prevPlace }, where now and before are percentages (null with no shared questions).
+const questionKey = (r) => String(r.prompt_text || '').trim().toLowerCase().replace(/\s+/g, ' ');
+export function likeForLike(rows, prevRows, brand) {
+  if (!prevRows) return null;
+  // Rows straight from the database hold their lists as JSON text.
+  const read = (r) => (typeof r.recommended === 'string' ? { ...r, recommended: parse(r.recommended, []) } : r);
+  rows = rows.map(read);
+  prevRows = prevRows.map(read);
+  const a = new Set(rows.map(questionKey));
+  const b = new Set(prevRows.map(questionKey));
+  if (a.size === b.size && [...a].every((k) => b.has(k))) return null;
+  const both = new Set([...a].filter((k) => b.has(k)));
+  const now = leaderboard(rows.filter((r) => both.has(questionKey(r))), brand);
+  const was = leaderboard(prevRows.filter((r) => both.has(questionKey(r))), brand);
+  return {
+    questions: both.size,
+    n: now.n,
+    named: now.me?.answers || 0,
+    now: now.n ? pct(now.me?.answers || 0, now.n) : null,
+    nBefore: was.n,
+    namedBefore: was.me?.answers || 0,
+    before: was.n ? pct(was.me?.answers || 0, was.n) : null,
+    place: now.me ? now.rank : null,
+    prevPlace: was.me ? was.rank : null,
+  };
+}
+
+// A number's change when the question list changed: counted like for like, and said so.
+// { text, dir, cls } for tone.js.
+export function likeChange(s, what = 'run') {
+  if (s.now == null || s.before == null) return { text: 'New question list', dir: 0, cls: '' };
+  const d = s.now - s.before;
+  if (!d) return { text: `Same as the ${what} before, like for like`, dir: 0, cls: '' };
+  return { text: `${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} ${Math.abs(d) === 1 ? 'point' : 'points'}, like for like`, dir: Math.sign(d), cls: d > 0 ? 'good' : 'bad' };
+}
+// The sentence that goes with it, for a caption.
+export function likeNote(s, { what = 'questions asked both times', before = 'the run before' } = {}) {
+  if (s.now == null || s.before == null) return `The question list changed since ${before}, so there is nothing to compare yet.`;
+  return `The question list changed since ${before}, so the change is counted on the ${s.questions} ${what}: ${s.now}% now, ${s.before}% then.`;
+}
+
 // Names in a sentence: "A", "A and B", "A, B and 2 more".
 export const namesText = (list) => {
   const n = list.map((e) => e.name);
@@ -317,7 +365,7 @@ export function leadTitle(board) {
   return `${tied.length ? 'Joint ' : ''}${w} of ${list.length} businesses`;
 }
 
-export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '', { shop = false, link = null } = {}) {
+export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatgpt', sites = new Map(), under = '', { shop = false, link = null, prevRows = null } = {}) {
   const who = engineName(engine);
   if (!m.scored) return '';
   const done = (p) => p.answers.filter((x) => x.status === 'done' && x.s_status);
@@ -341,6 +389,21 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const prevA = prev?.na ? pct(prev.nameda, prev.na) : null;
   const prevB = prev?.nb ? pct(prev.namedb, prev.nb) : null;
   const rateOf = (b) => (b.n ? pct(b.me?.answers || 0, b.n) : null);
+  // With the last run's answers to hand (prevRows), a group whose questions changed is compared
+  // like for like: both runs counted only on the questions asked in both (likeForLike above).
+  const prevOpen = prevRows ? prevRows.filter((r) => r.status === 'done' && r.s_status && !branded({ text: r.prompt_text || '' })) : null;
+  const sameOf = (g) => (prevOpen
+    ? likeForLike(open.filter((p) => p.grp === g).flatMap((p) => done(p).map((x) => ({ ...x, prompt_text: p.text }))), prevOpen.filter((r) => r.grp === g), brand)
+    : null);
+  const [sameA, sameB] = [sameOf('A'), sameOf('B')];
+  const groupChange = (s, now, before, was) => {
+    if (!s) return change(now, before, was);
+    if (now == null) return null; // the group has no questions now
+    if (s.now == null || s.before == null) return { text: 'New questions', dir: 0, cls: '' };
+    const d = s.now - s.before;
+    return { text: d ? `${d > 0 ? 'Up' : 'Down'} from ${s.namedBefore} of ${s.nBefore}, like for like` : 'Same as the last run, like for like', dir: Math.sign(d), cls: d > 0 ? 'good' : d < 0 ? 'bad' : '' };
+  };
+  const sameCap = (s, b) => (!s || !b.n ? '' : s.now == null || s.before == null ? ' These questions are new, so there is no last run to compare.' : ` The questions changed since the last run, so the change is counted on the ${s.questions} asked both times (${s.named} of ${s.n} now).`);
 
   // What to do next: each one from a number in this run, with what to watch next time. The advice
   // only points at sites the client can get onto. A competitor's own site is never a place to get
@@ -467,8 +530,8 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const pc = (v) => (v == null ? '–' : `${v}%`);
   const glance = [
     ...(engine === 'google_aio' ? [] : [
-      stat({ value: pc(rateOf(gA)), label: 'When buyers just ask for the best', about: 'groupA', chg: change(rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), caption: capOf(gA) }),
-      stat({ value: pc(rateOf(gB)), label: bLabel, about: 'groupB', chg: change(rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), caption: capOf(gB) }),
+      stat({ value: pc(rateOf(gA)), label: 'When buyers just ask for the best', about: 'groupA', chg: groupChange(sameA, rateOf(gA), prevA, prev?.na ? `${prev.nameda} of ${prev.na}` : ''), caption: capOf(gA) + sameCap(sameA, gA) }),
+      stat({ value: pc(rateOf(gB)), label: bLabel, about: 'groupB', chg: groupChange(sameB, rateOf(gB), prevB, prev?.nb ? `${prev.namedb} of ${prev.nb}` : ''), caption: capOf(gB) + sameCap(sameB, gB) }),
     ]),
     stat({ value: `${share}%`, label: 'Share of all business mentions', about: 'share', caption: `${all.me?.answers || 0} of ${plural(all.mentions, 'mention')} in these ${unit}.` }),
     stat({ value: pctText(m.ownCited, m.scored), label: `${unit === 'answers' ? 'Answers' : 'AI Overviews'} that cite your site`, about: 'cited', caption: `${m.ownCited} of ${plural(m.scored, unit === 'answers' ? 'answer' : 'AI Overview')} used one of your pages as a source.` }),
@@ -726,26 +789,29 @@ export function methodNote(run, m, model) {
 /* ---------- The tab ---------- */
 
 // The whole tab, from loaded data. Used by the brand page and by the samples.
-export function visibilityContent({ brand, trend, run, rows = [], group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map(), marks = new Map(), shop = false }) {
+export function visibilityContent({ brand, trend, run, rows = [], prevRows = null, group = null, prompt = null, named = null, link, answerHref, progress = null, promptCount = 0, sample = false, screen = null, engine = 'chatgpt', descChecks = new Map(), sites = new Map(), marks = new Map(), shop = false }) {
   if (!run) return runBar({ brand, run: null, promptCount, sample, engine }) + `<p class="empty">No finished run yet for this date.</p><p class="empty" data-admin>${promptCount ? 'Start one on the Runs page.' : 'Add the prompt list in Settings first.'}</p>`;
   const m = summarise(rows, brand, marks);
   const model = rows.find((r) => r.model)?.model;
   const at = trend.findIndex((r) => r.id === run.id);
   const prev = trend.slice(at + 1).find((r) => r.status === 'complete' && r.n);
+  // A changed question list moves the lines by itself, so the trend says when that happened.
+  const asked = (list) => list.filter((r) => r.status === 'done' && r.s_status);
+  const listNote = engine !== 'google_aio' && prevRows && likeForLike(asked(rows), asked(prevRows), brand) ? ' The question list changed before this run, so part of the move from the last run is the new questions, not the answers.' : '';
   if (engine === 'google_aio') {
     const seen = m.done + m.none;
     const note = `<p class="aio-note">Google showed an AI Overview on <b>${m.done} of ${seen}</b> of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}.${m.done ? ` The numbers below are from those ${m.done}.` : ''}</p>`;
     if (!m.done) return [runBar({ brand, run, promptCount, progress, sample, engine }), note, answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
     // How many searches showed an Overview sits under the opening, in small type.
-    return [runBar({ brand, run, promptCount, progress, sample, engine }), summaryBlock(m, prev, screen, brand, engine, sites, `<p class="ov-small">Google showed an AI Overview on ${m.done} of ${seen} of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}. The numbers here are from those ${m.done}.</p>`, { shop, link }), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
+    return [runBar({ brand, run, promptCount, progress, sample, engine }), summaryBlock(m, prev, screen, brand, engine, sites, `<p class="ov-small">Google showed an AI Overview on ${m.done} of ${seen} of your top UK searches${seen < m.total ? ` (${m.total - seen} still to check or failed)` : ''}. The numbers here are from those ${m.done}.</p>`, { shop, link }), `<h2 class="detail-h">The detail</h2>`, headline(m), `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.${listNote}</p>${trendChart(trend, brand)}</section>`, insteadTable(m, link), citedTables(m), flagTable(m, answerHref), answersList(m, { group, prompt, link, answerHref, named }), methodNote(run, m, model)].join('\n');
   }
   return [
     runBar({ brand, run, promptCount, progress, sample, engine }),
-    summaryBlock(m, prev, screen, brand, engine, sites, '', { shop, link }),
+    summaryBlock(m, prev, screen, brand, engine, sites, '', { shop, link, prevRows }),
     describedBlock({ rows, brand, checks: descChecks, who: engineName(engine), sample }),
     `<h2 class="detail-h">The detail</h2>`,
     headline(m),
-    `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.</p>${trendChart(trend, brand)}</section>`,
+    `<section class="sec full"><h2>Trend</h2><p class="sec-note">How often you were named in each run, all questions together and each group on its own line. Read the direction over several runs: one run can swing.${listNote}</p>${trendChart(trend, brand)}</section>`,
     groupTable(m, link),
     insteadTable(m, link),
     citedTables(m),
