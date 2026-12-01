@@ -92,7 +92,7 @@ export const THEME: ServicePage = {
       ['Design time', 'Six to ten weeks'],
       ['Build time', 'Included in the six to ten weeks'],
       ['What you get', 'Key templates designed in Figma, the rest straight into the theme, delivered as a live store'],
-      ['Who builds it', `My long-standing build partner, Cartmasters, sets up the theme and builds any custom sections. ${BUILD_CLOSE}`],
+      ['Who builds it', `My long-standing build partners set up the theme and build any custom sections. ${BUILD_CLOSE}`],
     ],
   },
   comparison: {

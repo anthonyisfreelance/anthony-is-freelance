@@ -60,7 +60,7 @@ export const PRINCIPLES = {
   intro: 'These are the principles behind every Shopify store I design, whatever the brand or the brief.',
   items: [
     {
-      title: 'Design only counts if it works.',
+      title: 'Design counts only if it works.',
       body: 'A Shopify store can look great and still be completely passive. The numbers behind it decide whether the design is any good, because the point of the investment is to help your business make money.',
     },
     {

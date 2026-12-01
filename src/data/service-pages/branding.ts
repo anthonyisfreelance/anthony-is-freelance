@@ -84,7 +84,7 @@ export const BRANDING: ServicePage = {
       ['Design time', 'Four to six weeks'],
       ['Build time', 'No build for the brand itself. It carries into your store design'],
       ['What you get', "Logo, palette, typefaces and flexible guidelines, carried into the store's design system"],
-      ['Who builds it', `On a store project, ${BUILD_PARTNERS}, build the store around your brand. ${BUILD_CLOSE}`],
+      ['Who builds it', `On a store project, ${BUILD_PARTNERS} build the store around your brand. ${BUILD_CLOSE}`],
     ],
   },
   testimonial: {
