@@ -243,7 +243,7 @@ export const HUB_FAQS = {
     },
     {
       q: 'Does your price include the developer?',
-      a: [`My prices cover the design. My long-standing build partners, Cartmasters or Tom Blanchard, quote the build alongside it, and you pay them directly. Your own team or agency can build it instead.`],
+      a: [`You get one fixed quote for the design and one for the build, together, before anything starts. The starting prices on this page are the design quote. I design every screen, my long-standing build partners build it, and I check every screen before launch. Your own team or agency can build it instead.`],
     },
     {
       q: 'What do you need from me before you can quote?',

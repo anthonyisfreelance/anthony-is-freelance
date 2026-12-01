@@ -62,7 +62,7 @@ export const PLUS: ServicePage = {
     steps: [
       { title: 'Understand', body: 'A call, a fixed quote and, where it helps, a UX review, often alongside your in-house team or agency.' },
       { title: 'Design', body: 'Designed as a bespoke project, with a weekly call and two rounds of feedback in Figma.' },
-      { title: 'Launch', body: 'Cartmasters or Tom Blanchard build it, or your own team or agency, and I check every screen before launch.' },
+      { title: 'Launch', body: 'My long-standing build partners build it, or your own team or agency, and I check every screen before launch.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
     ],
   },

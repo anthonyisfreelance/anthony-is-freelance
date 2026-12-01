@@ -171,9 +171,9 @@ export const FOOD_AND_DRINK: SectorPage = {
       { name: 'Theme customisations', body: 'A premium theme reshaped around the products, for brands that need to move quickly.' },
       { name: 'Shopify CRO', body: 'Multi-buy offers, quantity savings and basket thresholds, tested on a live store.' },
     ],
-    // What the price covers and who builds, in the wording agreed for the site on 28 November 2026 (long-standing build
-    // partners, quoted alongside, a fixed quote), in the third person and without naming the developers on sector pages.
-    note: 'Prices cover the design. Long-standing build partners, expert Shopify developers, quote the build alongside it. They know how Anthony designs, he knows how they build, and nothing gets lost in the handover. Every project gets a fixed quote once the scope is agreed. Prices checked November 2026.',
+    // The quotes and who builds, in the wording agreed for the site on 1 December 2026 (one fixed quote for the design and
+    // one for the build, given together; long-standing build partners), in the third person and without naming the developers.
+    note: 'You get one fixed quote for the design and one for the build, together, before anything starts. Anthony designs every screen, his long-standing build partners build it, and he checks every screen before launch. They know how he designs, he knows how they build, and nothing gets lost in the handover. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
