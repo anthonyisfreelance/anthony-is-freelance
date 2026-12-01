@@ -2339,6 +2339,15 @@ if (BASE) {
     const pre = await act('ask', slug, { question: 'How many visits came from Google?' });
     assert.equal(pre.ok, true, pre.error);
     assert.doesNotMatch(pre.answer, /doesn't answer/);
+    // A wrong percentage is caught even when the bare number is elsewhere in the facts, and the
+    // writer gets one more try, told which number was wrong.
+    const { checkAnswer } = await import('./chat.js');
+    const facts = ['1 in 13 visitors sent an enquiry.', 'Google AI Overviews names you in 4 of 27 AI Overviews (15%).'];
+    assert.equal(checkAnswer({ answer: 'AI Overviews name you least, in 13% of them.' }, facts, 'Which names me least?').ok, false);
+    assert.equal(checkAnswer({ answer: 'AI Overviews name you least, in 15% of them.' }, facts, 'Which names me least?').ok, true);
+    const least = await act('ask', slug, { question: 'Which assistant names me least?' });
+    assert.equal(least.ok, true, least.error);
+    assert.doesNotMatch(least.answer, /13%|doesn't answer/, 'the second try is used');
     const made = await act('client-link', slug);
     assert.equal(made.ok, true, made.error);
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
@@ -2360,7 +2369,7 @@ if (BASE) {
     assert.match(log, /Your preview/);
     assert.match(log, /28 of 30 left this month/);
     const exported = await get(`/admin/brands/${slug}/export/`).then((x) => x.json());
-    assert.equal(exported.clients[0].questions.length, 3);
+    assert.equal(exported.clients[0].questions.length, 4);
     const printed = await get(`/admin/brands/${slug}/client/report.pdf?html=1`).then((x) => x.text());
     assert.doesNotMatch(printed, /class="ask"/, 'no question box in the PDF');
     await act('client-link-off', slug);

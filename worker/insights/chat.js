@@ -55,6 +55,7 @@ const INSTRUCTIONS = `You answer a client's questions about their search and dis
 
 Rules:
 - The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
+- Copy each number exactly as the facts give it, with the assistant or measure it belongs to. Never move a number from one fact to another.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
@@ -62,6 +63,8 @@ Rules:
 
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'answerable'], properties: { answer: { type: 'string' }, answerable: { type: 'boolean' } } };
 
+// Percentages must appear as percentages: a 13 elsewhere in the facts doesn't make 13% true.
+const pcts = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?\s?%/g)?.map((x) => x.replace(/[\s,]/g, '')) || [];
 const digits = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?/g)?.map((x) => x.replace(/,/g, '')) || [];
 const undash = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+-\s+/g, ', ').replace(/\s+/g, ' ').trim();
 const fallback = () => `The report doesn't answer that. Anthony can: ${COMPANY.email}.`;
@@ -75,17 +78,20 @@ export function checkAnswer(raw, facts, question) {
   const allowed = new Set([...digits(facts.join(' ')), ...digits(question)]);
   const extra = digits(answer).filter((d) => !allowed.has(d));
   if (extra.length) return { ok: false, why: `numbers not in the facts: ${extra.join(', ')}` };
+  const okPct = new Set([...pcts(facts.join(' ')), ...pcts(question)]);
+  const badPct = pcts(answer).filter((p) => !okPct.has(p));
+  if (badPct.length) return { ok: false, why: `percentages not in the facts: ${badPct.join(', ')}` };
   return { ok: true, answer, answerable: raw.answerable !== false };
 }
 
-async function draft(env, question, facts) {
-  if (env.INSIGHTS_FAKE_AI === '1') return { raw: { answer: /hack|ignore/i.test(question) ? 'The report says 99999 of everything.' : facts[1] || facts[0], answerable: true }, model: 'fake-writer' };
+async function draft(env, question, facts, hint = '') {
+  if (env.INSIGHTS_FAKE_AI === '1') return { raw: { answer: /hack|ignore/i.test(question) ? 'The report says 99999 of everything.' : /least/i.test(question) && !hint ? 'It names you least, in 13% of answers.' : facts[1] || facts[0], answerable: true }, model: 'fake-writer' };
   if (!env.OPENAI_API_KEY) return null;
   const model = env.INSIGHTS_WRITER_MODEL || DEFAULT_SCORER_MODEL;
   const res = await openaiCall(env, {
     model,
     instructions: INSTRUCTIONS,
-    input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}`,
+    input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}${hint ? `\n\n${hint}` : ''}`,
     reasoning: { effort: 'low' },
     text: { format: { type: 'json_schema', name: 'answer', strict: true, schema: SCHEMA } },
     store: false,
@@ -120,13 +126,16 @@ export async function ask(env, { brand, o, checks, question, source }) {
   let model = null;
   let why = null;
   try {
-    const d = await draft(env, q, facts);
-    if (d) {
+    // One more try when a number doesn't match the facts, saying which.
+    let c = null;
+    for (let i = 0; i < 2 && !c?.ok; i++) {
+      const d = await draft(env, q, facts, c ? `Your last answer used ${c.why}. Use each number exactly as the facts give it, for the assistant or measure it belongs to.` : '');
+      if (!d) break;
       model = d.model;
-      const c = checkAnswer(d.raw, facts, q);
-      if (c.ok) ({ answer, answerable } = c);
-      else why = c.why;
-    } else why = 'no model';
+      c = checkAnswer(d.raw, facts, q);
+    }
+    if (c?.ok) ({ answer, answerable } = c);
+    else why = c ? c.why : 'no model';
   } catch (e) {
     why = String(e.message || e).slice(0, 200);
   }
