@@ -2036,6 +2036,16 @@ if (BASE) {
     // Your pages the assistants cite: each assistant side by side, and on the Overview, the top few.
     assert.match(a, /<section class="sec full own-pages" id="own-pages"><h2>Your pages the assistants cite<\/h2>/);
     assert.match(a, /(No assistant cites any of your pages yet|<th class="r">ChatGPT<\/th>[\s\S]*?<th class="r">In all<\/th>)/);
+    // Each cited page opens the answers behind it.
+    const ck = a.match(/href="(\/admin\/brands\/[^"]+\/ai-all\/\?cited=[^"]+)"/)?.[1];
+    if (ck) {
+      const cp = await get(ck.replace(/&amp;/g, '&')).then((x) => x.text());
+      assert.match(cp, /Your page in AI answers/);
+      assert.match(cp, /The questions that led here/);
+      assert.match(cp, /href="\/admin\/brands\/[^"]+\/answers\/\d+\/">\d+ of \d+<\/a>/);
+    }
+    const none = await get(`/admin/brands/${slug}/ai-all/?cited=${encodeURIComponent('/no-such-page')}`).then((x) => x.text());
+    assert.match(none, /No assistant links to this page in its latest run/);
     const ovp = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
     assert.match(ovp, /<section class="ov-sec own-pages" id="own-pages"><h2 class="ov-h2"><span class="ov-eyebrow">Your pages/);
     const g = await get(`/admin/brands/${slug}/google/`);

@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab, ownPagesOf, ownPagesSection } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -570,6 +570,9 @@ async function brandPages(env, url, brand, rest, view = {}) {
       const [rows, prevRows] = await Promise.all([competitorRows(env, run.id), prev ? competitorRows(env, prev.id) : null]);
       return { engine, run, rows, prevRows };
     }))).filter(Boolean);
+    // One of the client's pages: every answer that links to it.
+    const cited = url.searchParams.get('cited');
+    if (cited) return page({ base, brand, active: tab, content: citedPageTab({ brand, cp: citedPageOf({ brand, items, path: cited.slice(0, 300) }), back: `/admin/brands/${brand.slug}/ai-all/#own-pages` }) });
     const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
     return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href, audit: await latestAudit(env, brand.id, until(as)) }) });
   }
@@ -939,7 +942,7 @@ async function sourcesSweep(env) {
 // What the competitors tab needs from a run: no answer text, just the scores and links.
 async function competitorRows(env, runId) {
   const { results } = await db(env)
-    .prepare(`SELECT a.id, a.prompt_text, a.grp, a.status, a.citations, s.status AS s_status, s.brand_named, s.brand_position, s.recommended
+    .prepare(`SELECT a.id, a.prompt_id, a.prompt_text, a.grp, a.status, a.citations, a.queries, s.status AS s_status, s.brand_named, s.brand_position, s.recommended
       FROM answers a LEFT JOIN scores s ON s.answer_id = a.id WHERE a.run_id = ? ORDER BY a.id`)
     .bind(runId)
     .all();
