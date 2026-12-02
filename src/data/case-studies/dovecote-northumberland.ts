@@ -43,7 +43,7 @@ export const DATA: CaseStudyPageData = {
   showcase: {
     label: 'Dovecote Northumberland screens',
     background: photo(B, 'showcase-photo'),
-    desktop: slot(B, 'showcase-desktop', 'The Dovecote Northumberland store on desktop: Shop by Fragrance, then the Warm & Spiced collection.', 'Desktop store recording'),
+    desktop: slot(B, 'showcase-desktop', 'The Dovecote Northumberland homepage on desktop, scrolling from the hero down to the Home Fragrances tiles and back.', 'Desktop store recording'),
     phones: [
       slot(B, 'showcase-phone-1', 'The Dovecote Northumberland homepage on mobile.', 'Homepage'),
       slot(B, 'showcase-phone-2', 'The Dovecote Northumberland Warm & Spiced collection on mobile, with Available in 15 scents on each card.', 'Fragrance family'),
