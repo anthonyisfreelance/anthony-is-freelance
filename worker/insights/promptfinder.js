@@ -636,8 +636,8 @@ body.site .pf-head h2 { margin: 0; }
 .pf-word input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 0; font: 400 17px/1.35 var(--serif); }
 .pf-word input[type=text]:focus { outline: 0; border-color: var(--ink); }
 /* Ticks in the house style: a square ink box, filled with a white tick when on. */
-.pf-pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin: 32px 0 8px; }
-.pf-pickbar .sec-note { margin: 0; max-width: 560px; }
+.pf-status-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.pf-status-row .info { flex: none; margin-top: 4px; }
 .pf-picked:empty { display: none; }
 .pf-tick { width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper, #fff); appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center; }
 .pf-tick:checked { background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E") no-repeat center; }
@@ -697,8 +697,12 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const poll = running
     ? `<script>(function () { var box = document.querySelector('.pf-progress.is-running'); if (!box) return; var tick = function () { fetch(location.pathname, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { var d = new DOMParser().parseFromString(t, 'text/html'); var next = d.querySelector('.pf-progress[data-find="' + box.getAttribute('data-find') + '"]'); if (!next || !next.classList.contains('is-running')) { location.reload(); return; } box.innerHTML = next.innerHTML; setTimeout(tick, 5000); }).catch(function () { setTimeout(tick, 10000); }); }; setTimeout(tick, 5000); })();</script>`
     : '';
-  const run = `<div class="pf-head"><h2>Find prompts${info('questions')}</h2><div class="pf-side"><p class="pf-status" aria-live="polite">${status}</p>
-    ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button></div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.</small></div>`}
+  // Pick the best sits with the other buttons, when there are new ideas to pick from.
+  const freshCount = (ideas || []).filter((i) => !i.verdict).length;
+  const reviewing = (ideas || []).some((i) => i.verdict);
+  const pick = freshCount ? `<button type="button" class="ghost pf-pick" data-target="${PICK}" data-base="${reviewing ? 0 : prompts.length}">Pick the best ${PICK}</button>` : '';
+  const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><div class="pf-status-row"><p class="pf-status" aria-live="polite">${status}</p>${info('questions')}</div>
+    ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button>${pick}</div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.${pick ? ` Pick the best ${PICK} sets the most-asked ideas below to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts.` : ''}</small><p class="pf-picked sec-note" role="status"></p></div>`}
     ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}</div></div>
     ${progress}${poll}`;
   const groups = brand.groups || {};
@@ -731,7 +735,6 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const counts = reviewed.reduce((o, i) => ({ ...o, [i.verdict]: (o[i.verdict] || 0) + 1 }), {});
   const list = ideas.length
     ? `<form class="pf-form" data-save="prompts-ideas" data-token="${slug}">
-      ${fresh.length ? `<div class="pf-pickbar"><button type="button" class="ghost pf-pick" data-target="${PICK}" data-base="${reviewed.length ? 0 : prompts.length}">Pick the best ${PICK}</button><p class="sec-note">Sets the most-asked topics to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts. Change anything before saving.</p><p class="pf-picked sec-note" role="status"></p></div>` : ''}
       ${reviewed.length ? `<div class="pf-stage"><h3>Your prompts</h3><p class="sec-note">${counts.keep || 0} to keep, ${counts.reword || 0} to reword and ${counts.drop || 0} to drop. Kept prompts carry on their trends; a reworded one starts a new trend. Change any verdict before saving.</p>${reviewed.map(vrow).join('')}</div>` : ''}
       ${fresh.length && reviewed.length ? '<h3 class="pf-new-h">New intents for the gaps</h3>' : ''}
       ${Object.keys(STAGES).map((s) => {
@@ -745,7 +748,8 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     if (ft && 'IntersectionObserver' in window) new IntersectionObserver(function (e) { ft.classList.toggle('stuck', e[0].intersectionRatio < 1); }, { threshold: [1] }).observe(ft);
     document.querySelectorAll('.pf-pick').forEach(function (b) {
       b.addEventListener('click', function () {
-        var f = b.closest('form'), left = Number(b.dataset.target) - Number(b.dataset.base);
+        var f = document.querySelector('.pf-form'), left = Number(b.dataset.target) - Number(b.dataset.base);
+        if (!f) return;
         f.querySelectorAll('.pf-v select').forEach(function (s) { if (s.value !== 'drop') left--; });
         var ideas = [].slice.call(f.querySelectorAll('.pf-idea[data-score]'));
         var sorted = ideas.slice().sort(function (x, y) { return Number(y.dataset.score) - Number(x.dataset.score); });
@@ -759,7 +763,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
           ticks.forEach(function (t, k) { t.checked = k < 2; });
           if (on) { left -= n; topics++; prompts += n; }
         });
-        var out = f.querySelector('.pf-picked');
+        var out = document.querySelector('.pf-picked');
         if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts. Press Use this list to track them.';
       });
     });
