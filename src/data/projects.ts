@@ -130,7 +130,7 @@ export const CHOP_CHOP: ProjectPageData = {
   meta: {
     path: '/work/chop-chop/',
     title: "Chop Chop Brand Identity | Anthony Bliss",
-    description: "Brand identity by Anthony Bliss for Chop Chop, a street food pop-up in Bristol: logo, messaging, packaging, signage and an interior concept, all played with chopsticks.",
+    description: "Chop Chop brand identity for a Bristol street food pop-up: logo, packaging, signage and an interior concept, all played with chopsticks.",
     breadcrumbs: [{ name: "Home", path: URLS.home }, { name: "Branding", path: URLS.branding }, { name: "Chop Chop", path: '/work/chop-chop/' }],
   },
   hero: { eyebrow: "Chop Chop brand identity", heading: "Street food, brought to life.", standfirst: "Chop Chop is a street food pop-up in Bristol. I designed the brand identity and brought it to life by playing with the chopsticks, from the logo to the packaging, the signage and the interior.", image: slot("chop-chop", "signage-1", "Chop Chop street food signage in Bristol", "Hero") },
@@ -170,7 +170,7 @@ export const SPICY_GURU: ProjectPageData = {
   meta: {
     path: '/work/spicy-guru/',
     title: "Spicy Guru Brand Identity | Anthony Bliss",
-    description: "Brand identity by Anthony Bliss for Spicy Guru, bringing Mehedi Mahmud’s flavours to the streets of Britain: a logo that became a person, embroidery and packaging.",
+    description: "Spicy Guru brand identity: a logo that became a person, embroidery and packaging, bringing Mehedi Mahmud’s flavours to the streets of Britain.",
     breadcrumbs: [{ name: "Home", path: URLS.home }, { name: "Branding", path: URLS.branding }, { name: "Spicy Guru", path: '/work/spicy-guru/' }],
   },
   hero: { eyebrow: "Spicy Guru brand identity", heading: "A logo that became a person.", standfirst: "Spicy Guru brings Mehedi Mahmud’s flavours, the spice guru himself, to the streets of Britain. Making the logo into a person gave the brand a more personal feel, with a witty design touch hidden in the identity.", image: slot("spicy-guru", "hero-lifestyle", "Spicy Guru logo embroidered on fabric", "Hero") },
@@ -197,7 +197,7 @@ export const MILSOM_PLACE: ProjectPageData = {
   meta: {
     path: '/work/milsom-place/',
     title: "Milsom Place Brand Identity | Anthony Bliss",
-    description: "Brand identity by Anthony Bliss for Milsom Place in Bath: my place, our place, your place, across signage, imagery, a brochure and a responsive website. Concept by The House.",
+    description: "Milsom Place brand identity by Anthony Bliss, to a concept by The House: my place, our place, your place, across signage, imagery and a website.",
     breadcrumbs: [{ name: "Home", path: URLS.home }, { name: "Branding", path: URLS.branding }, { name: "Milsom Place", path: '/work/milsom-place/' }],
   },
   hero: { eyebrow: "Milsom Place brand identity", heading: "My place, our place, your place.", standfirst: "Milsom Place is a smart retail area in Bath with some real hidden gems. The repositioning celebrated the place, its mix of independent boutiques and big names, and the stories within it. I designed it across signage, imagery, print and a responsive website, before responsive websites became the norm.", image: slot("milsom-place", "signage-1", "Milsom Place signage", "Hero") },
@@ -240,7 +240,7 @@ export const NORTON_RADSTOCK_COLLEGE: ProjectPageData = {
   meta: {
     path: '/work/norton-radstock-college/',
     title: "Norton Radstock College Brand Identity | Anthony Bliss",
-    description: "Brand identity by Anthony Bliss for Norton Radstock College, The College That Works: logo, messaging, course icons and guide. Winner of a European Transform Award.",
+    description: "Norton Radstock College brand identity, The College That Works: logo, messaging, course icons and guide. Winner of a European Transform Award.",
     breadcrumbs: [{ name: "Home", path: URLS.home }, { name: "Branding", path: URLS.branding }, { name: "Norton Radstock College", path: '/work/norton-radstock-college/' }],
   },
   hero: { eyebrow: "Norton Radstock College identity", heading: "The college that works.", standfirst: "How do you reinvigorate a college where morale is low but its rate of getting students into work is high? Create a visual identity that celebrates those success rates, and give the college the tools to tell its success stories better.", image: slot("norton-radstock-college", "course-guide-1", "Norton Radstock College course guide covers", "Hero") },

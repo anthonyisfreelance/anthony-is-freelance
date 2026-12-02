@@ -13,7 +13,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Whistlefish Shopify Case Study: A Design System They Run',
     description:
-      'How I redesigned Whistlefish’s Shopify store mobile first, with a Figma design system their own team now uses to build new pages.',
+      'Whistlefish’s Shopify store redesigned mobile first, with a Figma design system its own team now uses to build new pages.',
     breadcrumbs: breadcrumbs('Whistlefish', PATH),
   },
   // [CONFIRM] store URL

@@ -12,7 +12,7 @@ import thameen from '../assets/brands/thameen/bottles.jpg';
 export const HUB_META = {
   title: 'Shopify Website Design Services UK | Anthony is Freelance',
   description:
-    'Shopify and Shopify Plus website design, from theme customisations at £5,000 + VAT to bespoke stores at £10,000 + VAT. Design by Anthony Bliss.',
+    'Shopify website design services in the UK, from theme customisation to bespoke stores. By Anthony Bliss, winner of two UK eCommerce Awards in 2026.',
   path: URLS.services,
 };
 

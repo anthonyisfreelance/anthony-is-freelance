@@ -17,7 +17,7 @@ const META = {
   path: URLS.caseStudies.drinkFinder,
   title: 'Drink Finder Shopify Case Study: 34% More Website Sales',
   description:
-    'How I redesigned Drink Finder and moved it to Shopify. 34% more website sales and 32% more customers in six months, on till data.',
+    'Drink Finder’s redesign and move to Shopify: 34% more website sales and 32% more customers in six months, on till data.',
   breadcrumbs: [
     { name: 'Home', path: URLS.home },
     { name: 'Success stories', path: URLS.work },

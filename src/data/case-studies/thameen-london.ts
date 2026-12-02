@@ -13,7 +13,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Thameen London Shopify Case Study: Off Headless',
     description:
-      'How I designed Thameen London’s move off headless Shopify, onto a premium theme customised until it looks bespoke for a luxury fragrance house.',
+      'Thameen London’s Shopify redesign after the store moved off headless: a premium theme customised to suit a luxury fragrance house.',
     breadcrumbs: breadcrumbs('Thameen London', PATH),
   },
   // thameenlondon.com redirects here (checked 25 October 2026)

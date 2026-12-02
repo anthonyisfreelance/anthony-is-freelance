@@ -14,7 +14,7 @@ export const AI_SEARCH: ServicePage = {
   meta: {
     title: 'Shopify AI Search Visibility Design UK | Anthony is Freelance',
     description:
-      'Shopify stores designed so AI assistants like ChatGPT and Google’s AI Mode can find, read and recommend them. Built into every store I design.',
+      'Shopify stores designed so AI assistants like ChatGPT and Google’s AI Mode can find, read and recommend them. Built into every store design.',
     path: URLS.aiSearch,
     name: 'AI search visibility',
     serviceType: 'Shopify AI search visibility design',

@@ -12,7 +12,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Dr Lipp Shopify Case Study: 38% Higher Conversion Rate',
     description:
-      'How I re-themed cult beauty brand Dr Lipp on Shopify. Conversion rate up 38%, orders up 28% and sales up 15%, on Shopify data.',
+      'Dr Lipp, the cult beauty brand, re-themed on Shopify. Conversion rate up 38%, orders up 28% and sales up 15%, on Shopify data.',
     breadcrumbs: breadcrumbs('Dr Lipp', PATH),
   },
   // [CONFIRM] store URL

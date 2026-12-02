@@ -12,7 +12,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Fuzzball Shopify Case Study: 63% Higher Conversion Rate',
     description:
-      'How I redesigned Fuzzball’s cat food subscription journey on Shopify. Conversion rate up 63% in the 12 months after launch, on GA4.',
+      'Fuzzball’s cat food subscription journey, redesigned on Shopify. Conversion rate up 63% in the 12 months after launch, on GA4.',
     breadcrumbs: breadcrumbs('Fuzzball', PATH),
   },
   // [CONFIRM] store URL

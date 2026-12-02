@@ -7,7 +7,7 @@ export const ABOUT_PAGE = {
   path: URLS.about,
   title: 'About Anthony Bliss | Freelance Shopify Designer',
   description:
-    'From brand identity in Bath and Bristol to Dyson launches to Shopify. How Anthony Bliss works, what he believes and why he still designs every screen.',
+    'Anthony Bliss: from brand identity in Bath and Bristol to Dyson launches to Shopify. How he works, what he believes and why he still designs every screen.',
   eyebrow: 'About Anthony Bliss',
   heading: 'Over twenty years and still crafting pixels.',
   // The page's main extraction target: every entity fact once.

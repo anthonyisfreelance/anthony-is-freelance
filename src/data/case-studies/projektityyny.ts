@@ -15,7 +15,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Projektityyny Shopify Case Study: Shop by Room or Print',
     description:
-      'How I designed a bespoke Shopify store for Projektityyny, a Nordic textiles brand from West Dorset, mobile first, with routes by product, room or print.',
+      'Projektityyny’s bespoke Shopify store: Nordic-inspired textiles from West Dorset, designed mobile first, to shop by product, room or print.',
     breadcrumbs: breadcrumbs('Projektityyny', PATH),
   },
   client: { name: 'Projektityyny', url: 'https://projektityyny.com/', display: 'projektityyny.com' },

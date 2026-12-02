@@ -12,7 +12,7 @@ export const DATA: CaseStudyPageData = {
     path: PATH,
     title: 'Hartnack & Co Shopify Case Study: A Bespoke Product Builder',
     description:
-      'How I designed a Shopify product builder for Hartnack & Co, so customers can make a bespoke binder or box from thousands of options.',
+      'Hartnack & Co’s Shopify product builder: customers make a bespoke binder or box from thousands of options in a few calm steps.',
     breadcrumbs: breadcrumbs('Hartnack & Co', PATH),
   },
   // [CONFIRM] store URL
