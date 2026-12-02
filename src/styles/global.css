@@ -392,6 +392,27 @@
   .prose-article ol { list-style: decimal; }
   .prose-article li + li { margin-top: 12px; }
   .prose-article .table-wrap { overflow-x: auto; }
+  /* Timeline chart (2 December 2026): one bar per project in weeks, design solid, everything after it
+     in the line colour, design and build together striped. Pure CSS, the table above is its data. */
+  .prose-article .tl-chart { font-family: var(--font-display); font-size: var(--type-small); line-height: 1.4; }
+  .prose-article .tl-chart ul.tl-key { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--c-muted); }
+  .prose-article .tl-chart ul.tl-key li { margin: 0; display: flex; align-items: center; gap: 8px; }
+  .prose-article .tl-swatch { display: inline-block; width: 16px; height: 12px; border-radius: 2px; }
+  .prose-article .tl-rows { margin-top: 20px; display: grid; gap: 14px; }
+  .prose-article .tl-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  .prose-article .tl-name { color: var(--c-text); }
+  .prose-article .tl-track { display: flex; align-items: center; gap: 12px; }
+  .prose-article .tl-bar { display: flex; gap: 2px; height: 16px; }
+  .prose-article .tl-bar span { display: block; height: 100%; }
+  .prose-article .tl-bar span:last-child { border-radius: 0 4px 4px 0; }
+  .prose-article .tl-total { color: var(--c-muted); white-space: nowrap; }
+  .prose-article .tl-design { background: var(--c-text); }
+  .prose-article .tl-after { background: var(--c-border); }
+  .prose-article .tl-both { background: repeating-linear-gradient(45deg, var(--c-text) 0 3px, var(--c-border) 3px 7px); }
+  .prose-article .tl-chart figcaption { margin-top: 20px; }
+  @media (min-width: 640px) {
+    .prose-article .tl-row { grid-template-columns: 11rem 1fr; align-items: center; gap: 16px; }
+  }
   .prose-article table {
     width: 100%;
     min-width: 480px;

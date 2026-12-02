@@ -2,6 +2,8 @@
 // Compact case study card, the same on every page.
 // The H3 reads "Client. Claim"; the client label is drawn visually in the top row.
 // Menus pass titleTag="p" so their cards don't put headings in the page outline ahead of the H1.
+// Titles went up a size on 2 December 2026 (t-h6 to t-h4): full-width cards always, cards two to a row
+// only from 1024px. The menu cards keep the smaller size.
 import { altFor } from '../data/alt-text';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -19,8 +21,11 @@ interface Props {
   eager?: boolean;
   proof?: string; // service page proof sections add the proof line under the claim
   titleTag?: 'h2' | 'h3' | 'p';
+  // Cards two to a row on a phone keep the smaller title there and go up a size from 1024px.
+  // 'tablet': full width on phones, two to a row from 640px to 1023px (the sector page).
+  twoUp?: 'mobile' | 'tablet';
 }
-const { client, meta, claim, image, badge, badgeAlt = '', href, ratio = 'portrait', sizes = '(min-width: 1024px) 31vw, calc(50vw - 24px)', stackMeta = false, eager = false, proof, titleTag = 'h3' } = Astro.props;
+const { client, meta, claim, image, badge, badgeAlt = '', href, ratio = 'portrait', sizes = '(min-width: 1024px) 31vw, calc(50vw - 24px)', stackMeta = false, eager = false, proof, titleTag = 'h3', twoUp } = Astro.props;
 const Title = titleTag;
 // Space between the rows under the photo (margins, not gap, so the rows can join a parent grid's
 // tracks: in a .cards-align grid every card's lines sit level with the cards beside it).
@@ -55,7 +60,7 @@ const aspect = { square: 'aspect-square', portrait: 'aspect-[4/5]', 'portrait-sq
       <span class="shrink-0">{client}</span>
       <span class:list={['min-w-0 flex-1', stackMeta === 'always' ? '' : stackMeta ? 'lg:text-right' : 'text-right']}>{meta}</span>
     </p>
-    <Title class:list={['t-h6 text-ink', space]}>
+    <Title class:list={[titleTag === 'p' ? 't-h6' : twoUp === 'mobile' ? 't-h6 lg:t-h4' : twoUp === 'tablet' ? 't-h4 sm:max-lg:t-h6' : 't-h4', 'text-ink', space]}>
       {href ? (
         <a href={href} class="stretched-link link-hover"><span class="sr-only">{client}. </span>{claim}</a>
       ) : (
@@ -63,6 +68,6 @@ const aspect = { square: 'aspect-square', portrait: 'aspect-[4/5]', 'portrait-sq
       )}
     </Title>
     <p class="sr-only">{meta}</p>
-    {proof && <p class:list={['t-label border-t border-line pt-2 tracking-[0.02em] text-muted', space]}>{proof}</p>}
+    {proof && <p class="t-label mt-2 tracking-[0.02em] text-muted">{proof}</p>}
   </div>
 </article>
