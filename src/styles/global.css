@@ -730,3 +730,21 @@ html[data-space='xl'] {
     --section-pre: 120px;
   }
 }
+
+/* TEMPORARY (2 December 2026): ?space=up moves the section spacers and the next size down up one
+   size: section and section-pre to XL, section-sm to the old section size, and stack-large (the gap
+   from a section heading down to its column lines, and from those lines to the text) up a size. */
+html[data-space='up'] {
+  --section: 80px;
+  --section-pre: 80px;
+  --section-sm: 64px;
+  --stack-large: 40px;
+}
+@media (min-width: 1024px) {
+  html[data-space='up'] {
+    --section: 120px;
+    --section-pre: 120px;
+    --section-sm: 80px;
+    --stack-large: 64px;
+  }
+}
