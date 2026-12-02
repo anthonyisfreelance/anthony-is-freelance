@@ -20,6 +20,10 @@ const PROMPT = /^(?:\d+[.)]|[-*•])\s+(.+)$/;
 export const MAX_PROMPTS = 45;
 export const MAX_LENGTH = 500;
 
+// Every prompt starts with a capital, however it was typed ("where to buy scrubs UK" becomes
+// "Where to buy scrubs UK"). The rest is left exactly as written.
+export const capFirst = (t) => String(t || '').replace(/^\s*(\p{Ll})/u, (m, c) => m.slice(0, -c.length) + c.toUpperCase());
+
 export function parsePromptList(text) {
   const groups = {};
   const prompts = [];
@@ -36,7 +40,7 @@ export function parsePromptList(text) {
     }
     const p = line.match(PROMPT);
     if (p && current) {
-      const body = p[1].trim().slice(0, MAX_LENGTH);
+      const body = capFirst(p[1].trim()).slice(0, MAX_LENGTH);
       if (body && !prompts.some((x) => x.text === body)) prompts.push({ grp: current, text: body });
       continue;
     }
@@ -65,17 +69,22 @@ export function formatPromptList(groups, prompts) {
 export async function savePromptList(env, brand, parsed) {
   const d = db(env);
   const { results: existing } = await d.prepare(`SELECT id, text, active FROM prompts WHERE brand_id = ?`).bind(brand.id).all();
-  const byText = new Map(existing.map((p) => [p.text, p]));
+  // Matched ignoring case, so capitalising a prompt keeps its history: the prompt and its past
+  // answers take the new text.
+  const key = (t) => String(t).toLowerCase();
+  const byText = new Map(existing.map((p) => [key(p.text), p]));
   const stmts = [d.prepare(`UPDATE prompts SET active = 0 WHERE brand_id = ?`).bind(brand.id)];
   const at = now();
   let kept = 0;
   parsed.prompts.forEach((p, i) => {
-    const old = byText.get(p.text);
+    const text = capFirst(p.text);
+    const old = byText.get(key(text));
     if (old) {
       if (old.active) kept++;
-      stmts.push(d.prepare(`UPDATE prompts SET grp = ?, position = ?, active = 1 WHERE id = ?`).bind(p.grp, i + 1, old.id));
+      stmts.push(d.prepare(`UPDATE prompts SET grp = ?, position = ?, active = 1, text = ? WHERE id = ?`).bind(p.grp, i + 1, text, old.id));
+      if (old.text !== text) stmts.push(d.prepare(`UPDATE answers SET prompt_text = ? WHERE prompt_id = ?`).bind(text, old.id));
     } else {
-      stmts.push(d.prepare(`INSERT INTO prompts (brand_id, grp, position, text, active, created_at) VALUES (?, ?, ?, ?, 1, ?)`).bind(brand.id, p.grp, i + 1, p.text, at));
+      stmts.push(d.prepare(`INSERT INTO prompts (brand_id, grp, position, text, active, created_at) VALUES (?, ?, ?, ?, 1, ?)`).bind(brand.id, p.grp, i + 1, text, at));
     }
   });
   stmts.push(d.prepare(`UPDATE brands SET groups = ?, updated_at = ? WHERE id = ?`).bind(JSON.stringify(parsed.groups), at, brand.id));
