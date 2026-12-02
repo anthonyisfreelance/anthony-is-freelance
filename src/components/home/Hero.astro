@@ -27,8 +27,22 @@ import Showreel from '../Showreel.astro';
           {HERO.lines[0]}<br class="hidden lg:inline" /> {HERO.lines[1]}
         </Heading>
         <p class="t-body text-muted">{HERO.intro}</p>
-        <div class="flex flex-wrap gap-x-grid gap-y-4">
-          {HERO.ctas.map((c) => <TextLink href={c.href} data-project-open={c.href === URLS.contact ? '' : undefined}>{c.label}</TextLink>)}
+        <!-- Buttons, not text links (Anthony, 2 December 2026, on trial): the first filled blue, the rest
+             outlined in white. Same label size, arrow and square corners as the links they replace. -->
+        <div class="flex flex-wrap gap-3">
+          {HERO.ctas.map((c, i) => (
+            <a
+              href={c.href}
+              data-project-open={c.href === URLS.contact ? '' : undefined}
+              class:list={[
+                't-button inline-flex items-center gap-1 whitespace-nowrap border px-5 py-3',
+                i === 0 ? 'border-blue bg-blue text-white hover:opacity-90' : 'border-ink text-ink hover:bg-white/10',
+              ]}
+            >
+              {c.label}
+              <img src="/icons/arrow-up-right.svg" alt="" width="18" height="18" class="size-[18px]" />
+            </a>
+          ))}
         </div>
       </div>
 
