@@ -671,6 +671,46 @@ dialog[data-project-dialog]:not([open])::backdrop {
   }
 }
 
+/* Homepage trust strip (2 December 2026, script in home/Hero.astro). From 1024px the four hero trust
+   tiles run as one slow strip under the first screen, from the reel's edge to the right edge of the
+   screen. Each tile keeps its link. The strip stops under the pointer, when the reel's Pause is
+   pressed, and when a tile is reached with the Tab key. The script never adds is-strip for reduced
+   motion, so those visitors keep the still row. */
+[data-strip-copy] { display: none; }
+@media (min-width: 1024px) {
+  [data-trust-strip].is-strip {
+    --strip-gap: 12px;
+    display: flex;
+    gap: var(--strip-gap);
+    overflow: hidden;
+    margin-left: calc(var(--page-gutter) * -1);
+    margin-right: calc(var(--page-margin) * -1);
+  }
+  [data-trust-strip].is-strip > ul {
+    display: flex;
+    flex: none;
+    gap: var(--strip-gap);
+    min-width: 100%;
+    animation: trust-strip var(--strip-time, 45s) linear infinite;
+  }
+  [data-trust-strip].is-strip > ul > li {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding-inline: 24px;
+    white-space: nowrap;
+  }
+  [data-trust-strip].is-strip:hover > ul,
+  html.motion-paused [data-trust-strip].is-strip > ul {
+    animation-play-state: paused;
+  }
+  [data-trust-strip].is-strip:has(a:focus-visible) > ul {
+    animation: none;
+  }
+}
+@keyframes trust-strip {
+  to { transform: translateX(calc(-100% - var(--strip-gap))); }
+}
+
 /* Article tiles: a 1px border in the border colour round the tile (Figma "Blog posts - Desktop",
    47837:4862). A border, not an inset outline: the image sits inside it, so it can never cover it. */
 .cover-outline { border: 1px solid var(--c-border); }

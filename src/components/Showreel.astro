@@ -77,9 +77,12 @@ const src = (size: string, av1: boolean) => versioned(`/video/showreel-${size}${
     window.addEventListener('resize', queue);
     queue();
 
+    // Pause also stops the homepage trust strip (html.motion-paused, global.css), so one button stops
+    // everything that moves in the hero.
     btn.addEventListener('click', function () {
       if (v.paused) { v.play(); btn.textContent = 'Pause'; }
       else { v.pause(); btn.textContent = 'Play'; }
+      document.documentElement.classList.toggle('motion-paused', v.paused);
     });
 
     if (document.readyState === 'complete') setTimeout(start, 200);

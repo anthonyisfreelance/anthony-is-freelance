@@ -1,5 +1,8 @@
 ---
-// Desktop: the image sticks on the left while copy, trust row and featured story scroll.
+// Desktop: the image sticks on the left while copy, trust strip and featured story scroll.
+// Desktop first screen (2 December 2026): the headline block is at least one screen tall, less the
+// announcement bar, so only it shows beside the reel at any screen size. The four trust tiles sit just
+// under it as a slow scrolling strip, then the featured story. Phones are unchanged.
 // Mobile: solid header, a 4:3 image (short enough for the H1 to show on the first screen), then everything stacked.
 import Header from '../Header.astro';
 import Heading from '../Heading.astro';
@@ -19,21 +22,54 @@ import TrustTiles from '../TrustTiles.astro';
     </div>
 
     <div class="px-margin pt-large lg:pl-0 lg:pt-[124px]">
-      <div class="flex flex-col gap-loose border-line lg:border-t lg:pt-[40px]">
-        <Heading level={1} eyebrow={HERO.eyebrow}>
-          {HERO.lines[0]}<br class="hidden lg:inline" /> {HERO.lines[1]}
-        </Heading>
-        <p class="t-body text-muted">{HERO.intro}</p>
-        <div class="flex flex-wrap gap-x-grid gap-y-4">
-          {HERO.ctas.map((c) => <TextLink href={c.href} data-project-open={c.href === URLS.contact ? '' : undefined}>{c.label}</TextLink>)}
+      <!-- 124px is the column's top padding: the block and the padding together make one screen. -->
+      <div class="lg:min-h-[calc(100dvh-var(--bar-h,0px)-124px)] lg:pb-20">
+        <div class="flex flex-col gap-loose border-line lg:border-t lg:pt-[40px]">
+          <Heading level={1} eyebrow={HERO.eyebrow}>
+            {HERO.lines[0]}<br class="hidden lg:inline" /> {HERO.lines[1]}
+          </Heading>
+          <p class="t-body text-muted">{HERO.intro}</p>
+          <div class="flex flex-wrap gap-x-grid gap-y-4">
+            {HERO.ctas.map((c) => <TextLink href={c.href} data-project-open={c.href === URLS.contact ? '' : undefined}>{c.label}</TextLink>)}
+          </div>
         </div>
       </div>
 
-      <TrustTiles
-        equal
-        class="mt-12 lg:mt-20"
-        items={[GOOGLE_RATING, ...HERO.trust]}
-      />
+      <div data-trust-strip class="mt-12 lg:mt-0">
+        <TrustTiles equal items={[GOOGLE_RATING, ...HERO.trust]} />
+      </div>
+      <script is:inline>
+        // Trust strip (styles in global.css). From 1024px the four tiles run as one slow strip. The page
+        // ships one list: a second copy is added here for the loop, hidden from screen readers and the
+        // Tab key, still clickable. Without this script, on phones, and for reduced motion or Save-Data,
+        // the tiles stay as the still row. Runs straight after the markup, so nothing visibly changes.
+        (function () {
+          var box = document.currentScript.previousElementSibling;
+          var list = box && box.querySelector('ul');
+          var desk = window.matchMedia('(min-width: 1024px)');
+          var c = navigator.connection;
+          if (!list || window.matchMedia('(prefers-reduced-motion: reduce)').matches || (c && c.saveData)) return;
+          function start() {
+            if (!desk.matches || box.classList.contains('is-strip')) return;
+            var copy = list.cloneNode(true);
+            copy.setAttribute('aria-hidden', 'true');
+            copy.setAttribute('data-strip-copy', '');
+            copy.removeAttribute('aria-label');
+            copy.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+            box.appendChild(copy);
+            box.classList.add('is-strip');
+            // 30px a second whatever the strip's length.
+            function pace() { if (desk.matches) box.style.setProperty('--strip-time', Math.round(list.offsetWidth / 30) + 's'); }
+            pace();
+            window.addEventListener('resize', pace);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(pace);
+            // A tile reached with the Tab key stops the strip and is scrolled into view; put it back after.
+            box.addEventListener('focusout', function () { box.scrollLeft = 0; });
+          }
+          start();
+          desk.addEventListener('change', start);
+        })();
+      </script>
 
       <section aria-label="Success stories" class="pt-12 lg:pt-20">
         <div class="flex flex-col gap-grid-lg">
