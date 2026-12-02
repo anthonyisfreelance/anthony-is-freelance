@@ -1601,7 +1601,7 @@ if (BASE) {
 
   await test('prompt finder: runs in steps from the cron, ideas with their evidence, added to the list edited or set aside', async () => {
     const before = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
-    assert.match(before, /id="find"><div class="pf-head"><h2>Find prompts<\/h2>/);
+    assert.match(before, /id="find"><div class="pf-head"><h2>Find prompts<button type="button" class="info" popovertarget="info-questions"/);
     assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list<svg/);
     assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="add" data-label="Find new prompts only"/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
@@ -1623,6 +1623,13 @@ if (BASE) {
     }
     assert.match(page, /Finished [^<]+<\/span><b>100%<\/b>/);
     assert.match(page, /<li class="done"><span class="pf-mark" aria-hidden="true"><svg/);
+    assert.match(page, /popovertarget="info-questions"/);
+    const { demandOf } = await import('./promptfinder.js');
+    assert.equal(demandOf({ volume: 3600, impressions: 418, paa: true }), 3600 + 139 + 50);
+    assert.equal(demandOf({}), 0);
+    assert.match(page, /<button type="button" class="ghost pf-pick" data-target="30" data-base="\d+">Pick the best 30<\/button>/);
+    assert.match(page, /class="pf-idea" data-score="\d+" data-stage="(problem|options|shortlist|decision)"/);
+    assert.match(page, /id="info-questions" popover[\s\S]*?About the questions[\s\S]*?<ol class="info-steps">[\s\S]*?Test each topic in ChatGPT/);
     assert.match(page, /3 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);

@@ -243,12 +243,31 @@ export function coverTitle(o) {
   return 'Holding steady';
 }
 
+// What the data check found, in the house slide-up panel (info.js styles).
+function checkPanel(c, href) {
+  const found = (c.checks || []).filter((k) => k.level !== 'ok');
+  const meaning = c.rating === 'unreliable'
+    ? 'The numbers listed under Affected are off by too much to trust for this period. The rest are fine.'
+    : 'Something in the data makes some numbers less exact. They are close, but read the ones listed under Affected with care. The rest are fine.';
+  const item = (k) => `<li><span class="n">${k.level === 'bad' ? 'Not reliable' : 'Care'}</span><div><h3>${esc(k.title)}</h3><p>${esc(k.value)}.${(k.lines || []).slice(0, 3).map((l) => ` ${esc(l)}.`).join('')}</p></div></li>`;
+  const landing = c.landing && c.landing.level !== 'ok' ? `<li><span class="n">${c.landing.level === 'bad' ? 'Not reliable' : 'Care'}</span><div><h3>Landing pages without a name</h3><p>${Math.round(c.landing.share * 1000) / 10}% of visits start on a page GA4 records as "(not set)".</p></div></li>` : '';
+  return `<div class="info-panel" id="check-panel" popover aria-label="About the data check">
+    <div class="info-top"><p>About the data check</p><button type="button" class="info-close" popovertarget="check-panel" popovertargetaction="hide" aria-label="Close">Close</button></div>
+    <div class="info-body"><h2>Data check: ${esc(RATINGS[c.rating]).toLowerCase()}</h2>
+      <p class="info-lead">Before any number goes in this report, Google Analytics is checked for things that make numbers wrong: bot visits, the site's own links tagged as campaigns, orders counted twice and missing tracking. ${meaning}</p>
+      ${found.length || landing ? `<ol class="info-steps">${found.map(item).join('')}${landing}</ol>` : ''}
+      <dl>${c.unsafe?.length ? `<div><dt>Affected</dt><dd>${esc(c.unsafe.join(', '))}.</dd></div>` : ''}${c.safe?.length ? `<div><dt>Fine to use</dt><dd>${esc(c.safe.join(', '))}.</dd></div>` : ''}</dl>
+      <p><a class="ov-link" href="${esc(href)}">See the full data check${ARROW}</a></p></div>
+  </div>`;
+}
+
 function heroBlock(o, h, media) {
   const title = media.headline?.title || coverTitle(o);
   const lede = media.headline?.standfirst || overviewHeadline(o);
   const r = o.x?.check?.rating;
   // Only a shaky data check is worth flagging on the cover; the date sits beside the tabs.
-  const check = r && r !== 'clean' ? `<p class="ov-badges"><a class="ov-badge check ${esc(r)}" href="${esc(h.check)}"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</a></p>` : '';
+  // The badge opens a slide-up panel saying what was found and which numbers it touches.
+  const check = r && r !== 'clean' ? `<p class="ov-badges"><button type="button" class="ov-badge check ${esc(r)}" popovertarget="check-panel"><span class="dot"></span>Data check: ${esc(RATINGS[r]).toLowerCase()}</button></p>${checkPanel(o.x.check, h.check)}` : '';
   const first = overviewActions(o, h)[0];
   const todo = first ? `<p class="ov-first"><span>First thing to do</span>${first.title}</p>` : '';
   const issue = media.headline?.key ? ` data-issue="${esc(media.headline.key)}"` : '';
@@ -1148,6 +1167,11 @@ body .ov-dark .chg-badge:has(> svg.g.up) { background: #ffffff; color: #111111; 
   .listed-table tbody td:first-child .pg { grid-template-columns: 24px minmax(0, 1fr); }
 }
 
+/* ---- QA round 10, 2 December 2026 ---- */
+/* The data check badge is a button opening its panel: no button chrome. */
+button.ov-badge { background: transparent; cursor: pointer; }
+button.ov-badge:hover { background: var(--box); }
+.info-steps .n { white-space: nowrap; }
 /* ---- QA round 9, 1 December 2026 ---- */
 /* Big screens, as on anthonyis.uk: past 2560px the page margin grows so the content stops at
    2512px and centres, while bands, the bars and the shop floor picture keep running to the edges. */
