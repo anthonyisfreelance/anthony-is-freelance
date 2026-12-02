@@ -157,7 +157,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
             const big = bigFirst && i === 0;
             return (
               <li class:list={[big && 'col-span-2 lg:col-span-1']}>
-                <CaseStudyCard {...c} ratio={big ? 'square-portrait' : 'portrait'} stackMeta={!big} sizes={`${proofSizes}, ${big ? 'calc(100vw - 32px)' : 'calc(50vw - 24px)'}`} />
+                <CaseStudyCard {...c} twoUp={big ? undefined : 'mobile'} ratio={big ? 'square-portrait' : 'portrait'} stackMeta={!big} sizes={`${proofSizes}, ${big ? 'calc(100vw - 32px)' : 'calc(50vw - 24px)'}`} />
               </li>
             );
           })}

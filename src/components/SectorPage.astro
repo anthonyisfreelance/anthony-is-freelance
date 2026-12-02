@@ -95,7 +95,7 @@ const services = (p.services?.items ?? []).map((it) => {
         </SectionIntro>
         <ul class="cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-large)]">
           {p.work.cards.map((c) => (
-            <li class="max-sm:col-span-2"><CaseStudyCard {...c} ratio="portrait" sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" /></li>
+            <li class="max-sm:col-span-2"><CaseStudyCard {...c} twoUp="tablet" ratio="portrait" sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" /></li>
           ))}
         </ul>
         {p.work.facts && (

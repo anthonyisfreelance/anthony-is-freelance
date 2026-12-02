@@ -154,7 +154,7 @@ const meta = 'font-display font-medium text-[14px] leading-[1.3] tracking-[0.02e
         <ul class="cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-grid-lg)] lg:grid-cols-3">
           {shopify.map((c, i) => (
             <li class:list={[i === 0 && 'col-span-2 lg:col-span-1']}>
-              <CaseStudyCard {...c} ratio={i === 0 ? 'square-portrait' : 'portrait'} stackMeta={i > 0} sizes={i === 0 ? '(min-width: 1024px) 31vw, calc(100vw - 32px)' : '(min-width: 1024px) 31vw, calc(50vw - 24px)'} />
+              <CaseStudyCard {...c} twoUp={i === 0 ? undefined : 'mobile'} ratio={i === 0 ? 'square-portrait' : 'portrait'} stackMeta={i > 0} sizes={i === 0 ? '(min-width: 1024px) 31vw, calc(100vw - 32px)' : '(min-width: 1024px) 31vw, calc(50vw - 24px)'} />
             </li>
           ))}
         </ul>
