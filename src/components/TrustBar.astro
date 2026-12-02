@@ -1,8 +1,8 @@
 ---
-// Scrolling trust bar across the very top of every page (Anthony, 2 December 2026).
-// Plain text on the raised grey, no boxes, a "+" between items (the same mark as the H1 eyebrow).
-// The same height as the announcement bar: its padding, plus one line of the label size.
-// Text is a size under the label (12px). Every item links to its proof, as the hero tiles did.
+// Scrolling trust bar across the very top of every page, in the announcement bar's blue, taking
+// its place (Anthony, 2 December 2026). Plain white text, no boxes, a "+" between items (the same
+// mark as the H1 eyebrow). The same height as the announcement bar was: its padding, plus one line
+// of the label size. Text is a size under the label (12px). Every item links to its proof.
 //
 // The page carries ONE set of items, so search engines and AI crawlers read each claim once.
 // The script below copies the set (hidden from screen readers and the tab order) just enough to
@@ -16,16 +16,16 @@ const items = [
   ...HERO.trust.map((t) => ({ ...t, google: false })),
 ];
 ---
-<div id="trust-bar" class="trust-bar bg-raised py-3 text-ink" data-trust-bar>
+<div id="trust-bar" class="trust-bar bg-blue py-3 text-white" data-trust-bar>
   <div class="trust-bar-track">
     <ul class="trust-bar-set t-label text-[12px]" aria-label="Awards, reviews and experience">
       {items.map((t) => (
         <li>
           <a href={t.href} data-reviews-open={t.google ? '' : undefined} class="link-hover inline-flex items-center gap-2">
-            {t.google && <img src="/icons/google-g.png" alt="Google" width="14" height="14" class="size-[14px] shrink-0" />}
+            {t.google && <span class="grid size-[18px] shrink-0 place-items-center rounded-full bg-white"><img src="/icons/google-g.png" alt="Google" width="12" height="12" class="size-[12px]" /></span>}
             <span>{t.google && <span aria-hidden="true" class="font-serif text-[0.85em] leading-none">★★★★★ </span>}{t.text}{t.google && <span class="sr-only">, read the client reviews</span>}</span>
           </a>
-          <span aria-hidden="true" class="mx-6 text-muted lg:mx-7">+</span>
+          <span aria-hidden="true" class="mx-6 text-white/60 lg:mx-7">+</span>
         </li>
       ))}
     </ul>

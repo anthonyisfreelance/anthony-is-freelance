@@ -692,9 +692,6 @@ dialog[data-project-dialog]:not([open])::backdrop {
   html:has(#trust-bar) {
     --bar-h: 42px;
   }
-  html:has(#trust-bar):has(#announcement) {
-    --bar-h: 84px;
-  }
 }
 
 /* Scrolling trust bar (TrustBar.astro). One line of the label size tall, so with its padding it is
