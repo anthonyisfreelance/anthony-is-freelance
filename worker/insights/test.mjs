@@ -731,6 +731,30 @@ await test('competitors: the field, head to head, where to get listed, descripti
   assert.equal(level.place, 1);
   assert.deepEqual(level.tied, [{ name: 'Big Agency' }]);
   assert.match(competitorsTab({ brand: { ...brand, slug: 'x' }, run: { started_at: '2026-11-27T10:00:00Z' }, rows: [rows[0], rows[2], rows[3]] }), /You're named in 2 of 3 answers \(67%\), level with Big Agency as the most named\./);
+  // A site named in a question: its pages and questions become facts.
+  {
+    const { siteOf, siteFacts, siteKey } = await import('./found.js');
+    const { sitesIn } = await import('./chat.js');
+    assert.equal(siteKey('http://www.Reverbico.com/some/page?x=1'), 'reverbico.com');
+    assert.equal(siteKey('not a site'), '');
+    assert.deepEqual(sitesIn('No which links on http://reverbico.com/ are in the report. Which pages'), ['reverbico.com']);
+    const cite = (...urls) => JSON.stringify(urls.map((url) => ({ url, title: 'A list' })));
+    const its = [{ engine: 'chatgpt', rows: [
+      { id: 1, prompt_id: 1, prompt_text: 'Best widget studio', grp: 'A', status: 'done', brand_named: 1, citations: cite('https://www.reverbico.com/blog/top-studios/', 'https://reverbico.com/blog/top-studios/?utm=x', 'https://other.example/') },
+      { id: 2, prompt_id: 1, prompt_text: 'Best widget studio', grp: 'A', status: 'done', brand_named: 0, citations: cite('https://blog.reverbico.com/agencies') },
+      { id: 3, prompt_id: 2, prompt_text: 'Cheap widgets', grp: 'B', status: 'done', brand_named: 0, citations: cite('https://notreverbico.com/x') },
+    ] }];
+    const sp = siteOf({ brand, items: its, site: 'reverbico.com' });
+    assert.equal(sp.total, 2);
+    assert.equal(sp.named, 1);
+    assert.deepEqual(sp.pages.map((p) => `${p.host}${p.path}:${p.total}`), ['blog.reverbico.com/agencies:1', 'reverbico.com/blog/top-studios:1']);
+    assert.equal(sp.prompts.length, 1);
+    const sf = siteFacts({ brand, items: its, site: 'reverbico.com' }).join('\n');
+    assert.match(sf, /reverbico\.com is in the report\. Answers that link to it, each assistant counted on its own: ChatGPT 2 of 3\. Example Studio is named in 1 of the 2/);
+    assert.match(sf, /Pages of reverbico\.com the assistants link to \(2 in all\): blog\.reverbico\.com\/agencies/);
+    assert.match(siteFacts({ brand, items: its, site: 'nowhere.example' })[0], /no assistant links to this site/);
+  }
+
   // The questions box knows every assistant, each on its own.
   const { assistantFacts } = await import('./found.js');
   const facts = assistantFacts({ brand, items: [{ engine: 'chatgpt', rows }, { engine: 'perplexity', rows: [rows[2], rows[3], rows[0]] }] });
@@ -2142,6 +2166,17 @@ if (BASE) {
     // The question box survives on Anthony's pages (forms are taken out on the way).
     assert.match(a, /<div class="ask-form">[\s\S]*?<textarea id="ask-q"/);
     assert.match(a, /popovertarget="info-own-pages"/);
+    // Any site can be looked up: in the report or not, and which of its pages.
+    assert.match(a, /<section class="sec full site-find" id="site-find"><h2>Look up a site<\/h2>/);
+    const sitePage = await get(`/admin/brands/${slug}/ai-all/?site=${encodeURIComponent('http://www.example-rankings.co.uk/')}`).then((x) => x.text());
+    assert.match(sitePage, /A site in AI answers/);
+    assert.match(sitePage, /example-rankings\.co\.uk/);
+    assert.match(sitePage, /In the report\. Linked in \d+ answers?/);
+    assert.match(sitePage, /Its pages the assistants link to[\s\S]*?\/best-agencies-uk/);
+    assert.match(sitePage, /The questions that led there[\s\S]*?answers\/\d+\/">\d+ of \d+<\/a>/);
+    const noSite = await get(`/admin/brands/${slug}/ai-all/?site=not-in-the-report.example`).then((x) => x.text());
+    assert.match(noSite, /Not in the report: no assistant links to not-in-the-report\.example/);
+    assert.match(await get(`/admin/brands/${slug}/ai-all/?site=${encodeURIComponent('<b>nope')}`).then((x) => x.text()), /That isn’t a website/);
     const none = await get(`/admin/brands/${slug}/ai-all/?cited=${encodeURIComponent('/no-such-page')}`).then((x) => x.text());
     assert.match(none, /No assistant links to this page in its latest run/);
     const ovp = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());

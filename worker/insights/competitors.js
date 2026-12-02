@@ -339,7 +339,7 @@ function headToHead(c) {
 
 function listedSection(c, slug = '') {
   const rows = c.listed
-    .map((p, i) => `<tr><td><div class="pg"><span class="n">${i + 1}</span><div>${safeLink(p.url, p.title || p.url)}<span class="url">${esc(p.domain)}</span></div></div></td><td data-label="Names instead of you">${p.names.map(esc).join(', ')}</td><td class="r" data-label="Answers without you">${p.without}</td><td class="r" data-label="With you">${p.with || '–'}</td></tr>`)
+    .map((p, i) => `<tr><td><div class="pg"><span class="n">${i + 1}</span><div>${safeLink(p.url, p.title || p.url)}<span class="url">${slug ? `<a href="/admin/brands/${esc(slug)}/ai-all/?site=${encodeURIComponent(p.domain)}">${esc(p.domain)}</a>` : esc(p.domain)}</span></div></div></td><td data-label="Names instead of you">${p.names.map(esc).join(', ')}</td><td class="r" data-label="Answers without you">${p.without}</td><td class="r" data-label="With you">${p.with || '–'}</td></tr>`)
     .join('');
   return `<section class="sec full" id="listed"><h2>Where to get listed</h2>
     <p class="sec-note">Pages that AI answers cite when they recommend a competitor and leave you out: directories, list articles and press, where a business can ask to be added. Competitors' own sites are left out.</p>
@@ -437,6 +437,7 @@ export const COMPETITOR_CSS = `
 .desc-card.me { outline: 2px solid var(--blue); outline-offset: -2px; }
 .desc-card .lbl { font: 500 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .desc-card ul { margin: 8px 0 0; padding-left: 18px; font: 400 14px/1.5 var(--serif); }
+.listed-table .url a { color: inherit; }
 .sites { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 1100px) { .sites { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .sites { grid-template-columns: 1fr; } }
