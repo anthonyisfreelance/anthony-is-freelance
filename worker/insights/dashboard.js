@@ -511,7 +511,7 @@ export function summaryBlock(m, prev, screen = null, brand = {}, engine = 'chatg
   const none = qs.filter((q) => q.k === 0).sort((x, y) => (y.lead?.answers || 0) - (x.lead?.answers || 0));
   const every = qs.filter((q) => q.k === q.n);
   const questions = asked > 1 && engine !== 'google_aio'
-    ? `<section class="ov-sec ai-qs">${heading('Question by question', 'Where you’re named, and where you’re not', 2, `Each question is asked ${asked === 2 ? 'twice' : `${asked} times`}, because answers vary. The ones you’re named on sometimes are the closest to won, so start there.`)}
+    ? `<section class="ov-sec ai-qs">${heading('Question by question', 'Where you’re named, and where you’re not', 2, `Each question is asked ${asked === 2 ? 'twice' : `${asked} times`}, because answers vary. The ones you’re named on sometimes are the closest to won, so start there.`).replace('</h2>', `${info('questions')}</h2>`)}
       ${band('Close', 'Named in some answers, not all.', some, 8)}${band('Never named', 'These need a page of your own, or a listing.', none, 8)}${band('Won', 'Named every time.', every, 5, false)}</section>`
     : '';
 

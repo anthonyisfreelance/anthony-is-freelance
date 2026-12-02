@@ -23,8 +23,9 @@ import { db, now, parse, getPrompts } from './db.js';
 import { DEFAULT_CLAUDE_MODEL, DEFAULT_ENGINE_MODEL, openaiCall, readResponse } from './engine.js';
 import { DEFAULT_SCORER_MODEL } from './score.js';
 import { internalSig } from './runner.js';
-import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptList } from './prompts.js';
+import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptList, capFirst } from './prompts.js';
 import { homepageOf } from './screen.js';
+import { info } from './info.js';
 
 // A speech bubble with typing dots, for the Find prompts button.
 const ICON_TICK = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
@@ -311,6 +312,14 @@ async function testIntent(env, brand, wording, kind = 'service') {
 }
 
 // The evidence behind an idea, as short lines for the Prompts page.
+// How much real demand sits behind an idea, for Pick the best 30: monthly AI asks, the site's
+// Google appearances (over the audit's 90 days, so a third of them), and a little for Google's own
+// questions and suggestions and for the assistants' searches.
+export function demandOf(ev = {}) {
+  return Math.round((Number(ev.volume) || 0) + (Number(ev.impressions) || 0) / 3 + (ev.paa ? 50 : 0) + (ev.suggest ? 50 : 0) + (Number(ev.searched) || 0) * 20);
+}
+export const PICK = 30;
+
 export function evidenceLines(ev, where = 'UK') {
   const out = [];
   if (ev.volume) out.push(`Asked about ${Number(ev.volume).toLocaleString('en-GB')} times a month${ev.platforms?.length ? ` in ${ev.platforms.map((p) => (p === 'google' ? "Google's AI" : 'ChatGPT')).join(' and ')}` : ''}${where === 'US' ? ' (US data)' : ''}`);
@@ -378,7 +387,7 @@ export async function stepFind(env, id, load) {
       const drafts = [];
       for (const x of out.intents) {
         const label = String(x.intent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => String(w || '').replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
+        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => capFirst(String(w || '').replace(/\s+/g, ' ').trim()).slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
         if (!label || !wordings.length || !STAGES[x.stage] || seen.has(keyOf(label))) continue;
         seen.add(keyOf(label));
         const from = (Array.isArray(x.from) ? x.from : []).map(String).filter((f) => byId.has(f));
@@ -549,7 +558,7 @@ export async function applyIdeas(env, brand, f) {
       }
       list.splice(at, 0, { grp, text });
       have.add(keyOf(text));
-      tags.push([text, intent]);
+      tags.push([capFirst(text), intent]);
     }
     added.push(idea.id);
     changed = true;
@@ -627,6 +636,9 @@ body.site .pf-head h2 { margin: 0; }
 .pf-word input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 0; font: 400 17px/1.35 var(--serif); }
 .pf-word input[type=text]:focus { outline: 0; border-color: var(--ink); }
 /* Ticks in the house style: a square ink box, filled with a white tick when on. */
+.pf-status-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.pf-status-row .info { flex: none; margin-top: 4px; }
+.pf-picked:empty { display: none; }
 .pf-tick { width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper, #fff); appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center; }
 .pf-tick:checked { background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E") no-repeat center; }
 .pf-tick:focus-visible { outline: 2px solid var(--blue, #0059ff); outline-offset: 2px; }
@@ -642,7 +654,9 @@ body.site .pf-head h2 { margin: 0; }
 .pf-idea .ev { margin: 0; font: 400 14px/1.5 var(--display); color: var(--muted); }
 .pf-idea .ev b { font-weight: 500; color: var(--ink); }
 .pf-idea .ev q { font-style: italic; }
-.pf-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; background: var(--paper, #fff); border-top: 1px solid currentColor; }
+.pf-foot { position: sticky; bottom: -1px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 calc(-1 * var(--pm, 24px)); padding: 16px var(--pm, 24px) 17px; background: var(--paper, #fff); transition: box-shadow 0.2s; }
+/* The shadow only while it's stuck to the foot of the screen (set by the script below). */
+.pf-foot.stuck { box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.08); }
 @media (max-width: 900px) { .pf-top, .pf-v .pf-top { grid-template-columns: 1fr; } }
 `;
 
@@ -674,7 +688,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     : failed
       ? `The last find stopped: ${esc(find.error || 'unknown error')}`
       : done
-        ? `${data.counts?.ideas || 0} intents from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''}${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
+        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''} None are tracked until you choose them and press Use this list, or press Pick the best 30.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
@@ -683,8 +697,12 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const poll = running
     ? `<script>(function () { var box = document.querySelector('.pf-progress.is-running'); if (!box) return; var tick = function () { fetch(location.pathname, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (t) { var d = new DOMParser().parseFromString(t, 'text/html'); var next = d.querySelector('.pf-progress[data-find="' + box.getAttribute('data-find') + '"]'); if (!next || !next.classList.contains('is-running')) { location.reload(); return; } box.innerHTML = next.innerHTML; setTimeout(tick, 5000); }).catch(function () { setTimeout(tick, 10000); }); }; setTimeout(tick, 5000); })();</script>`
     : '';
-  const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><p class="pf-status" aria-live="polite">${status}</p>
-    ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button></div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.</small></div>`}
+  // Pick the best sits with the other buttons, when there are new ideas to pick from.
+  const freshCount = (ideas || []).filter((i) => !i.verdict).length;
+  const reviewing = (ideas || []).some((i) => i.verdict);
+  const pick = freshCount ? `<button type="button" class="ghost pf-pick" data-target="${PICK}" data-base="${reviewing ? 0 : prompts.length}">Pick the best ${PICK}</button>` : '';
+  const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><div class="pf-status-row"><p class="pf-status" aria-live="polite">${status}</p>${info('questions')}</div>
+    ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button>${pick}</div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.${pick ? ` Pick the best ${PICK} sets the most-asked ideas below to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts.` : ''}</small><p class="pf-picked sec-note" role="status"></p></div>`}
     ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}</div></div>
     ${progress}${poll}`;
   const groups = brand.groups || {};
@@ -697,7 +715,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     ? `Tested in ChatGPT: ${ev.named} ${ev.named === 1 ? 'provider' : 'providers'} named${ev.who?.length ? `, including ${ev.who.map(esc).join(', ')}` : ''}. ${ev.you ? `${esc(brand.name)} was named.` : `${esc(brand.name)} wasn't.`}${ev.cited?.length ? `<br>It read: ${ev.cited.map(esc).join(', ')}. Get onto these to be cited for it.` : ''}`
     : 'Not tested in ChatGPT.');
   const sel = (name, opts, on, label) => `<label class="pf-select"><span class="sr">${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${v}"${v === on ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const row = (idea) => `<div class="pf-idea">
+  const row = (idea) => `<div class="pf-idea" data-score="${demandOf(idea.ev)}" data-stage="${esc(idea.stage)}">
       <div class="pf-top"><label class="pf-name"><span class="sr">Intent</span><input type="text" class="pf-intent" name="intent:${idea.id}" maxlength="80" value="${esc(idea.text)}"></label>
       <label class="pf-select"><span class="sr">Group</span><select name="grp:${idea.id}">${grpOptions(idea)}</select></label>
       ${sel(`do:${idea.id}`, [['', 'Decide later'], ['add', 'Track it'], ['drop', 'Not useful']], '', 'What to do')}</div>
@@ -723,8 +741,33 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         const these = fresh.filter((i) => i.stage === s);
         return these.length ? `<div class="pf-stage"><h3>${esc(STAGES[s])}</h3>${these.map(row).join('')}</div>` : '';
       }).join('')}
-      <div class="pf-foot"><button type="submit" class="btn">${reviewed.length ? 'Use this list' : 'Save choices'}</button><span class="sec-note">${reviewed.length ? 'Applies the verdicts and adds the intents set to Track it. ' : ''}Each ticked wording joins the list below as a prompt, tagged with its intent; you have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
-    </form>`
+      <div class="pf-foot"><button type="submit" class="btn">Use this list</button><span class="sec-note">${reviewed.length ? 'Applies the verdicts and adds the intents set to Track it. ' : ''}Each ticked wording joins the list below as a prompt, tagged with its intent; you have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
+    </form>
+    <script>
+    var ft = document.querySelector('.pf-foot');
+    if (ft && 'IntersectionObserver' in window) new IntersectionObserver(function (e) { ft.classList.toggle('stuck', e[0].intersectionRatio < 1); }, { threshold: [1] }).observe(ft);
+    document.querySelectorAll('.pf-pick').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = document.querySelector('.pf-form'), left = Number(b.dataset.target) - Number(b.dataset.base);
+        if (!f) return;
+        f.querySelectorAll('.pf-v select').forEach(function (s) { if (s.value !== 'drop') left--; });
+        var ideas = [].slice.call(f.querySelectorAll('.pf-idea[data-score]'));
+        var sorted = ideas.slice().sort(function (x, y) { return Number(y.dataset.score) - Number(x.dataset.score); });
+        var seen = {}, order = [];
+        sorted.forEach(function (i) { if (!seen[i.dataset.stage]) { seen[i.dataset.stage] = 1; order.push(i); } });
+        sorted.forEach(function (i) { if (order.indexOf(i) < 0) order.push(i); });
+        var topics = 0, prompts = 0;
+        order.forEach(function (i) {
+          var ticks = i.querySelectorAll('.pf-tick'), n = Math.min(2, ticks.length), on = n > 0 && left >= n;
+          i.querySelector('select[name^="do:"]').value = on ? 'add' : '';
+          ticks.forEach(function (t, k) { t.checked = k < 2; });
+          if (on) { left -= n; topics++; prompts += n; }
+        });
+        var out = document.querySelector('.pf-picked');
+        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts. Press Use this list to track them.';
+      });
+    });
+    </script>`
     : '';
   return `<section class="sec full" id="find">${run}${list}</section>`;
 }

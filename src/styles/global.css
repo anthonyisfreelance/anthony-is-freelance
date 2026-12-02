@@ -30,12 +30,13 @@
   --page-gutter: 16px;
   --stack-default: 8px;
   --stack-loose: 16px;
-  --stack-large: 24px;
+  --stack-large: 40px;
   --grid-loose: 16px;
   --grid-large: 24px;
-  --section: 64px;
-  --section-pre: 24px;
-  --section-sm: 40px;
+  /* Section spacing moved up one size on 2 December 2026 (Figma Section Padding XL). */
+  --section: 80px;
+  --section-pre: 80px;
+  --section-sm: 64px;
 
   --type-h1: 38px;
   --type-h2: 28px;
@@ -56,12 +57,12 @@
     --page-margin: 24px;
     --page-gutter: 40px;
     --stack-loose: 24px;
-    --stack-large: 40px;
+    --stack-large: 64px;
     --grid-loose: 24px;
     --grid-large: 40px;
-    --section: 80px;
-    --section-pre: 80px;
-    --section-sm: 64px;
+    --section: 120px;
+    --section-pre: 120px;
+    --section-sm: 80px;
 
     --type-h1: 64px;
     --type-h2: 38px;
