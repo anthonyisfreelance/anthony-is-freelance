@@ -84,9 +84,6 @@ const RECORDS: Omit<CaseStudy, 'image' | 'screen' | 'screenVideo'>[] = [
     proof: 'Each scent has its own page, grouped into five fragrance families across the menu, collections and product pages.',
     href: p('dovecote-northumberland'),
     services: ['theme-customisations', 'shopify-ux-design', 'shopify-cro'],
-    // Unlisted (24 November 2026): the page is live at its address for review links, with noindex, and is
-    // left off the work page, menus, More cards, innovations and sitemap. Delete this line to launch it.
-    unlisted: true,
   },
   {
     client: 'Noted. Aromas', brand: 'noted-aromas', meta: 'Beauty · September 2026',
