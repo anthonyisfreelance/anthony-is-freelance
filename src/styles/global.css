@@ -717,3 +717,16 @@ html[data-look='light'] main .theme-light img[src$='.svg'] { filter: none; }
   row-gap: 0;
 }
 .cards-align > li > article > .card-body { display: contents; }
+
+/* TEMPORARY (2 December 2026): XL section spacing preview, only with ?space=xl (see Base.astro).
+   Figma "Section Padding", Size=XL: 80px on phones, 120px on desktop. Remove once decided. */
+html[data-space='xl'] {
+  --section: 80px;
+  --section-pre: 80px;
+}
+@media (min-width: 1024px) {
+  html[data-space='xl'] {
+    --section: 120px;
+    --section-pre: 120px;
+  }
+}
