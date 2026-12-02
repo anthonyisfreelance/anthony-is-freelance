@@ -18,7 +18,7 @@ const reject = 't-button inline-flex h-[34px] flex-1 cursor-pointer items-center
   data-consent
   hidden
   aria-labelledby="consent-title"
-  class="theme-light fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface px-margin pb-[max(16px,env(safe-area-inset-bottom))] pt-4 lg:inset-x-auto lg:bottom-margin lg:left-margin lg:w-[440px] lg:border lg:p-large"
+  class="theme-light fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface px-margin pb-[max(16px,env(safe-area-inset-bottom))] pt-4 lg:inset-x-auto lg:bottom-margin lg:left-margin lg:w-[440px] lg:border lg:p-6"
 >
   <p id="consent-title" class="t-button-lg text-ink">Cookies</p>
   <p class="t-small mt-2 text-muted">
@@ -28,8 +28,9 @@ const reject = 't-button inline-flex h-[34px] flex-1 cursor-pointer items-center
     <a href="/privacy-policy/#cookies" data-privacy-open class="text-ink underline underline-offset-4 hover:decoration-2">Privacy and cookies</a>
   </p>
   <!-- Reject on the left as plain text, no underline (underlined on hover), Accept filled on the right (Anthony, 3 November 2026).
-       Both stay one click, the same size and on the same row. -->
-  <div class="mt-4 flex items-center justify-between gap-3">
+       Both stay one click, the same size and on the same row.
+       Desktop: 24px padding all round and 32px above the buttons (Anthony, 2 December 2026). -->
+  <div class="mt-4 flex items-center justify-between gap-3 lg:mt-8">
     <button type="button" data-consent-choice="denied" class={reject}>Reject</button>
     <button type="button" data-consent-choice="granted" class={button}>Accept</button>
   </div>
