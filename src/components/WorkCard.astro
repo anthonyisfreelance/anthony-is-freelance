@@ -39,9 +39,9 @@ const sizes = '(min-width: 1024px) 24vw, calc(50vw - 16px)';
   <p class="t-badge flex gap-2 border-b border-line py-3 text-muted" aria-hidden="true">
     <span class="flex-1">{s.client}</span><span class="flex-1 text-right">{s.meta}</span>
   </p>
-  <H class="t-h6 mt-3 text-ink">
+  <H class="t-h4 mt-3 text-ink">
     {s.href ? <a href={s.href} class="stretched-link link-hover"><span class="sr-only">{s.client}. </span>{s.claim}</a> : <><span class="sr-only">{s.client}. </span>{s.claim}</>}
   </H>
   <p class="sr-only">{s.meta}</p>
-  <p class="t-label mt-1 tracking-[0.02em] text-muted">{s.proof}</p>
+  <p class="t-label mt-2 tracking-[0.02em] text-muted">{s.proof}</p>
 </article>
