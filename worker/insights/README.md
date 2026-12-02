@@ -695,3 +695,9 @@ Each page in either table opens its own page (`/ai-all/?cited=<path>`, `citedPag
 `citedPageTab`): how many of each assistant's latest answers link to it, the questions behind them
 (each cell links to the first answer that cites it), the web searches the assistants ran before
 those answers, and the other sites linked in the same answers. At the client link it is `ai/?cited=`.
+
+Any site can be looked up the same way (`/ai-all/?site=<domain>`, `siteOf` and `siteTab`): whether
+the assistants link to it, every page of it they link (subdomains included), assistant by
+assistant, and the questions behind them. The "Look up a site" box on Found in AI goes there, as do
+the domains under Where to get listed and Linked alongside it. When a question in the questions box
+names a site (`sitesIn`, chat.js), the same facts are added for the answer (`siteFacts`).

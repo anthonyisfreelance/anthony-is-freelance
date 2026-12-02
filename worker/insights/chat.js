@@ -56,6 +56,7 @@ const INSTRUCTIONS = `You answer a client's questions about their search and dis
 Rules:
 - The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
 - Copy each number exactly as the facts give it, with the assistant or measure it belongs to. Never move a number from one fact to another.
+- When the question names a website, answer from the facts about that site: say whether it is in the report and list its pages exactly as given.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
@@ -116,11 +117,16 @@ export async function recentQuestions(env, brandId, n = 20) {
 }
 
 // Answer a question and log it. source: 'client' (counts towards the month) or 'preview'.
+// The web addresses a question names (two at most).
+export const sitesIn = (q) => [...new Set((String(q).match(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b/gi) || []).map((s) => s.toLowerCase().replace(/^www\./, '')))].slice(0, 2);
+
 export async function ask(env, { brand, o, checks, question, source }) {
   const q = String(question || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (q.length < 3) return { error: 'Please type a question.' };
   if (source === 'client' && (await questionsLeft(env, brand.id)) <= 0) return { error: `That's this month's ${MONTHLY} questions. Anthony can answer more: ${COMPANY.email}.` };
   const facts = reportFacts(o, checks);
+  // A site named in the question: whether the assistants link to it, and which of its pages.
+  if (typeof o.siteFacts === 'function') for (const s of sitesIn(q)) facts.push(...o.siteFacts(s));
   let answer = fallback();
   let answerable = false;
   let model = null;

@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -567,6 +567,9 @@ async function brandPages(env, url, brand, rest, view = {}) {
     // One of the client's pages: every answer that links to it.
     const cited = url.searchParams.get('cited');
     if (cited) return page({ base, brand, active: tab, content: citedPageTab({ brand, cp: citedPageOf({ brand, items, path: cited.slice(0, 300) }), back: `/admin/brands/${brand.slug}/ai-all/#own-pages` }) });
+    // Any site: whether the assistants link to it, and which of its pages.
+    const site = url.searchParams.get('site');
+    if (site) return page({ base, brand, active: tab, content: siteTab({ brand, sp: siteOf({ brand, items, site: site.slice(0, 200) }), asked: site, back: `/admin/brands/${brand.slug}/ai-all/` }) });
     const href = (e) => `/admin/brands/${brand.slug}/${e === 'chatgpt' ? '' : `?engine=${e}`}`;
     return page({ base, brand, active: tab, content: aiAllTab({ brand, items, href, audit: await latestAudit(env, brand.id, until(as)) }) });
   }
@@ -818,7 +821,10 @@ async function reportOf(env, brand) {
   const o = overviewOf({ brand, run, rows, prevRows, audit, today, marks });
   o.work = await workLog(env, brand.id);
   // Every assistant, not just ChatGPT, so a question about any of them has its numbers.
-  o.assistantFacts = assistantFacts({ brand, items: await assistantItems(env, brand), audit });
+  const items = await assistantItems(env, brand);
+  o.assistantFacts = assistantFacts({ brand, items, audit });
+  // When a question names a site, what the report holds on it (chat.js).
+  o.siteFacts = (site) => siteFacts({ brand, items, site });
   const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
   o.checks = checks;
   return { o, checks };

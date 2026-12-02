@@ -41,7 +41,8 @@ export function aiAllTab({ brand, items = [], href = (e) => e, audit = null }) {
   return `${tabHero({ eyebrow: 'Every assistant, side by side', title, copy: esc(copy) })}
   <section class="ov-sec ai-all"><dl class="ov-stats">${stats.join('')}</dl>
     <p class="ov-body">Each assistant is asked the same questions, several times, and counted on its own: they answer differently, so the numbers are never added together. Google AI Overviews checks your top Google searches instead.</p></section>
-  ${ownPagesSection(ownPagesOf({ brand, items, audit }))}`;
+  ${ownPagesSection(ownPagesOf({ brand, items, audit }))}
+  <style>${OWN_PAGES_CSS}</style>${siteFinder()}`;
 }
 
 /* ---------- Facts for the questions box ---------- */
@@ -229,23 +230,135 @@ export function citedPageTab({ brand, cp, back }) {
   const copy = `${cp.title ? `${esc(cp.title)}. ` : ''}Linked in ${cp.total} ${cp.total === 1 ? 'answer' : 'answers'} from ${n === 1 ? 'one assistant' : `${n} assistants`}, each from its latest run and counted on its own.`;
   const stats = cp.engines.map((e) => stat({ value: `${e.cites} of ${e.answers}`, label: engineName(e.engine), about: 'assistant', caption: e.cites ? `Answers that link to this page. ${e.named} of them name you.` : 'Not linked in its latest run.' })).join('');
   const shown = cp.engines.filter((e) => e.answers);
-  const rows = cp.prompts.map((p) => `<tr><th scope="row">${esc(p.text)}<span class="url">${esc(groupLabel(brand, p.grp))}</span></th>${shown.map((e) => {
-    const c = p.by[e.engine];
-    if (!c) return '<td class="r"><span class="muted">–</span></td>';
-    return `<td class="r">${c.cited ? `<a href="/admin/brands/${esc(brand.slug)}/answers/${c.first}/">${c.cited} of ${c.asked}</a>` : `<span class="muted">0 of ${c.asked}</span>`}</td>`;
-  }).join('')}</tr>`).join('');
   const gemini = shown.some((e) => e.engine === 'gemini') ? ' Gemini names sites, not pages, so it only counts against the homepage.' : '';
   const searched = cp.searched.length
     ? `<section class="sec full own-pages"><h2>What the assistants searched first${info('searched-first')}</h2><p class="sec-note">The web searches the assistants ran before the answers that link here. Being found for these is how the page got read.</p><ol class="cited-list">${cp.searched.map(([q, c]) => `<li>${esc(q)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
     : '';
   const alongside = cp.alongside.length
-    ? `<section class="sec full own-pages"><h2>Linked alongside it</h2><p class="sec-note">The other sites linked in the same answers: what your page is read next to.</p><ol class="cited-list">${cp.alongside.map(([h, c]) => `<li>${esc(h)}<span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
+    ? `<section class="sec full own-pages"><h2>Linked alongside it</h2><p class="sec-note">The other sites linked in the same answers: what your page is read next to.</p><ol class="cited-list">${cp.alongside.map(([h, c]) => `<li><a href="${esc(siteHref(brand.slug, h))}">${esc(h)}</a><span>${c} ${c === 1 ? 'answer' : 'answers'}</span></li>`).join('')}</ol></section>`
     : '';
   return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'Your page in AI answers', title: label, copy, under: links })}
   <section class="ov-sec"><dl class="ov-stats">${stats}</dl></section>
   <section class="sec full own-pages"><h2>The questions that led here</h2><p class="sec-note">Each question is asked several times. The numbers are how many of those answers link to this page; open one to read the answer.${gemini}</p>
-    <div class="table-wrap"><table class="own-table" style="--cols: ${shown.length}"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></section>
+    ${questionsTable(brand, shown, cp.prompts)}</section>
   ${searched}${alongside}`;
+}
+
+/* ---------- Any site: is it in the report, and which of its pages ---------- */
+
+// "http://www.Reverbico.com/page" → "reverbico.com"; '' when it isn't a site.
+export function siteKey(s) {
+  let t = String(s || '').trim().toLowerCase();
+  if (!t) return '';
+  try {
+    t = new URL(/^[a-z]+:\/\//.test(t) ? t : `https://${t}`).hostname;
+  } catch {
+    return '';
+  }
+  t = t.replace(/^www\./, '').replace(/\.$/, '');
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(t) ? t.slice(0, 120) : '';
+}
+// The page for one site (Found in AI, ?site=).
+export const siteHref = (slug, site) => `/admin/brands/${slug}/ai-all/?site=${encodeURIComponent(site)}`;
+
+// For one site (its subdomains too): each assistant's latest answers that link to it, counted once
+// an answer and never blended, every page of it they link, and the questions behind them.
+export function siteOf({ brand, items = [], site }) {
+  const want = siteKey(site);
+  const on = (h) => !!want && (h === want || h.endsWith(`.${want}`));
+  const sp = { site: want, total: 0, named: 0, engines: [], pages: new Map(), prompts: new Map() };
+  for (const it of items) {
+    const e = { engine: it.engine, answers: 0, cites: 0, named: 0 };
+    for (const r of it.rows || []) {
+      if (r.status !== 'done') continue;
+      e.answers++;
+      const key = r.prompt_id || r.prompt_text;
+      const pr = sp.prompts.get(key) || { text: r.prompt_text, grp: r.grp, by: {}, cited: 0 };
+      const cell = pr.by[it.engine] || { asked: 0, cited: 0, first: null };
+      cell.asked++;
+      const seen = new Set();
+      for (const c of citesOf(r)) {
+        const p = pathOf(c?.url || '');
+        if (!p || !on(p.host) || seen.has(p.host + p.path)) continue;
+        seen.add(p.host + p.path);
+        const row = sp.pages.get(p.host + p.path) || { host: p.host, path: p.path, href: /^https?:\/\//i.test(c.url) ? String(c.url).split(/[?#]/)[0] : '', title: '', by: {}, total: 0 };
+        if (!row.title && c.title && !/^https?:/i.test(c.title)) row.title = String(c.title).slice(0, 120);
+        row.by[it.engine] = (row.by[it.engine] || 0) + 1;
+        row.total++;
+        sp.pages.set(p.host + p.path, row);
+      }
+      if (seen.size) {
+        cell.cited++;
+        cell.first ??= r.id;
+        pr.cited++;
+        e.cites++;
+        sp.total++;
+        if (Number(r.brand_named)) {
+          e.named++;
+          sp.named++;
+        }
+      }
+      pr.by[it.engine] = cell;
+      sp.prompts.set(key, pr);
+    }
+    sp.engines.push(e);
+  }
+  return {
+    ...sp,
+    pages: [...sp.pages.values()].sort((a, b) => b.total - a.total || (a.host + a.path).localeCompare(b.host + b.path)),
+    prompts: [...sp.prompts.values()].filter((p) => p.cited).sort((a, b) => b.cited - a.cited || String(a.grp).localeCompare(String(b.grp))),
+  };
+}
+
+// The same, as facts for the questions box (chat.js), when a question names a site.
+export function siteFacts({ brand, items = [], site }) {
+  const sp = siteOf({ brand, items, site });
+  if (!sp.site) return [];
+  if (!sp.total) return [`${sp.site}: no assistant links to this site, or any page of it, in its latest answers.`];
+  const pageName = (p) => `${p.host}${p.path === '/' ? '' : p.path}`;
+  const f = [`${sp.site} is in the report. Answers that link to it, each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => `${engineName(e.engine)} ${e.cites} of ${e.answers}`).join(', ')}. ${brand.name} is named in ${sp.named} of the ${sp.total} answers that link to it.`];
+  f.push(`Pages of ${sp.site} the assistants link to (${sp.pages.length} in all): ${sp.pages.slice(0, 12).map((p) => `${pageName(p)}${p.title ? ` ("${p.title}")` : ''} (${sp.engines.filter((e) => p.by[e.engine]).map((e) => `${ENGINE_SHORT[e.engine] || e.engine} ${p.by[e.engine]}`).join(', ')})`).join('; ')}${sp.pages.length > 12 ? `; and ${sp.pages.length - 12} more` : ''}.`);
+  f.push(`Questions whose answers link to ${sp.site}: ${sp.prompts.slice(0, 8).map((p) => `"${p.text}"`).join(', ')}${sp.prompts.length > 8 ? `, and ${sp.prompts.length - 8} more` : ''}.`);
+  return f;
+}
+
+// A box to look any site up (a div, not a form: forms are taken out of the pages, client.js).
+export const siteFinder = (value = '') => `<section class="sec full site-find" id="site-find"><h2>Look up a site</h2>
+    <p class="sec-note">Type any website to see whether the assistants link to it, and which of its pages.</p>
+    <div class="site-find-row"><label class="sr" for="site-q">Website</label><input id="site-q" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="200" placeholder="example.co.uk" value="${esc(value)}"><button type="button" class="btn" id="site-go">Look it up</button></div>
+    <script>(function () { var q = document.getElementById('site-q'), b = document.getElementById('site-go'); if (!q || !b) return; function go() { var v = q.value.trim(); if (v) location.href = location.pathname + '?site=' + encodeURIComponent(v); } b.addEventListener('click', go); q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } }); })();</script>
+  </section>`;
+
+const questionsTable = (brand, shown, prompts) => `<div class="table-wrap"><table class="own-table" style="--cols: ${shown.length}"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}</tr></thead><tbody>${prompts.map((p) => `<tr><th scope="row">${esc(p.text)}<span class="url">${esc(groupLabel(brand, p.grp))}</span></th>${shown.map((e) => {
+    const c = p.by[e.engine];
+    if (!c) return '<td class="r"><span class="muted">–</span></td>';
+    return `<td class="r">${c.cited ? `<a href="/admin/brands/${esc(brand.slug)}/answers/${c.first}/">${c.cited} of ${c.asked}</a>` : `<span class="muted">0 of ${c.asked}</span>`}</td>`;
+  }).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+export function siteTab({ brand, sp, asked = '', back }) {
+  const links = `<p class="cited-links">${sp.site ? `<a class="ov-link out" href="https://${esc(sp.site)}/" rel="noopener noreferrer nofollow" target="_blank">Open the site${ARROW}</a>` : ''}<a class="ov-link" href="${esc(back)}">Found in AI</a></p>`;
+  if (!sp.site) {
+    return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'A site in AI answers', title: 'That isn’t a website', copy: `“${esc(String(asked).slice(0, 80))}” doesn’t look like a web address. Try one like example.co.uk.`, under: links })}${siteFinder()}`;
+  }
+  if (!sp.total) {
+    return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'A site in AI answers', title: esc(sp.site), copy: `Not in the report: no assistant links to ${esc(sp.site)}, or any page of it, in its latest run.`, under: links })}${siteFinder(sp.site)}`;
+  }
+  const n = sp.engines.filter((e) => e.cites).length;
+  const copy = `In the report. Linked in ${sp.total} ${sp.total === 1 ? 'answer' : 'answers'} from ${n === 1 ? 'one assistant' : `${n} assistants`}, across ${sp.pages.length} of its ${sp.pages.length === 1 ? 'page' : 'pages'}. ${esc(brand.name)} is named in ${sp.named} of those ${sp.total === 1 ? 'answer' : 'answers'}.`;
+  const stats = sp.engines.map((e) => stat({ value: `${e.cites} of ${e.answers}`, label: engineName(e.engine), about: 'assistant', caption: e.cites ? `Answers that link to this site. ${e.named} of them name you.` : 'Not linked in its latest run.' })).join('');
+  const shown = sp.engines.filter((e) => e.answers);
+  const pageRows = sp.pages.map((p) => {
+    const name = `${p.host === sp.site ? '' : p.host}${p.path === '/' ? (p.host === sp.site ? 'Homepage' : '') : p.path}`;
+    return `<tr><th scope="row">${p.href ? `<a href="${esc(p.href)}" rel="noopener noreferrer nofollow" target="_blank">${esc(name)}</a>` : esc(name)}${p.title ? `<span class="url">${esc(p.title)}</span>` : ''}</th>${shown.map((e) => `<td class="r">${p.by[e.engine] ? p.by[e.engine] : '<span class="muted">0</span>'}</td>`).join('')}<td class="r"><b>${p.total}</b></td></tr>`;
+  }).join('');
+  const gemini = shown.some((e) => e.engine === 'gemini') ? ' Gemini names sites, not pages, so its links count against the homepage.' : '';
+  return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'A site in AI answers', title: esc(sp.site), copy, under: links })}
+  <section class="ov-sec"><dl class="ov-stats">${stats}</dl></section>
+  <section class="sec full own-pages"><h2>Its pages the assistants link to</h2><p class="sec-note">Every page of ${esc(sp.site)} linked in the assistants' latest answers, subdomains included. Each number is how many of that assistant's answers link to the page, counted once an answer.${gemini}</p>
+    <div class="table-wrap"><table class="own-table" style="--cols: ${shown.length + 1}"><thead><tr><th>Page</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}<th class="r">${head('In all', 'All')}</th></tr></thead><tbody>${pageRows}</tbody></table></div></section>
+  <section class="sec full own-pages"><h2>The questions that led there</h2><p class="sec-note">Each question is asked several times. The numbers are how many of those answers link to ${esc(sp.site)}; open one to read the answer.</p>
+    ${questionsTable(brand, shown, sp.prompts)}</section>
+  ${siteFinder()}`;
 }
 
 export const OWN_PAGES_CSS = `
@@ -285,4 +398,9 @@ body.site .own-pages .table-wrap { overflow: visible; }
 .cited-list { margin: 24px 0 0; padding: 0; list-style: none; }
 .cited-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 400 16px/1.4 var(--display); }
 .cited-list li span { color: var(--muted); white-space: nowrap; }
+.cited-list li a { color: inherit; }
+.site-find-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; max-width: 676px; }
+.site-find-row input { flex: 1 1 240px; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 0; background: #ffffff; font: 400 16px/1 var(--display); color: var(--ink); }
+.site-find-row input:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.site-find-row .btn { width: auto; min-width: 0; }
 `;
