@@ -23,7 +23,7 @@ import { db, now, parse, getPrompts } from './db.js';
 import { DEFAULT_CLAUDE_MODEL, DEFAULT_ENGINE_MODEL, openaiCall, readResponse } from './engine.js';
 import { DEFAULT_SCORER_MODEL } from './score.js';
 import { internalSig } from './runner.js';
-import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptList } from './prompts.js';
+import { MAX_PROMPTS, MAX_LENGTH, formatPromptList, parsePromptList, savePromptList, capFirst } from './prompts.js';
 import { homepageOf } from './screen.js';
 import { info } from './info.js';
 
@@ -387,7 +387,7 @@ export async function stepFind(env, id, load) {
       const drafts = [];
       for (const x of out.intents) {
         const label = String(x.intent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => String(w || '').replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
+        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => capFirst(String(w || '').replace(/\s+/g, ' ').trim()).slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
         if (!label || !wordings.length || !STAGES[x.stage] || seen.has(keyOf(label))) continue;
         seen.add(keyOf(label));
         const from = (Array.isArray(x.from) ? x.from : []).map(String).filter((f) => byId.has(f));
@@ -558,7 +558,7 @@ export async function applyIdeas(env, brand, f) {
       }
       list.splice(at, 0, { grp, text });
       have.add(keyOf(text));
-      tags.push([text, intent]);
+      tags.push([capFirst(text), intent]);
     }
     added.push(idea.id);
     changed = true;

@@ -105,6 +105,11 @@ await test('prompt list: formats back to the same list', () => {
   assert.deepEqual(again.groups, p.groups);
 });
 
+await test('prompt list: every prompt starts with a capital, the rest as typed', () => {
+  const p = parsePromptList('A. Group\n1. where to buy scrubs UK\n2. are Koi scrubs good\n3. iPhone-style question');
+  assert.deepEqual(p.prompts.map((x) => x.text), ['Where to buy scrubs UK', 'Are Koi scrubs good', 'IPhone-style question']);
+});
+
 await test('prompt list: a prompt before any group is skipped, repeats dropped', () => {
   const p = parsePromptList('1. Orphan\nA. Group\n1. One\n2. One');
   assert.equal(p.prompts.length, 1);
