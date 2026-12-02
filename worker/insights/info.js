@@ -10,6 +10,21 @@ const AI_FROM = 'The AI assistant this page is about, asked the same set of ques
 const GA4_FROM = 'Google Analytics (GA4) on your site, after the data check.';
 
 export const INFO = {
+  // How the questions are chosen: steps, not a number.
+  questions: {
+    title: 'How the questions are chosen',
+    top: 'About the questions',
+    what: 'The questions are the ones real customers ask, chosen to show which businesses the AI assistants recommend.',
+    how: 'In five steps, from what people really ask to the final list.',
+    steps: [
+      ['Gather what people really ask', "The most-asked real prompts people type into AI assistants for your market, Google's \"People also ask\" questions and the suggestions it gives as people type, and the full questions people typed into Google that showed your site, from your Search Console."],
+      ['Group it into topics', 'Hundreds of questions become about 18 topics, each one thing a buyer wants to know, across the journey: working out what they need, what is out there, who to choose, and checking before they buy. Questions that ask the same thing in different words become one topic.'],
+      ['Word each topic three ways', 'Short as typed, a full question, and one with a detail such as a budget, a size or a job. The wording stays close to what people really typed, because AI answers change with the wording.'],
+      ['Test each topic in ChatGPT', 'Any topic where ChatGPT names no businesses is dropped, because its answers cannot show who gets recommended.'],
+      ['Agree the final list', 'The topics that matter most are kept, usually around 30 questions. The same questions are asked every time, so each report compares like with like.'],
+    ],
+    from: "A database of real AI prompts, Google's questions and suggestions in the UK, your Search Console, and a ChatGPT test of every topic.",
+  },
   named: {
     title: 'Named by ChatGPT',
     what: 'How often ChatGPT names your business when someone asks the kind of question a customer would ask.',
@@ -116,15 +131,24 @@ export function infoPanels(html) {
     .map((k) => {
       const i = INFO[k];
       return `<div class="info-panel" id="info-${k}" popover aria-label="About ${esc(i.title)}">
-    <div class="info-top"><p>About this number</p><button type="button" class="info-close" popovertarget="info-${k}" popovertargetaction="hide" aria-label="Close">Close</button></div>
+    <div class="info-top"><p>${esc(i.top || 'About this number')}</p><button type="button" class="info-close" popovertarget="info-${k}" popovertargetaction="hide" aria-label="Close">Close</button></div>
     <div class="info-body"><h2>${esc(i.title)}</h2>
-      <dl><div><dt>What it is</dt><dd>${esc(i.what)}</dd></div><div><dt>How it's counted</dt><dd>${esc(i.how)}</dd></div><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl></div>
+      ${i.steps
+        ? `<p class="info-lead">${esc(i.what)}</p><ol class="info-steps">${i.steps.map(([h, t], n) => `<li><span class="n">${String(n + 1).padStart(2, '0')}</span><div><h3>${esc(h)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ol><dl><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl>`
+        : `<dl><div><dt>What it is</dt><dd>${esc(i.what)}</dd></div><div><dt>How it's counted</dt><dd>${esc(i.how)}</dd></div><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl>`}</div>
   </div>`;
     })
     .join('');
 }
 
 export const INFO_CSS = `
+.info-lead { margin: 0 0 24px; font: 400 18px/1.5 var(--serif, Georgia, serif); }
+.info-steps { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--line, #d8d8d8); }
+.info-steps li { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line, #d8d8d8); }
+.info-steps .n { font: 500 14px/1.6 var(--display); color: var(--blue, #0047ff); }
+.info-steps h3 { margin: 0 0 4px; font: 500 16px/1.3 var(--display); text-transform: uppercase; }
+.info-steps p { margin: 0; font: 400 15px/1.5 var(--serif, Georgia, serif); }
+
 .info { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: 8px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 500 11px/1 var(--display); text-transform: none; letter-spacing: 0; vertical-align: 0.1em; opacity: 0.55; cursor: pointer; }
 .info:hover, .info:focus-visible { opacity: 1; }
 .info-panel { position: fixed; inset: 0 0 0 auto; width: 50%; max-width: none; height: 100dvh; max-height: none; margin: 0 !important; padding: 0; border: 0; background: #ffffff; color: #111111; overflow: hidden; transform: translateX(100%); transition: transform 0.3s ease, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
