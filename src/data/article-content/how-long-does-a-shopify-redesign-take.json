@@ -3,7 +3,7 @@
   "description": "Real dates from Anthony Bliss’s Shopify redesigns: a theme project live in seven weeks, bespoke stores in four to five months, and what slows the rest.",
   "published": "2026-12-02",
   "modified": "2026-12-02",
-  "standfirst": "A Shopify redesign takes about eight weeks from kick-off to launch for a theme customisation, and four to five months for a bespoke store with its own build. Those are the real dates from my own projects, taken from the emails and invoices. On five of the six, design took four to nine weeks. The projects that ran long were waiting on something else.",
+  "standfirst": "A Shopify redesign takes about eight weeks from kick-off to launch for a theme customisation, and four to five months for a bespoke store with its own build. Those are the real dates from my own projects, taken from the emails and invoices. Design took seven or eight weeks on the bespoke stores. The projects that ran long were waiting on something else.",
   "hero": {
     "file": "tile.png",
     "alt": "Four Shopify stores designed by Anthony Bliss on mobile: Thameen London, East at Home, Drink Finder and Fuzzball"
@@ -18,7 +18,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Real Shopify redesign timelines vary far more after the design is finished than before it. Here are six of my projects, measured from kick-off, the day the deposit was paid or the UX review started, to the day the new store went live.</p>\n<div class=\"table-wrap\"><table>\n<thead>\n<tr><th>Store</th><th>What it was</th><th>Design</th><th>Kick-off to live</th></tr>\n</thead>\n<tbody>\n<tr><td>Thameen London</td><td>Theme customisation, build included</td><td>Inside the total</td><td>7 weeks</td></tr>\n<tr><td>East at Home</td><td>Bespoke store</td><td>About 7 weeks</td><td>16 weeks</td></tr>\n<tr><td>Drink Finder</td><td>Bespoke store and a move to Shopify</td><td>About 8 weeks</td><td>21 weeks</td></tr>\n<tr><td>Fuzzball</td><td>Bespoke store with subscriptions and a quiz, UX review first</td><td>14 weeks, including the review</td><td>29 weeks</td></tr>\n<tr><td>A bespoke bookbinder</td><td>Bespoke store with a product builder</td><td>9 weeks</td><td>37 weeks</td></tr>\n<tr><td>A homeware brand moving platform</td><td>Bespoke store</td><td>4 weeks</td><td>52 weeks</td></tr>\n</tbody>\n</table></div>\n<p>Source: my own project emails, invoices and launch dates, 2024 to 2026.</p>\n<p>The first four are typical. The last two had finished designs months before launch, and I come back to why below.</p>"
+      "html": "<p>Real Shopify redesign timelines vary far more after the design is finished than before it. Here are four of my projects, measured from kick-off, the day the deposit was paid or the UX review started, to the day the new store went live.</p>\n<div class=\"table-wrap\"><table>\n<thead>\n<tr><th>Store</th><th>What it was</th><th>Design</th><th>Kick-off to live</th></tr>\n</thead>\n<tbody>\n<tr><td>Thameen London</td><td>Theme customisation, build included</td><td>Inside the total</td><td>7 weeks</td></tr>\n<tr><td>East at Home</td><td>Bespoke store</td><td>About 7 weeks</td><td>16 weeks</td></tr>\n<tr><td>Drink Finder</td><td>Bespoke store and a move to Shopify</td><td>About 8 weeks</td><td>21 weeks</td></tr>\n<tr><td>Fuzzball</td><td>Bespoke store with subscriptions and a quiz, UX review first</td><td>14 weeks, including the review</td><td>29 weeks</td></tr>\n</tbody>\n</table></div>\n<p>Source: my own project emails, invoices and launch dates, 2025 to 2026.</p>\n<p>Design took seven or eight weeks on the bespoke stores. Fuzzball’s fourteen included a UX review first and a pause in the middle. Where the totals differ, it’s the build and what the store was waiting on, and I come back to that below.</p>"
     },
     {
       "type": "h2",
@@ -31,11 +31,11 @@
     },
     {
       "type": "video",
-      "file": "/video/thameen/showcase-desktop.mp4",
+      "file": "/video/articles/how-long-does-a-shopify-redesign-take/thameen-homepage.mp4",
       "poster": "thameen-homepage-poster.jpg",
-      "width": 1800,
-      "height": 1018,
-      "alt": "The Thameen London homepage scrolling on desktop, built on a premium Shopify theme"
+      "width": 1440,
+      "height": 814,
+      "alt": "The Thameen London homepage on desktop, scrolling down to the bestsellers and back, built on a premium Shopify theme"
     },
     {
       "type": "html",
@@ -81,7 +81,7 @@
     },
     {
       "type": "html",
-      "html": "<p>A Shopify redesign runs in the same order on every project I do, and each stage ends with a review.</p>\n<ol>\n<li><strong>UX review, week one.</strong> I go through the analytics and every step of the current journey, then present what’s working and what isn’t. Not every project needs one, but most start here. It’s what a <a href=\"/articles/shopify-ux-review/\">Shopify UX review</a> is for.</li>\n<li><strong>Look and feel, week two.</strong> Type, colour and the first homepage, so the brand is agreed before the detail.</li>\n<li><strong>Design system.</strong> The building blocks in Figma: spacing, type, buttons and components, so every page is built from the same parts.</li>\n<li><strong>Key pages, with a weekly review.</strong> Homepage, navigation and search, collection pages, then product pages, on mobile and desktop.</li>\n<li><strong>Remaining pages and final sign-off.</strong> The cart, the blog, any quiz or landing pages. Sign-off comes at the end, not page by page, because a decision on the product page often changes something on the homepage.</li>\n<li><strong>Build, then QA.</strong> I stay involved through the build and check the finished store against the designs before launch.</li>\n</ol>\n<p>On a theme customisation, the later stages overlap, because I’m designing straight into the theme. That’s why the whole project fits inside ten weeks.</p>"
+      "html": "<p>A Shopify redesign runs in the same order on every project I do, and each stage ends with a review.</p>\n<ol>\n<li><strong>UX review, week one.</strong> I go through the analytics and every step of the current journey, then present what’s working and what isn’t. Not every project needs one, but most start here. It’s what a <a href=\"/articles/shopify-ux-review/\">Shopify UX review</a> is for.</li>\n<li><strong>Look and feel, one to two weeks.</strong> Type, colour and the first homepage, so the brand is agreed before the detail. How long depends on feedback.</li>\n<li><strong>Design system.</strong> The building blocks in Figma: spacing, type, buttons and components, so every page is built from the same parts.</li>\n<li><strong>Key pages, with a weekly review.</strong> Homepage, navigation and search, collection pages, then product pages, on mobile and desktop.</li>\n<li><strong>Remaining pages and final sign-off.</strong> The cart, the blog, any quiz or landing pages. Sign-off comes at the end, not page by page, because a decision on the product page often changes something on the homepage.</li>\n<li><strong>Build, then QA.</strong> I stay involved through the build and check the finished store against the designs before launch.</li>\n</ol>\n<p>On a theme customisation, the later stages overlap, because I’m designing straight into the theme. That’s why the whole project fits inside ten weeks.</p>"
     },
     {
       "type": "h2",
@@ -90,7 +90,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Shopify redesigns run long for four reasons on my projects, and the design is rarely one of them.</p>\n<p><strong>Content.</strong> This is the big one. The homeware brand had its designs done in four weeks and its build finished that November. It’s a one-person business, and the founder wrote and loaded every page of content herself, alongside running it. The store went live the following June.</p>\n<p><strong>Bespoke product pages and new photography.</strong> The bookbinder’s product pages were built around a product builder, with every option needing its own data and images. The brand reshot all of its photography for the new store, and the typography changed partway through. It launched 37 weeks after kick-off.</p>\n<p><strong>Integrations.</strong> Moving years of products from another platform or setting up subscriptions adds weeks to the build, not the design. Fuzzball’s build took 13 weeks, with a subscription journey and a product quiz to build.</p>\n<p><strong>Feedback and decisions.</strong> I tell every client the design time depends on feedback and being available for calls, and a week waiting for comments is a week added to the end. On one current project, a typeface change was still being decided going into week two. Everything after the look and feel depends on it, so the plan moved back a week.</p>"
+      "html": "<p>Shopify redesigns run long for three reasons on my projects, and the design is rarely one of them.</p>\n<p><strong>Content.</strong> This is the big one. Product data, new photography and page copy all have to be ready before a store can launch, and they usually come from a team that is running the business at the same time. On my longest projects, the design was finished months before the content was.</p>\n<p><strong>Integrations.</strong> Moving years of products from another platform or setting up subscriptions adds weeks to the build, not the design. Fuzzball’s build took 13 weeks, with a subscription journey and a product quiz to build.</p>\n<p><strong>Feedback and decisions.</strong> I tell every client the design time depends on feedback and being available for calls, and a week waiting for comments is a week added to the end. On one current project, a typeface change was still being decided going into week two. Everything after the look and feel depends on it, so the plan moved back a week.</p>"
     },
     {
       "type": "video",
