@@ -674,7 +674,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     : failed
       ? `The last find stopped: ${esc(find.error || 'unknown error')}`
       : done
-        ? `${data.counts?.ideas || 0} intents from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''}${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
+        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''} None are tracked until you tick them and press Use this list.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
