@@ -72,19 +72,6 @@ import defaultOg from '../assets/site/anthony-about-hero.jpg';
     <link rel="preload" href="/fonts/mint-grotesk-display-narrow-500.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/source-serif-pro-400.woff2" as="font" type="font/woff2" crossorigin />
     <slot name="head" />
-    <script is:inline>
-      // TEMPORARY (2 December 2026): XL section spacing preview for Anthony. ?space=xl (or ?space=up) turns it on and
-      // keeps it on while browsing in this tab; ?space=off turns it off. Nothing changes without the link.
-      (function () {
-        try {
-          var q = new URLSearchParams(location.search).get('space');
-          if (q === 'off') sessionStorage.removeItem('aif-space');
-          else if (q === 'xl' || q === 'up') sessionStorage.setItem('aif-space', q);
-          var v = sessionStorage.getItem('aif-space');
-          if (v === 'xl' || v === 'up') document.documentElement.dataset.space = v;
-        } catch (e) {}
-      })();
-    </script>
   </head>
   <body class="bg-surface text-ink">
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2 focus:text-[#111]">Skip to content</a>
