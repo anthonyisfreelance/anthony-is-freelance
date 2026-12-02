@@ -218,7 +218,8 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
     // On the tab: the same opening as the Overview, then the dates, the data check and the cards.
     const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
     // The dates sit top right (dates.js); the data check is one small line with its About panel.
-    const check = `<p class="ov-small">Visits from ${esc(periodWords(x))}.</p><p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
+    const days = Math.round((Date.parse(x.period.end) - Date.parse(x.period.start)) / 86400000) + 1;
+    const check = `<p class="ga-period"><b>${days} days</b>Visits from ${esc(periodWords(x))}.</p><p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
     return `${tabHero({ eyebrow: x.goal.shop ? 'What visits turned into orders' : 'What visits turned into enquiries', title: lead.title, copy: esc(lead.copy), under: check })}
   <section class="summary ga2" aria-label="Summary">
     <div class="ga-cards">${cards.join('')}</div>

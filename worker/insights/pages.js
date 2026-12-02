@@ -232,12 +232,13 @@ export const INSIGHTS_SCRIPT = `
       var text = q.value.trim(); if (!text) return;
       var target = ask.getAttribute('data-post');
       var b = form.querySelector('button'); b.disabled = true;
-      line('q', text); var a = line('a', 'Thinking…'); q.value = '';
+      line('q', text); var a = line('a thinking', ''); a.innerHTML = '<span class="dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></span>'; a.scrollIntoView({ block: 'nearest' }); q.value = '';
       var req = target.indexOf('preview:') === 0
         ? post({ action: 'ask', token: target.slice(8), fields: { question: text } })
         : fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: text }) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Could not reach the server.' }; });
       req.then(function (r) {
         b.disabled = false;
+        a.classList.remove('thinking');
         a.textContent = r.ok ? r.answer : (r.error || 'Something went wrong.');
         if (r.ok && r.left != null && left) left.textContent = String(r.left);
         a.scrollIntoView({ block: 'nearest' });

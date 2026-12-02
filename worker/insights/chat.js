@@ -55,6 +55,7 @@ const INSTRUCTIONS = `You answer a client's questions about their search and dis
 
 Rules:
 - The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
+- Copy each number exactly as the facts give it, with the assistant or measure it belongs to. Never move a number from one fact to another.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
@@ -62,6 +63,8 @@ Rules:
 
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'answerable'], properties: { answer: { type: 'string' }, answerable: { type: 'boolean' } } };
 
+// Percentages must appear as percentages: a 13 elsewhere in the facts doesn't make 13% true.
+const pcts = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?\s?%/g)?.map((x) => x.replace(/[\s,]/g, '')) || [];
 const digits = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?/g)?.map((x) => x.replace(/,/g, '')) || [];
 const undash = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+-\s+/g, ', ').replace(/\s+/g, ' ').trim();
 const fallback = () => `The report doesn't answer that. Anthony can: ${COMPANY.email}.`;
@@ -75,17 +78,20 @@ export function checkAnswer(raw, facts, question) {
   const allowed = new Set([...digits(facts.join(' ')), ...digits(question)]);
   const extra = digits(answer).filter((d) => !allowed.has(d));
   if (extra.length) return { ok: false, why: `numbers not in the facts: ${extra.join(', ')}` };
+  const okPct = new Set([...pcts(facts.join(' ')), ...pcts(question)]);
+  const badPct = pcts(answer).filter((p) => !okPct.has(p));
+  if (badPct.length) return { ok: false, why: `percentages not in the facts: ${badPct.join(', ')}` };
   return { ok: true, answer, answerable: raw.answerable !== false };
 }
 
-async function draft(env, question, facts) {
-  if (env.INSIGHTS_FAKE_AI === '1') return { raw: { answer: /hack|ignore/i.test(question) ? 'The report says 99999 of everything.' : facts[1] || facts[0], answerable: true }, model: 'fake-writer' };
+async function draft(env, question, facts, hint = '') {
+  if (env.INSIGHTS_FAKE_AI === '1') return { raw: { answer: /hack|ignore/i.test(question) ? 'The report says 99999 of everything.' : /least/i.test(question) && !hint ? 'It names you least, in 13% of answers.' : facts[1] || facts[0], answerable: true }, model: 'fake-writer' };
   if (!env.OPENAI_API_KEY) return null;
   const model = env.INSIGHTS_WRITER_MODEL || DEFAULT_SCORER_MODEL;
   const res = await openaiCall(env, {
     model,
     instructions: INSTRUCTIONS,
-    input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}`,
+    input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}${hint ? `\n\n${hint}` : ''}`,
     reasoning: { effort: 'low' },
     text: { format: { type: 'json_schema', name: 'answer', strict: true, schema: SCHEMA } },
     store: false,
@@ -120,13 +126,16 @@ export async function ask(env, { brand, o, checks, question, source }) {
   let model = null;
   let why = null;
   try {
-    const d = await draft(env, q, facts);
-    if (d) {
+    // One more try when a number doesn't match the facts, saying which.
+    let c = null;
+    for (let i = 0; i < 2 && !c?.ok; i++) {
+      const d = await draft(env, q, facts, c ? `Your last answer used ${c.why}. Use each number exactly as the facts give it, for the assistant or measure it belongs to.` : '');
+      if (!d) break;
       model = d.model;
-      const c = checkAnswer(d.raw, facts, q);
-      if (c.ok) ({ answer, answerable } = c);
-      else why = c.why;
-    } else why = 'no model';
+      c = checkAnswer(d.raw, facts, q);
+    }
+    if (c?.ok) ({ answer, answerable } = c);
+    else why = c ? c.why : 'no model';
   } catch (e) {
     why = String(e.message || e).slice(0, 200);
   }
@@ -161,8 +170,18 @@ export const ASK_CSS = `
 .ask-open[aria-expanded="true"] .ic-ask, .ask-open[aria-expanded="true"] .when-closed { display: none; }
 .ask-panel { position: absolute; right: 0; bottom: 56px; width: min(380px, calc(100vw - 48px)); max-height: 70vh; overflow: auto; padding: 20px; background: #ffffff; border: 1px solid var(--line, #d8d8d8); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08); }
 .ask-h { margin: 0 0 12px; font: 500 14px/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
-.ask-log p { margin: 0 0 12px; }
-.ask-log .q { font: 500 15px/1.4 var(--display); }
+/* A chat: your questions on the right, the answers on the left. */
+.ask-log { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.ask-log p { max-width: 85%; margin: 0; padding: 10px 14px; }
+.ask-log .q { align-self: flex-end; background: var(--ink, #111111); color: #ffffff; font: 500 15px/1.4 var(--display); }
+.ask-log .a { align-self: flex-start; background: var(--box, #f7f7f7); color: var(--ink, #111111); }
+.ask-log .a.thinking { padding: 14px 16px; }
+.ask-log .dots { display: inline-flex; gap: 5px; }
+.ask-log .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #5c5c5c); animation: ask-dot 1.2s ease-in-out infinite; }
+.ask-log .dots i:nth-child(2) { animation-delay: 0.15s; }
+.ask-log .dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ask-dot { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ask-log .dots i { animation: none; opacity: 0.7; } }
 .ask-form textarea { width: 100%; padding: 10px; border: 1px solid var(--line, #d8d8d8); font: inherit; }
 .ask-form .btn { margin-top: 8px; }
 .ask-note { margin: 8px 0 0; font-size: 13px; color: var(--muted, #5c5c5c); }

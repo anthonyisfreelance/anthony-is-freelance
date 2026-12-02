@@ -300,6 +300,8 @@ export function quoteEmail({ base, doc, total }) {
   const c = doc.client?.contact || {};
   const link = `${base}/quote/${doc.token}/`;
   const valid = fmtDate(doc.validUntil, 'long');
+  // An optional line for this quote only (doc.emailNote), shown under the key facts.
+  const emailNote = String(doc.emailNote || '').trim();
   return {
     subject: `Your quote: ${doc.title}`,
     text: `Hi ${firstName(c.name)},
@@ -308,7 +310,7 @@ Here's the quote for ${doc.title}.
 
 Review and accept the quote online:
 ${link}
-
+${emailNote ? `\n${emailNote}\n` : ''}
 When you're happy with it, press Accept. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.
 
 The quote is valid until ${valid}, and there's a PDF copy attached for your records. Any questions, just reply to this email.
@@ -326,6 +328,7 @@ ${facts([
   ['Valid until', valid],
   total ? ['Total, inc. VAT', money(total)] : null,
 ])}
+${emailNote ? p(esc(emailNote)) : ''}
 ${button(link, 'Review and accept the quote')}
 ${p("When you're happy with it, press Accept. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.")}
 ${p('There’s a PDF copy attached for your records. Any questions, just reply to this email.')}

@@ -154,6 +154,8 @@ House rules for every quote:
 - **Client details:** set `client.jurisdiction` only when you know where the company is registered,
   and `client.vatRequired` when the client is VAT registered, so signing asks for the number.
 - **Pages:** keep "within Shopify's constraints" on account pages.
+- **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
+  facts, for something this client needs to know before opening the quote (a VAT question, say).
 
 Invoice (`kind` "stage" with `lines`, or "itemised" with `items` priced at `rate`):
 

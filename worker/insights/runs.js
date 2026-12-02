@@ -116,7 +116,7 @@ export const RUNS_CSS = `
 .runs-head p { margin: 0; font-size: 14px; color: var(--muted); }
 .runs-all { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding: 24px 0; border-top: 1px solid currentColor; }
 .runs-sum { flex: 1 1 360px; margin: 0; font: 500 20px/1.35 var(--display); }
-.runs-all .run-all { width: auto; min-width: 260px; min-height: 56px; font-size: 18px; }
+.runs-all .run-all { width: auto; }
 .run-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 24px; margin: 8px 0 64px; }
 .run-card { display: flex; flex-direction: column; gap: 16px; padding: 28px; background: var(--box); }
 .rc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
