@@ -1,0 +1,54 @@
+---
+// Scrolling trust bar across the very top of every page (Anthony, 2 December 2026).
+// Plain text on the raised grey, no boxes, a "+" between items (the same mark as the H1 eyebrow).
+// The same height as the announcement bar: its padding, plus one line of the label size.
+// Text is a size under the label (12px). Every item links to its proof, as the hero tiles did.
+//
+// The page carries ONE set of items, so search engines and AI crawlers read each claim once.
+// The script below copies the set (hidden from screen readers and the tab order) just enough to
+// fill the screen, then starts the scroll at a steady 22px a second whatever the screen width.
+// It pauses under the pointer or keyboard focus. With reduced motion, or no JavaScript, nothing
+// moves: the one set sits still and can be swiped sideways on a narrow screen.
+import { HERO } from '../data/home';
+import { GOOGLE_RATING } from '../data/site';
+const items = [
+  { text: `${GOOGLE_RATING.text} ${GOOGLE_RATING.note}`, href: GOOGLE_RATING.href, google: true },
+  ...HERO.trust.map((t) => ({ ...t, google: false })),
+];
+---
+<div id="trust-bar" class="trust-bar bg-raised py-3 text-ink" data-trust-bar>
+  <div class="trust-bar-track">
+    <ul class="trust-bar-set t-label text-[12px]" aria-label="Awards, reviews and experience">
+      {items.map((t) => (
+        <li>
+          <a href={t.href} data-reviews-open={t.google ? '' : undefined} class="link-hover inline-flex items-center gap-2">
+            {t.google && <img src="/icons/google-g.png" alt="Google" width="14" height="14" class="size-[14px] shrink-0" />}
+            <span>{t.google && <span aria-hidden="true" class="font-serif text-[0.85em] leading-none">★★★★★ </span>}{t.text}{t.google && <span class="sr-only">, read the client reviews</span>}</span>
+          </a>
+          <span aria-hidden="true" class="mx-6 text-muted lg:mx-7">+</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>
+<script is:inline>
+  (function () {
+    var bar = document.getElementById('trust-bar');
+    if (!bar || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var track = bar.firstElementChild, set = track.firstElementChild;
+    var w = set.getBoundingClientRect().width;
+    if (!w) return;
+    // Enough copies to cover the widest this screen can be, plus the one scrolling off.
+    var copies = Math.ceil(Math.max(window.innerWidth, screen.width || 0) / w) + 1;
+    for (var i = 1; i < copies; i++) {
+      var c = set.cloneNode(true);
+      c.setAttribute('aria-hidden', 'true');
+      c.removeAttribute('aria-label');
+      c.querySelectorAll('a').forEach(function (a) { a.tabIndex = -1; });
+      track.appendChild(c);
+    }
+    track.style.setProperty('--trust-shift', '-' + w + 'px');
+    track.style.setProperty('--trust-time', (w / 22) + 's');
+    bar.setAttribute('data-moving', '');
+  })();
+</script>

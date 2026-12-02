@@ -688,9 +688,37 @@ dialog[data-project-dialog]:not([open])::backdrop {
 /* The announcement bar pushes the hero down by its height on first load, so anything pinned to
    the bottom of a full-height hero (the showreel's Pause) lifts by the same amount to stay on screen. */
 @media (min-width: 1024px) {
-  html:has(#announcement) {
+  html:has(#announcement),
+  html:has(#trust-bar) {
     --bar-h: 42px;
   }
+  html:has(#trust-bar):has(#announcement) {
+    --bar-h: 84px;
+  }
+}
+
+/* Scrolling trust bar (TrustBar.astro). One line of the label size tall, so with its padding it is
+   the announcement bar's height whatever size its own text is. Still by default: the script sets
+   data-moving once it has copied the set enough to fill the screen. */
+.trust-bar { overflow-x: auto; scrollbar-width: none; }
+.trust-bar::-webkit-scrollbar { display: none; }
+.trust-bar-track { display: flex; width: max-content; }
+.trust-bar-set {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--type-label) * 1.3);
+  white-space: nowrap;
+}
+.trust-bar-set li { display: flex; align-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .trust-bar[data-moving] { overflow: hidden; }
+  .trust-bar[data-moving] .trust-bar-track { animation: trust-scroll var(--trust-time, 60s) linear infinite; }
+  .trust-bar[data-moving]:hover .trust-bar-track,
+  .trust-bar[data-moving]:focus-within .trust-bar-track { animation-play-state: paused; }
+}
+@keyframes trust-scroll {
+  to { transform: translateX(var(--trust-shift, -50%)); }
 }
 
 /* Article tiles: a 1px border in the border colour round the tile (Figma "Blog posts - Desktop",

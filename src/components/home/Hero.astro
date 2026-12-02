@@ -1,5 +1,6 @@
 ---
-// Desktop: the image sticks on the left while copy, trust row and featured story scroll.
+// Desktop: the image sticks on the left while copy and featured story scroll. The trust row moved to the
+// scrolling bar at the top of every page (TrustBar.astro, 2 December 2026).
 // Mobile: solid header, a 4:3 image (short enough for the H1 to show on the first screen), then everything stacked.
 import Header from '../Header.astro';
 import Heading from '../Heading.astro';
@@ -7,9 +8,8 @@ import TextLink from '../TextLink.astro';
 import SectionIntro from '../SectionIntro.astro';
 import CaseStudyCard from '../CaseStudyCard.astro';
 import { HERO, STORIES } from '../../data/home';
-import { URLS, GOOGLE_RATING } from '../../data/site';
+import { URLS } from '../../data/site';
 import Showreel from '../Showreel.astro';
-import TrustTiles from '../TrustTiles.astro';
 ---
 <div class="relative">
   <Header overlay />
@@ -28,12 +28,6 @@ import TrustTiles from '../TrustTiles.astro';
           {HERO.ctas.map((c) => <TextLink href={c.href} data-project-open={c.href === URLS.contact ? '' : undefined}>{c.label}</TextLink>)}
         </div>
       </div>
-
-      <TrustTiles
-        equal
-        class="mt-12 lg:mt-20"
-        items={[GOOGLE_RATING, ...HERO.trust]}
-      />
 
       <section aria-label="Success stories" class="pt-12 lg:pt-20">
         <div class="flex flex-col gap-grid-lg">
