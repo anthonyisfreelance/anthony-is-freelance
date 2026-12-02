@@ -1623,7 +1623,7 @@ if (BASE) {
     }
     assert.match(page, /Finished [^<]+<\/span><b>100%<\/b>/);
     assert.match(page, /<li class="done"><span class="pf-mark" aria-hidden="true"><svg/);
-    assert.match(page, /3 intents from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
+    assert.match(page, /3 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
     assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0" checked>[\s\S]*?value="What is the best test service in the UK\?"/);

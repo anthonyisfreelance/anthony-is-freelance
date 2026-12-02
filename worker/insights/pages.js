@@ -321,6 +321,7 @@ export function runsPage({ base, notes = '', blocks = [] }) {
 export function promptListSection({ brand, prompts = [], real = null }) {
   const token = brand.slug;
   return `<section class="sec full" id="list"><h2>Prompt list</h2>
+    ${prompts.length ? '' : '<p class="sec-note"><b>Nothing tracked yet.</b> Tick the ideas above and press Use this list, or type your own here.</p>'}
     <p class="sec-note">Paste or edit the list in groups. A group line is a capital letter and a full stop, then its name ("A. Recommendation, no modifier"). Each prompt is numbered. Groups A and B are compared on the dashboard. Prompts keep their history while their wording stays the same.</p>
     <form class="form" data-save="prompts-save" data-token="${esc(token)}">
       <label class="wide"><span>${prompts.length} prompts</span><textarea class="tall" name="list" maxlength="40000" spellcheck="false" placeholder="A. Recommendation, no modifier&#10;1. Who is the best … in the UK?&#10;&#10;B. Same question with freelance or independent&#10;2. Best freelance … UK">${esc(formatPromptList(brand.groups || {}, prompts))}</textarea></label>
