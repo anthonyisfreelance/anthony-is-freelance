@@ -149,7 +149,7 @@ export const SITUATIONS = {
         { text: " often fixes this for far less than a rebuild. If every new idea still needs a workaround, that's when " },
         { text: 'bespoke store design', href: URLS.bespoke }, { text: ' pays for itself.' },
       ],
-      proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', text: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
+      proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
       href: URLS.theme,
     },
     {
@@ -158,7 +158,7 @@ export const SITUATIONS = {
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'UX design', href: URLS.ux }, { text: ' sorts the navigation and collections first, and the look follows.' },
       ],
-      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, text: '32% more customers, September to February against the year before (EPoS till data, marketplaces excluded).' },
+      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'card', number: '32%', label: 'More Drink Finder customers', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.ux,
     },
     {
@@ -168,7 +168,7 @@ export const SITUATIONS = {
         { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
         { text: 'brand refined', href: URLS.branding }, { text: ', is usually the quicker win.' },
       ],
-      proof: { client: 'Thameen London', href: '/work/thameen-london/', text: 'A premium theme, pushed hard, that the team runs themselves. Live March 2026.' },
+      proof: { client: 'Thameen London', href: '/work/thameen-london/', brand: 'thameen', image: 'card', number: undefined, label: 'Thameen London', caption: 'A premium theme, pushed hard, that the team runs themselves. Live March 2026.' },
       href: URLS.theme,
     },
     {
@@ -178,7 +178,7 @@ export const SITUATIONS = {
         { text: 'Shopify CRO', href: URLS.cro },
         { text: ' finds out why and fixes those steps, without countdown timers or pressure tactics.' },
       ],
-      proof: { client: 'East at Home', href: URLS.caseStudies.eastAtHome, text: '82% more revenue, October to June against the year before (GA4, UK sessions).' },
+      proof: { client: 'East at Home', href: URLS.caseStudies.eastAtHome, brand: 'east-at-home', image: 'card', number: '82%', label: 'More East at Home revenue', caption: 'October to June against the year before. GA4, UK sessions.' },
       href: URLS.cro,
     },
     {
@@ -189,7 +189,7 @@ export const SITUATIONS = {
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
         { text: ' fixes it, and the move is the time to redesign.' },
       ],
-      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, text: '34% more website sales after moving to Shopify, September to February against the year before (EPoS till data, marketplaces excluded).' },
+      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'vineyard', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.migrations,
     },
     {
