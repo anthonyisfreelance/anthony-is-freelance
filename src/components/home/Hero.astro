@@ -27,7 +27,10 @@ import Showreel from '../Showreel.astro';
           {HERO.lines[0]}<br class="hidden lg:inline" /> {HERO.lines[1]}
         </Heading>
         <p class="t-body text-muted">{HERO.intro}</p>
-        <div class="flex flex-wrap gap-x-grid gap-y-4">
+        <!-- Text links, not buttons (Anthony, 3 December 2026, after trying buttons), with more room above
+             them: the margin tops the stack gap up to 40px from the intro on phones and desktop, as on the
+             service page heroes. -->
+        <div class="mt-6 flex flex-wrap gap-x-grid gap-y-4 lg:mt-4">
           {HERO.ctas.map((c) => <TextLink href={c.href} data-project-open={c.href === URLS.contact ? '' : undefined}>{c.label}</TextLink>)}
         </div>
       </div>
