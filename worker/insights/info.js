@@ -125,7 +125,9 @@ export const INFO = {
 export const info = (key) => (INFO[key] ? `<button type="button" class="info" popovertarget="info-${key}" aria-label="About ${esc(INFO[key].title)}">i</button>` : '');
 
 // The panels for every button on the page, added once at the end of it.
-export function infoPanels(html) {
+// brand: the client the page is for, so the questions panel can show its own buyer groups.
+export function infoPanels(html, brand = null) {
+  const buyers = (brand?.buyers || []).filter(Boolean);
   const keys = [...new Set([...String(html).matchAll(/popovertarget="info-([a-zA-Z-]+)"/g)].map((m) => m[1]))].filter((k) => INFO[k]);
   return keys
     .map((k) => {
@@ -134,7 +136,7 @@ export function infoPanels(html) {
     <div class="info-top"><p>${esc(i.top || 'About this number')}</p><button type="button" class="info-close" popovertarget="info-${k}" popovertargetaction="hide" aria-label="Close">Close</button></div>
     <div class="info-body"><h2>${esc(i.title)}</h2>
       ${i.steps
-        ? `<p class="info-lead">${esc(i.what)}</p><ol class="info-steps">${i.steps.map(([h, t], n) => `<li><span class="n">${String(n + 1).padStart(2, '0')}</span><div><h3>${esc(h)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ol><dl><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl>`
+        ? `<p class="info-lead">${esc(i.what)}</p>${k === 'questions' && buyers.length ? `<div class="info-buyers"><h3>Who buys from you</h3><ol>${buyers.map((b) => `<li>${esc(b)}</li>`).join('')}</ol><p>Your buyers shaped the list. The full questions are worded the way these groups would ask them, and topics that match them are chosen first, in this order. How often people search is the evidence behind each topic. It does not decide the order on its own.</p></div>` : ''}<ol class="info-steps">${i.steps.map(([h, t], n) => `<li><span class="n">${String(n + 1).padStart(2, '0')}</span><div><h3>${esc(h)}</h3><p>${esc(t)}</p></div></li>`).join('')}</ol><dl><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl>`
         : `<dl><div><dt>What it is</dt><dd>${esc(i.what)}</dd></div><div><dt>How it's counted</dt><dd>${esc(i.how)}</dd></div><div><dt>Where it's from</dt><dd>${esc(i.from)}</dd></div></dl>`}</div>
   </div>`;
     })
@@ -143,6 +145,10 @@ export function infoPanels(html) {
 
 export const INFO_CSS = `
 .info-lead { margin: 0 0 24px; font: 400 18px/1.5 var(--serif, Georgia, serif); }
+.info-buyers { margin: 0 0 24px; padding: 20px 24px; border: 1px solid var(--line, #d8d8d8); }
+.info-buyers h3 { margin: 0 0 8px; font: 500 16px/1.3 var(--display); text-transform: uppercase; }
+.info-buyers ol { margin: 0 0 12px; padding: 0 0 0 20px; font: 500 16px/1.5 var(--display); }
+.info-buyers p { margin: 0; font: 400 15px/1.5 var(--serif, Georgia, serif); }
 .info-steps { margin: 0 0 24px; padding: 0; list-style: none; border-top: 1px solid var(--line, #d8d8d8); }
 .info-steps li { display: grid; grid-template-columns: 40px 1fr; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--line, #d8d8d8); }
 .info-steps .n { font: 500 14px/1.6 var(--display); color: var(--blue, #0047ff); }

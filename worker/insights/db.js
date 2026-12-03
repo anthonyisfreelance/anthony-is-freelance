@@ -381,6 +381,9 @@ export const STEPS = [
   // 32: how often the scheduled run comes round: every 1, 2 or 4 weeks (brands.active still
   // switches it off altogether).
   [`ALTER TABLE brands ADD COLUMN run_every INTEGER NOT NULL DEFAULT 2`],
+  // 33: who buys from the client: up to five customer groups in priority order, a JSON list. The
+  // prompt finder words questions for them and Pick the best takes their topics first.
+  [`ALTER TABLE brands ADD COLUMN buyers TEXT NOT NULL DEFAULT '[]'`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
@@ -427,6 +430,22 @@ export function parse(text, fallback) {
 }
 
 // A brand row with its JSON fields read.
+// Who buys from a client: up to five short group names, in priority order.
+export const MAX_BUYERS = 5;
+export function buyersOf(list) {
+  const seen = new Set();
+  const out = [];
+  for (const x of Array.isArray(list) ? list : String(list || '').split(/\r?\n/)) {
+    const t = String(x || '').replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const k = t.toLowerCase();
+    if (!t || seen.has(k)) continue;
+    seen.add(k);
+    out.push(t);
+    if (out.length >= MAX_BUYERS) break;
+  }
+  return out;
+}
+
 export function brandOf(row) {
   if (!row) return null;
   return {
@@ -435,6 +454,7 @@ export function brandOf(row) {
     match_domains: parse(row.match_domains, []),
     flags: parse(row.flags, []),
     groups: parse(row.groups, {}),
+    buyers: buyersOf(parse(row.buyers, [])),
   };
 }
 

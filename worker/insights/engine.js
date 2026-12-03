@@ -353,31 +353,47 @@ export function readClaude(json, model) {
 
 // Perplexity's Agent API (its Sonar chat API was retired on 27 September 2026), with the "fast"
 // preset: Perplexity's own quick answer with a web search, the closest to its app's default.
-// PERPLEXITY_PRESET changes it. The API has no location setting for a preset, so the method note
-// says the answers aren't located. Cost: Perplexity gives each answer's cost, kept on the answer.
+// PERPLEXITY_PRESET changes it. The location goes on the preset's web search (a partial web_search
+// entry leaves the preset's other settings and tools as they are), so answers are asked from the
+// UK like the other assistants. An answer asked that way has " (UK)" on the end of its model, which
+// the method note reads. If Perplexity ever refuses the location, the question is asked once more
+// without it, so a run still finishes, and the note says so. Cost: Perplexity gives each answer's
+// cost, kept on the answer.
 const PERPLEXITY = 'https://api.perplexity.ai/v1/agent';
 export const DEFAULT_PERPLEXITY_PRESET = 'fast';
+export const PERPLEXITY_UK = ' (UK)';
+
+export const perplexityBody = (preset, prompt, country) => ({ preset, input: String(prompt).slice(0, 4000), ...(country ? { tools: [{ type: 'web_search', user_location: { country } }] } : {}) });
 
 export function perplexityEngine(env) {
   const preset = env.PERPLEXITY_PRESET || DEFAULT_PERPLEXITY_PRESET;
   return {
     id: 'perplexity',
-    async ask({ prompt }) {
+    async ask({ prompt, country = 'GB' }) {
       const key = String(env.PERPLEXITY_API_KEY || '').trim();
       if (!key) throw new EngineError('PERPLEXITY_API_KEY is not set in Cloudflare.', { fatal: true });
-      let res;
-      try {
-        res = await fetch(env.PERPLEXITY_URL || PERPLEXITY, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-          body: JSON.stringify({ preset, input: String(prompt).slice(0, 4000) }),
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-      } catch (e) {
-        throw new EngineError(e?.name === 'TimeoutError' ? 'Perplexity took too long to answer.' : 'Could not reach Perplexity.');
+      const send = async (where) => {
+        try {
+          return await fetch(env.PERPLEXITY_URL || PERPLEXITY, {
+            method: 'POST',
+            headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+            body: JSON.stringify(perplexityBody(preset, prompt, where)),
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+          });
+        } catch (e) {
+          throw new EngineError(e?.name === 'TimeoutError' ? 'Perplexity took too long to answer.' : 'Could not reach Perplexity.');
+        }
+      };
+      let located = env.PERPLEXITY_LOCATION !== 'off' && /^[A-Z]{2}$/.test(country);
+      let res = await send(located ? country : '');
+      // A request Perplexity won't take with the location (400 or 422) is asked again without it.
+      if (located && (res.status === 400 || res.status === 422)) {
+        located = false;
+        res = await send('');
       }
       if (!res.ok) throw perplexityProblem(res.status, await res.text().catch(() => ''));
-      return readPerplexity(await res.json(), `perplexity-${preset}`);
+      const out = readPerplexity(await res.json(), `perplexity-${preset}`);
+      return located ? { ...out, model: `${out.model.slice(0, 80 - PERPLEXITY_UK.length)}${PERPLEXITY_UK}` } : out;
     },
   };
 }
