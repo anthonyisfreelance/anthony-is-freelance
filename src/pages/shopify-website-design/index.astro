@@ -134,7 +134,7 @@ const catalog = {
                       <a href={it.proof.href} class="hover-card mt-loose block" data-proof-card>
                         {photo && (
                           <div class="relative aspect-video overflow-hidden bg-line">
-                            <Image src={photo} alt={altFor(photo)} widths={[320, 480, 700]} width={Math.min(700, photo.width)} sizes="(min-width: 1024px) 22vw, calc(100vw - 32px)" quality={75} class="zoom-img absolute inset-0 size-full object-cover" />
+                            <Image src={photo} alt={altFor(photo)} widths={[320, 480, 700]} width={Math.min(700, photo.width)} sizes="(min-width: 1024px) 22vw, calc(100vw - 32px)" quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'position' in it.proof ? `object-position: ${it.proof.position}` : undefined} />
                           </div>
                         )}
                         {it.proof.number && <p class="t-number mt-loose">{it.proof.number}</p>}

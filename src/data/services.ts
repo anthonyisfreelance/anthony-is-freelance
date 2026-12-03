@@ -189,7 +189,7 @@ export const SITUATIONS = {
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
         { text: ' fixes it, and the move is the time to redesign.' },
       ],
-      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'vineyard', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
+      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'champagne', position: 'center 22%', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.migrations,
     },
     {
