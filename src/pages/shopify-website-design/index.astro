@@ -123,9 +123,14 @@ const catalog = {
             <li id={'id' in it ? it.id : undefined} class:list={['flex scroll-mt-6 items-start gap-grid', i > 0 && 'border-t border-line pt-section-sm lg:pt-large']}>
               <div class="grid flex-1 gap-x-grid gap-y-3 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)]">
                 <h3 class="t-h5 uppercase text-ink">“{it.quote}”</h3>
-                <p class="t-body text-muted">
-                  {it.body.map((part) => part.href ? <a href={part.href} class="text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
-                </p>
+                <div>
+                  <p class="t-body text-muted">
+                    {it.body.map((part) => part.href ? <a href={part.href} class="text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
+                  </p>
+                  {'proof' in it && (
+                    <p class="t-small mt-3 text-muted">Proof: <a href={it.proof.href} class="text-ink underline underline-offset-4 hover:decoration-2">{it.proof.client}</a>. {it.proof.text}</p>
+                  )}
+                </div>
               </div>
               <a href={it.href} aria-label={`Go to the service for: ${it.quote}`} class="shrink-0 hover:opacity-70">
                 <img src="/icons/arrow-up-right.svg" alt="" width="18" height="18" class="size-[18px]" loading="lazy" />
