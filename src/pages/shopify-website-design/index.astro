@@ -16,6 +16,7 @@ import CaseStudyCard from '../../components/CaseStudyCard.astro';
 import Faqs from '../../components/home/Faqs.astro';
 import Contact from '../../components/home/Contact.astro';
 import { SITE, ENTITY, GOOGLE_RATING } from '../../data/site';
+import { brandImage } from '../../data/media';
 import {
   HUB_META, HUB_HERO, SERVICES_LIST, SERVICES_GRID, SITUATIONS, RECENT_WORK, HUB_TESTIMONIAL, HUB_FAQS, formatPrice,
 } from '../../data/services';
@@ -123,9 +124,26 @@ const catalog = {
             <li id={'id' in it ? it.id : undefined} class:list={['flex scroll-mt-6 items-start gap-grid', i > 0 && 'border-t border-line pt-section-sm lg:pt-large']}>
               <div class="grid flex-1 gap-x-grid gap-y-3 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)]">
                 <h3 class="t-h5 uppercase text-ink">“{it.quote}”</h3>
-                <p class="t-body text-muted">
-                  {it.body.map((part) => part.href ? <a href={part.href} class="text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
-                </p>
+                <div>
+                  <p class="t-body text-muted">
+                    {it.body.map((part) => part.href ? <a href={part.href} class="text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
+                  </p>
+                  {'proof' in it && (() => {
+                    const photo = brandImage(it.proof.brand, it.proof.image);
+                    return (
+                      <a href={it.proof.href} class="hover-card mt-loose block" data-proof-card>
+                        {photo && (
+                          <div class="relative aspect-video overflow-hidden bg-line">
+                            <Image src={photo} alt={altFor(photo)} widths={[320, 480, 700]} width={Math.min(700, photo.width)} sizes="(min-width: 1024px) 22vw, calc(100vw - 32px)" quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'position' in it.proof ? `object-position: ${it.proof.position}` : undefined} />
+                          </div>
+                        )}
+                        {it.proof.number && <p class="t-number mt-loose">{it.proof.number}</p>}
+                        <p class="t-h7 mt-2 text-ink">{it.proof.label}</p>
+                        <p class="t-label mt-2 border-t border-line pt-2 tracking-[0.02em] text-muted">{it.proof.caption}</p>
+                      </a>
+                    );
+                  })()}
+                </div>
               </div>
               <a href={it.href} aria-label={`Go to the service for: ${it.quote}`} class="shrink-0 hover:opacity-70">
                 <img src="/icons/arrow-up-right.svg" alt="" width="18" height="18" class="size-[18px]" loading="lazy" />

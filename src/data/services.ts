@@ -134,11 +134,13 @@ export const SERVICES_GRID = {
 };
 
 // Situation guide. `links` are woven into the paragraph where the service is named.
+// `proof` is one short line under the paragraph: the client, linked to its case study, then the fact
+// as that case study states it (figure, window and source). The first-store row has none on purpose.
 export const SITUATIONS = {
   eyebrow: 'Shopify store problems',
   heading: 'Which service is right for your store?',
   intro:
-    "Most Shopify brands come to me with one of five problems, and each one points to a different service. If the smaller job is the right one, I'll say so.",
+    "Most Shopify brands come to me with one of these problems, and each one points to a different service. If the smaller job is the right one, I'll say so.",
   items: [
     {
       quote: "We can't build the pages we want.",
@@ -147,6 +149,7 @@ export const SITUATIONS = {
         { text: " often fixes this for far less than a rebuild. If every new idea still needs a workaround, that's when " },
         { text: 'bespoke store design', href: URLS.bespoke }, { text: ' pays for itself.' },
       ],
+      proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
       href: URLS.theme,
     },
     {
@@ -155,6 +158,7 @@ export const SITUATIONS = {
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'UX design', href: URLS.ux }, { text: ' sorts the navigation and collections first, and the look follows.' },
       ],
+      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'card', number: '32%', label: 'More Drink Finder customers', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.ux,
     },
     {
@@ -164,6 +168,7 @@ export const SITUATIONS = {
         { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
         { text: 'brand refined', href: URLS.branding }, { text: ', is usually the quicker win.' },
       ],
+      proof: { client: 'Thameen London', href: '/work/thameen-london/', brand: 'thameen', image: 'card', number: undefined, label: 'Thameen London', caption: 'A premium theme, pushed hard, that the team runs themselves. Live March 2026.' },
       href: URLS.theme,
     },
     {
@@ -173,6 +178,7 @@ export const SITUATIONS = {
         { text: 'Shopify CRO', href: URLS.cro },
         { text: ' finds out why and fixes those steps, without countdown timers or pressure tactics.' },
       ],
+      proof: { client: 'East at Home', href: URLS.caseStudies.eastAtHome, brand: 'east-at-home', image: 'card', number: '82%', label: 'More East at Home revenue', caption: 'October to June against the year before. GA4, UK sessions.' },
       href: URLS.cro,
     },
     {
@@ -183,6 +189,7 @@ export const SITUATIONS = {
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
         { text: ' fixes it, and the move is the time to redesign.' },
       ],
+      proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'champagne', position: 'center 22%', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.migrations,
     },
     {

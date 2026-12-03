@@ -107,6 +107,7 @@ export const ALT_TEXT: Record<string, string> = {
   'brands/drink-finder/hero.jpg': 'A man relaxing on a teal sofa with a pineapple cocktail, from Drink Finder',
   'brands/drink-finder/split-photo.jpg': 'An Aperol spritz with a slice of orange, from Drink Finder',
   'brands/drink-finder/vineyard.jpg': 'A vineyard at sunset',
+  'brands/drink-finder/champagne.webp': 'A chef in whites looking at a glass of rosé champagne, with a bottle of Bollinger Rosé on the table',
   'brands/dovecote/card.jpg': 'A lit Dovecote Northumberland candle and a bottle of matches on the edge of a steaming bath',
   'brands/dovecote/hero.jpg': 'A Dovecote Northumberland Lemongrass & Ginger reed diffuser beside a natural sponge on the edge of a bath',
   'brands/dovecote/showcase-photo.jpg': 'Two Dovecote Northumberland candles on a coffee table in front of a lit wood burner',
