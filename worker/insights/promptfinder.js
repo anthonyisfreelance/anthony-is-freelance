@@ -104,6 +104,20 @@ Reply with only a JSON object:
  "buyers": "who buys, in a few words",
  "seeds": ["4 to 6 short phrases of 1 to 3 words a buyer would use for what it sells, generic, never the business's own name, for example 'shopify designer' or 'waterproof jacket'"]}`;
 
+// The client's buyer groups as numbered lines, most important first.
+const buyerLines = (brand) => (brand?.buyers || []).map((b, i) => `${i + 1}. ${b}`).join('\n');
+
+// A short typed wording carries no "UK": the assistants are already asked from the UK, and people
+// rarely type it. Full questions keep it.
+export function dropUk(w) {
+  const t = String(w || '').trim();
+  if (/\?$/.test(t) || t.split(/\s+/).length > 7) return t;
+  // Only where it stands for the country: "in the UK", or on its own at either end. In the middle
+  // it may be part of a name ("Widgets UK reviews"), so it stays.
+  const out = t.replace(/\s*\b(?:in|for|across) (?:the )?uk\b/gi, '').replace(/^uk\s+/i, '').replace(/\s+uk$/i, '').replace(/\s+/g, ' ').trim();
+  return out.split(/\s+/).filter(Boolean).length >= 2 ? out : t;
+}
+
 async function understand(env, brand, ctx) {
   if (env.INSIGHTS_FAKE_AI === '1') {
     return { summary: `${brand.name} sells test things to test buyers.`, kind: ctx.kind, sells: ['test things'], area: 'UK-wide', buyers: 'test buyers', seeds: ['test things', 'test service'] };
@@ -112,7 +126,7 @@ async function understand(env, brand, ctx) {
   const p = await askJson(env, {
     system: UNDERSTAND,
     web: true,
-    user: `The business: ${brand.name}\nWebsite: ${home || 'not known; search for it'}\n${ctx.kind ? `GA4 says it is a ${ctx.kind}.\n` : ''}${brand.facts ? `Notes from its owner's consultant:\n${String(brand.facts).slice(0, 1500)}\n` : ''}${ctx.prompts.length ? `Prompts already tracked (for the kind of question asked):\n${ctx.prompts.slice(0, 12).map((t) => `- ${t}`).join('\n')}` : ''}`,
+    user: `The business: ${brand.name}\nWebsite: ${home || 'not known; search for it'}\n${ctx.kind ? `GA4 says it is a ${ctx.kind}.\n` : ''}${buyerLines(brand) ? `Who buys from it, in priority order, from its owner (use these as "buyers", and include a seed phrase for what each of the first three would search for where they would use one):\n${buyerLines(brand)}\n` : ''}${brand.facts ? `Notes from its owner's consultant:\n${String(brand.facts).slice(0, 1500)}\n` : ''}${ctx.prompts.length ? `Prompts already tracked (for the kind of question asked):\n${ctx.prompts.slice(0, 12).map((t) => `- ${t}`).join('\n')}` : ''}`,
   });
   const seeds = [...new Set((p.seeds || []).map((s) => String(s).toLowerCase().trim()).filter((s) => s && s.length <= 40))].slice(0, 6);
   if (!seeds.length) throw new FinderError("Claude couldn't work out what the business sells. Add a line about it in Settings (Facts note) and try again.");
@@ -121,7 +135,7 @@ async function understand(env, brand, ctx) {
     kind: p.kind === 'shop' || p.kind === 'service' ? p.kind : ctx.kind || 'service',
     sells: (p.sells || []).map(String).slice(0, 6),
     area: String(p.area || 'UK').slice(0, 80),
-    buyers: String(p.buyers || '').slice(0, 120),
+    buyers: (brand.buyers || []).length ? brand.buyers.join('; ') : String(p.buyers || '').slice(0, 120),
     seeds,
   };
 }
@@ -224,11 +238,13 @@ Rules:
 - Every intent must be one whose answer recommends, lists or compares businesses that sell what the client sells. A problem-stage intent ends by asking who can help or what to buy. Leave out questions only about facts or a platform (how a tool works, what a platform costs, benchmarks), even where the site gets Google traffic for them: the client's Google searches often come from its articles, so use them only where a buyer is choosing.
 - Base every intent on the evidence, keeping its wording close where it reads naturally. Put the ids it came from in "from". At most 3 intents may have no evidence, only where a stage would otherwise be thin; give them an empty "from".
 - Most wordings must not name the business; a few in shortlist or decision may name it or its rivals, as buyers do.
-- Natural UK English, as typed: one question each, no numbering, at most 25 words; the three wordings of an intent clearly differ (short and typed, a full question, one with a detail such as a budget, place or situation). Use UK places only where the business serves there.
+- Natural UK English, as typed: one question each, no numbering, at most 25 words; the three wordings of an intent clearly differ, in this order: first short and typed, second a full question, third one with a detail such as a budget, place or situation. Use UK places only where the business serves there.
+- The short typed wording stays as people really type it: a few words, close to the evidence, and without "UK" (the assistants are asked from the UK already, and people rarely type it). The full question may say "in the UK".
+- Buyer groups: where the business lists who buys from it, in priority order, the list is about them. How often something is asked is evidence that people ask it, not the priority: a much-asked topic from buyers outside the groups does not outrank a topic for group 1. Write at least two thirds of the intents for a listed group, more for the groups higher up, and word their full question and their detailed wording as that group would ask (naming the job or setting, such as their trade or workplace). Keep their short typed wording as that group really types it. The rest may be general questions any buyer asks, naming no buyer. Write none for a kind of buyer the list leaves out. Give each intent "buyer": the number of the group it is for, or 0 when it is general.
 - No two intents asking the same thing, and none the same as a prompt already tracked.
 - "intent" is a short label of 3 to 7 words. "why" is one short sentence for the business's consultant on why it matters.
 
-Reply with only a JSON object: {"intents": [{"intent": "...", "stage": "problem|options|shortlist|decision", "wordings": ["...", "...", "..."], "from": ["R3", "P1"], "why": "..."}]}`;
+Reply with only a JSON object: {"intents": [{"intent": "...", "stage": "problem|options|shortlist|decision", "wordings": ["...", "...", "..."], "buyer": 0, "from": ["R3", "P1"], "why": "..."}]}`;
 
 // A review of the whole list: the same, plus a verdict on every prompt already tracked.
 const REVIEW = `
@@ -238,6 +254,7 @@ You are also reviewing the prompts already tracked, to build the client's prompt
 - Groups A and B are compared with each other (A is the plain question, B the same with "freelance" or "independent"), so keep at least three in each, matched where you can.
 - reword: worth asking but phrased unnaturally, too leading (such as "is he worth it?") or too narrow; give the better wording.
 - drop: no buyer asks it, it leads the answer, or its answer won't name providers.
+Where the business lists who buys from it, a prompt written for a kind of buyer the list leaves out is reworded for a listed group, or dropped when a kept prompt already covers it.
 Questions that name the business check how the assistants describe it: keep two or three of those, neutrally worded, including any that checks a framing flag (such as whether it only designs, or its prices).
 Then write new intents only for what the kept and reworded prompts don't cover, so that the whole list stays within 45 prompts when each new intent adds two wordings.
 
@@ -248,9 +265,9 @@ const keyOf = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, 
 async function writeIdeas(env, brand, profile, evidence, tracked, { review = false, perf = {}, groupOf = {} } = {}) {
   if (env.INSIGHTS_FAKE_AI === '1') {
     const intents = [
-      { intent: 'Best test service in the UK', stage: 'options', wordings: ['What is the best test service in the UK?', 'best test service uk', 'Who should I use for a test service on a small budget?'], from: ['R1', 'S1'], why: 'The most asked question about it.' },
-      { intent: 'What a test service costs', stage: 'decision', wordings: ['How much does a test service cost?', 'test service prices', 'What should I expect to pay for a test service in the UK?'], from: ['R2', 'G1', 'P1'], why: 'Price comes up in every source.' },
-      { intent: 'Knowing if you need one', stage: 'problem', wordings: ['How do I know if I need a test service?', 'do i need a test service', 'Signs my business needs a test service'], from: [], why: 'Nothing covered the start of the journey.' },
+      { intent: 'Best test service in the UK', stage: 'options', wordings: ['What is the best test service in the UK?', 'best test service uk', 'Who should I use for a test service on a small budget?'], buyer: 0, from: ['R1', 'S1'], why: 'The most asked question about it.' },
+      { intent: 'What a test service costs', stage: 'decision', wordings: ['How much does a test service cost?', 'test service prices', 'What should I expect to pay for a test service in the UK?'], buyer: 2, from: ['R2', 'G1', 'P1'], why: 'Price comes up in every source.' },
+      { intent: 'Knowing if you need one', stage: 'problem', wordings: ['How do I know if I need a test service?', 'do i need a test service', 'Signs my business needs a test service'], buyer: 1, from: [], why: 'Nothing covered the start of the journey.' },
       { intent: 'Fixing it yourself', stage: 'problem', wordings: ['How do I know if I can do it myself?', 'diy test thing', 'Can I do a test thing myself?'], from: [], why: 'Nothing covered the start of the journey.' },
     ];
     const current = review ? tracked.map((t, i) => ({ id: `T${i + 1}`, verdict: ['keep', 'reword', 'drop'][i % 3], wording: i % 3 === 1 ? `${t} (reworded)` : '', intent: `Intent ${i + 1}`, stage: 'options', why: 'Test verdict.' })) : [];
@@ -268,7 +285,7 @@ async function writeIdeas(env, brand, profile, evidence, tracked, { review = fal
     maxTokens: review ? 9000 : 6000,
     user: `The business: ${brand.name}. ${profile.summary}
 Kind: ${profile.kind}. Sells: ${profile.sells.join(', ')}. Serves: ${profile.area}. Buyers: ${profile.buyers}.
-${tracked.length ? `Prompts already tracked:\n${tracked.map((t, i) => `${review ? `T${i + 1} ${groupOf[t] ? `(${groupOf[t]}) ` : ''}` : '- '}${t}${review && perf[t] ? ` [named in ${perf[t].named} of ${perf[t].n} answers]` : ''}`).join('\n')}\n` : ''}${review && brand.flags?.length ? `Framing flags checked in every answer: ${brand.flags.map((f) => f.label).join(', ')}.\n` : ''}
+${buyerLines(brand) ? `Who buys, in priority order (from the business):\n${buyerLines(brand)}\n` : ''}${tracked.length ? `Prompts already tracked:\n${tracked.map((t, i) => `${review ? `T${i + 1} ${groupOf[t] ? `(${groupOf[t]}) ` : ''}` : '- '}${t}${review && perf[t] ? ` [named in ${perf[t].named} of ${perf[t].n} answers]` : ''}`).join('\n')}\n` : ''}${review && brand.flags?.length ? `Framing flags checked in every answer: ${brand.flags.map((f) => f.label).join(', ')}.\n` : ''}
 Evidence:
 ${lines.join('\n') || '(none found: write from the business alone, every "from" empty)'}`,
   });
@@ -387,11 +404,12 @@ export async function stepFind(env, id, load) {
       const drafts = [];
       for (const x of out.intents) {
         const label = String(x.intent || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => capFirst(String(w || '').replace(/\s+/g, ' ').trim()).slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
+        const wordings = [...new Set((Array.isArray(x.wordings) ? x.wordings : []).map((w) => capFirst(dropUk(String(w || '').replace(/\s+/g, ' ').trim())).slice(0, MAX_LENGTH)).filter((w) => w && !have.has(keyOf(w))))].slice(0, 3);
         if (!label || !wordings.length || !STAGES[x.stage] || seen.has(keyOf(label))) continue;
         seen.add(keyOf(label));
         const from = (Array.isArray(x.from) ? x.from : []).map(String).filter((f) => byId.has(f));
-        const ev = { from, volume: 0, platforms: [], impressions: 0, searched: 0, paa: 0, suggest: 0 };
+        const buyer = Math.round(Number(x.buyer)) || 0;
+        const ev = { from, volume: 0, platforms: [], impressions: 0, searched: 0, paa: 0, suggest: 0, buyer: buyer >= 1 && buyer <= (brand.buyers || []).length ? buyer : 0 };
         for (const f of from) {
           const e = byId.get(f);
           if (f[0] === 'R') {
@@ -639,6 +657,8 @@ body.site .pf-head h2 { margin: 0; }
 .pf-status-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
 .pf-status-row .info { flex: none; margin-top: 4px; }
 .pf-picked:empty { display: none; }
+.pf-buyers b, .pf-for { font-weight: 500; color: var(--ink); }
+.pf-buyers a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .pf-tick { width: 22px; height: 22px; margin: 0; border: 1.5px solid var(--ink); border-radius: 0; background: var(--paper, #fff); appearance: none; -webkit-appearance: none; cursor: pointer; display: grid; place-items: center; }
 .pf-tick:checked { background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3L13 4.5' fill='none' stroke='%23ffffff' stroke-width='2'/%3E%3C/svg%3E") no-repeat center; }
 .pf-tick:focus-visible { outline: 2px solid var(--blue, #0059ff); outline-offset: 2px; }
@@ -662,6 +682,7 @@ body.site .pf-head h2 { margin: 0; }
 
 export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const slug = esc(tokenSlug || brand.slug);
+  const buyers = brand.buyers || [];
   const data = parse(find?.data, {});
   const running = find?.status === 'running';
   const failed = find?.status === 'failed';
@@ -703,6 +724,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const pick = freshCount ? `<button type="button" class="ghost pf-pick" data-target="${PICK}" data-base="${reviewing ? 0 : prompts.length}">Pick the best ${PICK}</button>` : '';
   const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><div class="pf-status-row"><p class="pf-status" aria-live="polite">${status}</p>${info('questions')}</div>
     ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button>${pick}</div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.${pick ? ` Pick the best ${PICK} sets the most-asked ideas below to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts.` : ''}</small><p class="pf-picked sec-note" role="status"></p></div>`}
+    <p class="sec-note pf-buyers">${buyers.length ? `<b>Who buys from you:</b> ${buyers.map((b, i) => `${i + 1}. ${esc(b)}`).join('; ')}. Full questions are worded for these groups and Pick the best takes their topics first. <a href="/admin/brands/${esc(brand.slug)}/settings/">Change in Settings</a>` : `<b>Who buys from you:</b> not set, so topics are ranked by how often people search. <a href="/admin/brands/${esc(brand.slug)}/settings/">Add up to five customer groups in Settings</a>`}</p>
     ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}</div></div>
     ${progress}${poll}`;
   const groups = brand.groups || {};
@@ -715,12 +737,12 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     ? `Tested in ChatGPT: ${ev.named} ${ev.named === 1 ? 'provider' : 'providers'} named${ev.who?.length ? `, including ${ev.who.map(esc).join(', ')}` : ''}. ${ev.you ? `${esc(brand.name)} was named.` : `${esc(brand.name)} wasn't.`}${ev.cited?.length ? `<br>It read: ${ev.cited.map(esc).join(', ')}. Get onto these to be cited for it.` : ''}`
     : 'Not tested in ChatGPT.');
   const sel = (name, opts, on, label) => `<label class="pf-select"><span class="sr">${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${v}"${v === on ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const row = (idea) => `<div class="pf-idea" data-score="${demandOf(idea.ev)}" data-stage="${esc(idea.stage)}">
+  const row = (idea) => `<div class="pf-idea" data-score="${demandOf(idea.ev)}" data-stage="${esc(idea.stage)}" data-buyer="${buyers[idea.ev.buyer - 1] ? idea.ev.buyer : 0}">
       <div class="pf-top"><label class="pf-name"><span class="sr">Intent</span><input type="text" class="pf-intent" name="intent:${idea.id}" maxlength="80" value="${esc(idea.text)}"></label>
       <label class="pf-select"><span class="sr">Group</span><select name="grp:${idea.id}">${grpOptions(idea)}</select></label>
       ${sel(`do:${idea.id}`, [['', 'Decide later'], ['add', 'Track it'], ['drop', 'Not useful']], '', 'What to do')}</div>
       <div class="pf-words">${idea.wordings.map((w, n) => `<label class="pf-word"><input type="checkbox" class="pf-tick" name="use:${idea.id}:${n}"${n < 2 ? ' checked' : ''}><span class="sr">Track this wording</span><input type="text" name="w:${idea.id}:${n}" maxlength="${MAX_LENGTH}" value="${esc(w)}"></label>`).join('')}</div>
-      <p class="ev"><b>${esc(idea.why)}</b><br>${evidenceLines(idea.ev, data.where).map(esc).join('. ')}.<br>${tested(idea.ev)}${idea.ev.quotes?.length ? `<br>From: ${idea.ev.quotes.map((q) => `<q>${esc(q)}</q>`).join(', ')}` : ''}</p>
+      <p class="ev">${buyers[idea.ev.buyer - 1] ? `<span class="pf-for">For ${esc(buyers[idea.ev.buyer - 1])}</span><br>` : ''}<b>${esc(idea.why)}</b><br>${evidenceLines(idea.ev, data.where).map(esc).join('. ')}.<br>${tested(idea.ev)}${idea.ev.quotes?.length ? `<br>From: ${idea.ev.quotes.map((q) => `<q>${esc(q)}</q>`).join(', ')}` : ''}</p>
     </div>`;
   // The review of the list as it is: each prompt with its verdict, preset to the suggestion.
   const verdictWords = { keep: 'Keep', reword: 'Reword', drop: 'Drop' };
@@ -752,19 +774,29 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         if (!f) return;
         f.querySelectorAll('.pf-v select').forEach(function (s) { if (s.value !== 'drop') left--; });
         var ideas = [].slice.call(f.querySelectorAll('.pf-idea[data-score]'));
-        var sorted = ideas.slice().sort(function (x, y) { return Number(y.dataset.score) - Number(x.dataset.score); });
+        var by = function (x, y) { return Number(y.dataset.score) - Number(x.dataset.score); };
+        var g = function (i) { return Number(i.dataset.buyer) || 0; };
+        // Topics for the client's buyer groups come before the most searched: the groups take turns
+        // in priority order, each giving its most asked topic, then the general topics by demand.
+        var mine = ideas.filter(g), general = ideas.filter(function (i) { return !g(i); }).sort(by), turns = [], lists = {};
+        mine.forEach(function (i) { (lists[g(i)] = lists[g(i)] || []).push(i); });
+        var keys = Object.keys(lists).map(Number).sort(function (x, y) { return x - y; });
+        keys.forEach(function (k) { lists[k].sort(by); });
+        for (var more = true; more;) { more = false; keys.forEach(function (k) { var i = lists[k].shift(); if (i) { turns.push(i); more = true; } }); }
+        var sorted = turns.concat(general);
+        // One topic from each buying stage first, a buyer group's where there is one.
         var seen = {}, order = [];
         sorted.forEach(function (i) { if (!seen[i.dataset.stage]) { seen[i.dataset.stage] = 1; order.push(i); } });
         sorted.forEach(function (i) { if (order.indexOf(i) < 0) order.push(i); });
-        var topics = 0, prompts = 0;
+        var topics = 0, prompts = 0, forBuyers = 0;
         order.forEach(function (i) {
           var ticks = i.querySelectorAll('.pf-tick'), n = Math.min(2, ticks.length), on = n > 0 && left >= n;
           i.querySelector('select[name^="do:"]').value = on ? 'add' : '';
           ticks.forEach(function (t, k) { t.checked = k < 2; });
-          if (on) { left -= n; topics++; prompts += n; }
+          if (on) { left -= n; topics++; prompts += n; if (g(i)) forBuyers++; }
         });
         var out = document.querySelector('.pf-picked');
-        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts. Press Use this list to track them.';
+        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts' + (mine.length ? ', ' + forBuyers + ' of the topics for your buyer groups' : '') + '. Press Use this list to track them.';
       });
     });
     </script>`

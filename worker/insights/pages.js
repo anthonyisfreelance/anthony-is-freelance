@@ -348,7 +348,7 @@ function realQuestions(real, prompts) {
 }
 
 export function brandSettings({ base, brand, prompts = [], isNew = false, sample = false, back = null, questions = null, work = [], today = '', real = null }) {
-  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, run_every: 2, active: 0, groups: {} };
+  const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, run_every: 2, active: 0, groups: {}, buyers: [] };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
   const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
@@ -357,6 +357,7 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     ${field('Names to look for', `<textarea name="match_names" maxlength="2000">${lines(b.match_names)}</textarea>`, { hint: 'One per line, for example the business name and the founder. The brand name is always included. Case does not matter.' })}
     ${field('Domains to look for', `<textarea name="match_domains" maxlength="2000">${lines(b.match_domains)}</textarea>`, { hint: 'One per line, for example example.co.uk. Subdomains count too.' })}
     ${field('Facts note', `<textarea name="facts" maxlength="4000">${esc(b.facts)}</textarea>`, { wide: true, hint: 'A few lines the scorer checks answers against for wrong facts: what the brand does and doesn\'t do, prices, current page addresses.' })}
+    ${field('Who buys from you', `<textarea name="buyers" maxlength="500" placeholder="trade buyers&#10;gift buyers">${lines(b.buyers)}</textarea>`, { wide: true, hint: 'Up to five customer groups, one per line, the most important first. Find prompts words its full questions for them, and Pick the best takes their topics before the most searched. Leave empty to go by search numbers alone.' })}
     ${field('Leave out of the advice', `<textarea name="ignore_list" maxlength="4000" placeholder="bliss web design&#10;competitor-agency.co.uk">${esc(b.ignore_list || '')}</textarea>`, { wide: true, hint: 'One per line: Google searches that aren\'t about this business, and sites that will never list it (a competitor\'s own site, an agency). They stay in the detail but never become a next step or a headline.' })}
     ${field('Framing flags', `<textarea name="flags" maxlength="4000">${esc(flagText)}</textarea>`, { wide: true, hint: 'One per line, as "Label: what to look for". For example "Price steering: points the reader to cheaper options".' })}
     ${field('Launch date', `<input name="launch_date" type="date" value="${esc(b.launch_date || '')}">`, { hint: 'Optional. Marked on every chart.' })}
@@ -443,7 +444,7 @@ export function brandShell({ base, brand, active, content, sample = false, href,
   <script>(function () { var r = document.querySelector('.sheet > .tabs-row'), s = document.querySelector('.sheet > .sub-tabs'), d = document.documentElement; function f() { var h = r ? r.offsetHeight : 0; d.style.setProperty('--nav-h', h + 'px'); d.style.setProperty('--stick', h + (s && !s.hidden ? s.offsetHeight : 0) + 'px'); } f(); addEventListener('resize', f); })();</script>
   ${runStrip(brand, runs)}
   ${content}
-  ${infoPanels(content)}
+  ${infoPanels(content, brand)}
   ${sample ? '' : tools(`<a class="ghost" href="${esc(settingsHref || `/admin/brands/${brand.slug}/settings/`)}">Brand settings and prompts</a>`)}
   ${footer}`;
   const adminLinks = sample ? [] : [['client/report.pdf', 'Download PDF'], ['runs/', 'Runs'], ['prompts/', 'Prompts'], ['edit/', 'Edit'], ['reports/', 'Reports'], ['schedule/', 'Schedule']].map(([k, l]) => [`/admin/brands/${brand.slug}/${k}`, l, active === k.replace('/', '')]);

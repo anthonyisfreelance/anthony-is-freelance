@@ -324,6 +324,46 @@ await test('Claude and Perplexity: answers, sources, searches and what each erro
   assert.equal(perplexityProblem(401, '').fatal, true);
   assert.equal(perplexityProblem(429, '').rateLimited, true);
   assert.equal(perplexityProblem(503, '').retry, true);
+  // Asked from the UK: the location rides on the preset's web search, and the answer says so.
+  const { perplexityEngine, perplexityBody } = await import('./engine.js');
+  assert.deepEqual(perplexityBody('fast', 'hello', 'GB'), { preset: 'fast', input: 'hello', tools: [{ type: 'web_search', user_location: { country: 'GB' } }] });
+  assert.deepEqual(perplexityBody('fast', 'hello', ''), { preset: 'fast', input: 'hello' });
+  const realFetch = globalThis.fetch;
+  const answer = { model: 'sonar', status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'An answer.' }] }], usage: {} };
+  const sent = [];
+  try {
+    globalThis.fetch = async (url, o) => { sent.push(JSON.parse(o.body)); return new Response(JSON.stringify(answer), { status: 200 }); };
+    const uk = await perplexityEngine({ PERPLEXITY_API_KEY: 'k' }).ask({ prompt: 'best widgets' });
+    assert.equal(uk.model, 'sonar (UK)');
+    assert.deepEqual(sent[0].tools, [{ type: 'web_search', user_location: { country: 'GB' } }]);
+    sent.length = 0;
+    globalThis.fetch = async (url, o) => { const b = JSON.parse(o.body); sent.push(b); return b.tools ? new Response('{"error":{"message":"unknown field"}}', { status: 400 }) : new Response(JSON.stringify(answer), { status: 200 }); };
+    const plain = await perplexityEngine({ PERPLEXITY_API_KEY: 'k' }).ask({ prompt: 'best widgets' });
+    assert.equal(plain.model, 'sonar', 'refused with the location: asked again without it, and not marked UK');
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].tools, undefined);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  const { methodNote } = await import('./dashboard.js');
+  const mm = { total: 1, done: 1, none: 0, failed: 0, tokens: { searches: 1, input: 1, output: 1 } };
+  assert.match(methodNote({ engine: 'perplexity', started_at: '2026-12-01T06:00:00Z' }, mm, 'sonar (UK)'), /model sonar, location United Kingdom/);
+  assert.match(methodNote({ engine: 'perplexity', started_at: '2026-11-01T06:00:00Z' }, mm, 'sonar'), /model sonar\. These answers weren't asked with a United Kingdom location/);
+});
+
+await test('buyer groups and short wordings: five at most in order; "UK" off what people type, kept in full questions', async () => {
+  const { buyersOf } = await import('./db.js');
+  const { dropUk } = await import('./promptfinder.js');
+  assert.deepEqual(buyersOf('1. Trade buyers\n- Gift buyers\n\ntrade buyers\nc\nd\ne\nf'), ['Trade buyers', 'Gift buyers', 'c', 'd', 'e']);
+  assert.deepEqual(buyersOf(['a', '', 'a']), ['a']);
+  assert.deepEqual(buyersOf(undefined), []);
+  assert.equal(dropUk('best widget sets for women uk'), 'best widget sets for women');
+  assert.equal(dropUk('Where to buy widgets in the UK'), 'Where to buy widgets');
+  assert.equal(dropUk('UK widget brands'), 'widget brands');
+  assert.equal(dropUk('Widgets UK reviews'), 'Widgets UK reviews', 'in the middle it may be a name');
+  assert.equal(dropUk('Widgets UK'), 'Widgets UK', 'never down to one word');
+  assert.equal(dropUk('What is the best place to buy widgets online in the UK?'), 'What is the best place to buy widgets online in the UK?');
+  assert.equal(dropUk('Which shops sell the best widget sets for trade buyers in the UK'), 'Which shops sell the best widget sets for trade buyers in the UK', 'a long one is a full question');
 });
 
 await test('parallel batches: a signature is per assistant and per minute', async () => {
@@ -1572,7 +1612,7 @@ if (BASE) {
     const before = await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text());
     assert.match(before, /No audit yet for this date/);
     const day = String(new Date().getDay());
-    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', ga4_goal: 'not a valid event!' });
+    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', ga4_goal: 'not a valid event!', buyers: '1. Trade buyers\nGift buyers\ntrade buyers' });
     assert.equal(save.ok, true, save.error);
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /value="sc-domain:testwidget\.example"/);
@@ -1633,6 +1673,9 @@ if (BASE) {
     assert.match(before, /id="find"><div class="pf-head"><h2>Find prompts<\/h2><div class="pf-side"><div class="pf-status-row"><p class="pf-status"[\s\S]*?<\/p><button type="button" class="info" popovertarget="info-questions"/);
     assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list<svg/);
     assert.match(before, /data-action="prompts-find" data-token="[^"]+" data-value="add" data-label="Find new prompts only"/);
+    assert.match(before, /<p class="sec-note pf-buyers"><b>Who buys from you:<\/b> 1\. Trade buyers; 2\. Gift buyers\. [^<]+<a href="\/admin\/brands\/[^/]+\/settings\/">Change in Settings<\/a>/, 'saved in order, the repeat left out, kept by saves that do not send it');
+    assert.match(before, /id="info-questions" popover[\s\S]*?<div class="info-buyers"><h3>Who buys from you<\/h3><ol><li>Trade buyers<\/li><li>Gift buyers<\/li><\/ol><p>Your buyers shaped the list\./);
+    assert.match(await get(`/admin/brands/${slug}/settings/`).then((x) => x.text()), /<textarea name="buyers" maxlength="500"[^>]*>Trade buyers\nGift buyers<\/textarea>/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const r = await act('prompts-find', slug);
     assert.equal(r.ok, true, r.error);
@@ -1657,7 +1700,11 @@ if (BASE) {
     assert.equal(demandOf({ volume: 3600, impressions: 418, paa: true }), 3600 + 139 + 50);
     assert.equal(demandOf({}), 0);
     assert.match(page, /<button type="button" class="ghost pf-pick" data-target="30" data-base="\d+">Pick the best 30<\/button>/);
-    assert.match(page, /class="pf-idea" data-score="\d+" data-stage="(problem|options|shortlist|decision)"/);
+    assert.match(page, /class="pf-idea" data-score="\d+" data-stage="(problem|options|shortlist|decision)" data-buyer="[012]"/);
+    assert.match(page, /data-stage="decision" data-buyer="2">[\s\S]*?<p class="ev"><span class="pf-for">For Gift buyers<\/span><br>/);
+    assert.match(page, /data-stage="options" data-buyer="0">[\s\S]*?<p class="ev"><b>/, 'a general topic names no group');
+    assert.match(page, /name="w:\d+:1" maxlength="\d+" value="Best test service"/, 'the short typed wording loses its UK');
+    assert.match(page, /var mine = ideas\.filter\(g\)/, 'Pick the best takes the buyer groups first');
     assert.match(page, /id="info-questions" popover[\s\S]*?About the questions[\s\S]*?<ol class="info-steps">[\s\S]*?Test each topic in ChatGPT/);
     assert.match(page, /3 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);

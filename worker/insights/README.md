@@ -512,8 +512,13 @@ Claude page.
 `POST /v1/agent`; its Sonar chat API was retired on 27 September 2026), with the `fast` preset:
 Perplexity's own quick answer with a web search. It switches on when the secret
 `PERPLEXITY_API_KEY` is set (a key from Perplexity's API settings, with credit added there).
-- `PERPLEXITY_PRESET` changes the preset. A preset has no location setting, so the method note says
-  the answers aren't set to the UK.
+- `PERPLEXITY_PRESET` changes the preset. Each question is asked from the UK like the other
+  assistants: the location goes on the preset's web search (`tools: [{ type: 'web_search',
+  user_location: { country: 'GB' } }]`; a partial `web_search` entry leaves the preset's other
+  settings as they are). An answer asked that way carries " (UK)" on the end of its model, which
+  the method note reads, so runs from before this say they weren't located. If Perplexity refuses
+  the location (400 or 422), the question is asked once more without it. `PERPLEXITY_LOCATION=off`
+  turns the location off.
 - Sources are the search results it read and any page the text cites; its searches are kept when
   the API gives them. An error carries Perplexity's own reason (never the key).
 - Cost: Perplexity bills each answer's searches and tokens together; its API dashboard shows it.
@@ -655,6 +660,20 @@ find takes about five minutes and carries on with the page closed:
    dropped (the page says how many); the rest show who was named and whether the client was.
 
 About $2 to $3 a find in DataForSEO, Claude and OpenAI credit.
+
+**Who buys from you** (`brands.buyers`, Settings): up to five customer groups, one a line, the
+most important first. Search numbers rank topics by how many people ask, which isn't who buys, so
+when the groups are set the finder words its full questions for them (at least two thirds of the
+intents, more for the groups higher up; none for a kind of buyer the list leaves out), and each
+intent carries the group it is for (`buyer` in its evidence, shown as "For ..."). Search numbers
+stay as the evidence behind each intent. **Pick the best 30** takes the groups' topics first, the
+groups taking turns in priority order, then the general topics by demand, still with one topic
+from each buying stage first. The groups show on the Prompts page and, for the client, in the
+"How the questions are chosen" panel. Empty, everything goes by demand as before.
+
+Short typed wordings carry no "UK" (`dropUk`): every assistant is asked from the UK, and people
+rarely type it. Full questions keep it. It comes off only where it stands for the country ("in the
+UK", or at either end), never from the middle, where it may be part of a name.
 
 Intents (`prompt_ideas`) wait on the page with their evidence ("Asked about 1,900 times a month in
 ChatGPT", "Google shows it under People also ask (UK)", "Your site showed for it on Google 120
