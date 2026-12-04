@@ -57,6 +57,8 @@ Rules:
 - The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
 - Copy each number exactly as the facts give it, with the assistant or measure it belongs to. Never move a number from one fact to another.
 - When the question names a website, answer from the facts about that site: say whether it is in the report and list its pages exactly as given.
+- When the question compares a site or business with the client ("more than me", "higher up", "preferred to me"), set their numbers side by side, assistant by assistant, from the facts. "Higher up" means the average place: among the sources an answer links, for a site, or in the list of businesses, for a business; a lower place is nearer the top. Say which assistant leads, never a total.
+- When the question is about a kind of question (such as "for design"), use only the question-by-question facts whose wording fits it, name those questions with their numbers as given, and never add them up. If none fits, say so.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
@@ -127,8 +129,8 @@ export async function ask(env, { brand, o, checks, question, source }) {
   const facts = reportFacts(o, checks);
   // A site named in the question: whether the assistants link to it, and which of its pages.
   // Named by address (clutch.co) or by name alone (Clutch), when the answers link to it.
-  const named = [...new Set([...sitesIn(q), ...(typeof o.sitesNamed === 'function' ? o.sitesNamed(q) : [])])].slice(0, 2);
-  if (typeof o.siteFacts === 'function') for (const s of named) facts.push(...o.siteFacts(s));
+  if (typeof o.namedFacts === 'function') facts.push(...o.namedFacts(q, sitesIn(q)));
+  else if (typeof o.siteFacts === 'function') for (const s of sitesIn(q)) facts.push(...o.siteFacts(s));
   let answer = fallback();
   let answerable = false;
   let model = null;

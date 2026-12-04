@@ -277,6 +277,10 @@ export function siteOf({ brand, items = [], site }) {
       const cell = pr.by[it.engine] || { asked: 0, cited: 0, first: null };
       cell.asked++;
       const seen = new Set();
+      // Where it sits among the sources the answer lists: its first link's place, counted once a page.
+      const order = [...new Set(citesOf(r).map((c) => pathOf(c?.url || '')).filter(Boolean).map((p) => p.host + p.path))];
+      const at = order.findIndex((k) => on(k.split('/')[0]));
+      if (at >= 0) (e.pos ||= []).push(at + 1);
       for (const c of citesOf(r)) {
         const p = pathOf(c?.url || '');
         if (!p || !on(p.host) || seen.has(p.host + p.path)) continue;
@@ -318,37 +322,146 @@ export function siteFacts({ brand, items = [], site }) {
   const pageName = (p) => `${p.host}${p.path === '/' ? '' : p.path}`;
   const f = [`${sp.site} is in the report. Answers that link to it, each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => `${engineName(e.engine)} ${e.cites} of ${e.answers}`).join(', ')}. ${brand.name} is named in ${sp.named} of the ${sp.total} answers that link to it.`];
   f.push(`Pages of ${sp.site} the assistants link to (${sp.pages.length} in all): ${sp.pages.slice(0, 12).map((p) => `${pageName(p)}${p.title ? ` ("${p.title}")` : ''} (${sp.engines.filter((e) => p.by[e.engine]).map((e) => `${ENGINE_SHORT[e.engine] || e.engine} ${p.by[e.engine]}`).join(', ')})`).join('; ')}${sp.pages.length > 12 ? `; and ${sp.pages.length - 12} more` : ''}.`);
-  f.push(`Questions whose answers link to ${sp.site}: ${sp.prompts.slice(0, 8).map((p) => `"${p.text}"`).join(', ')}${sp.prompts.length > 8 ? `, and ${sp.prompts.length - 8} more` : ''}.`);
+  const pos = sp.engines.filter((e) => e.pos?.length).map((e) => `${engineName(e.engine)} ${(e.pos.reduce((t, p) => t + p, 0) / e.pos.length).toFixed(1)}`);
+  if (pos.length) f.push(`Where ${sp.site} sits among the sources an answer links, on average (1 is the first source listed): ${pos.join(', ')}.`);
+  f.push(`Questions whose answers link to ${sp.site}, answers linking to it / asked: ${sp.prompts.slice(0, 20).map((p) => `"${p.text}": ${Object.entries(p.by).map(([en, c]) => `${ENGINE_SHORT[en] || en} ${c.cited}/${c.asked}`).join(', ')}`).join('; ')}${sp.prompts.length > 20 ? `; and ${sp.prompts.length - 20} more` : ''}.`);
   return f;
 }
 
-// Sites a question names by name alone ("how often is Clutch cited?"): any site the assistants link
-// to in their latest answers whose name (the part before .com or .co.uk) is a word in the question,
-// or two words run together. Common words that are also site names are left out.
+// Sites and businesses a question names without an address ("is shop experts cited more than me?").
+// Every word of the question, and two or three words run together, is checked against the names of
+// the sites the assistants link to (the part before .com or .co.uk) and the businesses they
+// recommend, allowing a slip of spelling (one letter in a name of five to eight, two in a longer
+// one). Common words that are also names are left out. Only what is in the latest answers counts.
 const SECOND = new Set(['co', 'org', 'ac', 'gov', 'me', 'ltd', 'plc', 'net', 'com']);
-const NOT_NAMES = new Set(['best', 'other', 'others', 'some', 'more', 'most', 'your', 'good', 'well', 'list', 'lists', 'blog', 'news', 'review', 'reviews', 'what', 'which', 'when', 'where', 'many', 'much', 'does', 'their', 'there', 'about', 'times', 'often', 'cited', 'cite', 'site', 'sites', 'page', 'pages', 'shop', 'shops', 'store', 'online', 'google', 'report', 'links', 'link', 'show', 'shows', 'with', 'from', 'this', 'that', 'them', 'they', 'have', 'answers', 'answer', 'question', 'questions']);
+const NOT_NAMES = new Set(['best', 'other', 'others', 'some', 'more', 'most', 'your', 'good', 'well', 'list', 'lists', 'blog', 'news', 'review', 'reviews', 'what', 'which', 'when', 'where', 'many', 'much', 'does', 'their', 'there', 'about', 'times', 'often', 'cited', 'cite', 'site', 'sites', 'page', 'pages', 'shop', 'shops', 'store', 'stores', 'online', 'google', 'report', 'links', 'link', 'show', 'shows', 'with', 'from', 'this', 'that', 'them', 'they', 'have', 'answers', 'answer', 'question', 'questions', 'than', 'then', 'higher', 'lower', 'preferred', 'prefer', 'compare', 'compared', 'against', 'versus', 'design', 'designer', 'designers', 'shopify', 'agency', 'agencies', 'freelance', 'freelancer', 'experts', 'expert', 'named', 'mentioned', 'recommended', 'chatgpt', 'gemini', 'claude', 'perplexity', 'mode', 'overviews']);
+const squash = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 export function baseHost(h) {
   const p = String(h || '').toLowerCase().replace(/^www\./, '').split('.');
   if (p.length < 2) return '';
   const n = p.length > 2 && SECOND.has(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2;
   return p.slice(-n).join('.');
 }
-export function sitesNamed({ items = [], question = '' }) {
+// How far a word the question uses is from a name: 0 for the same, up to the slip allowed, else -1.
+export function nameSlip(word, name) {
+  if (word === name) return 0;
+  const lim = name.length >= 9 ? 2 : name.length >= 5 ? 1 : 0;
+  if (!lim || Math.abs(word.length - name.length) > lim) return -1;
+  let prev = Array.from({ length: name.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= word.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= name.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (word[i - 1] === name[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[name.length] <= lim ? prev[name.length] : -1;
+}
+function wordsSaid(question) {
   const words = String(question).toLowerCase().match(/[a-z0-9]+/g) || [];
   const said = new Set(words.filter((w) => w.length >= 4 && !NOT_NAMES.has(w)));
-  for (let i = 0; i + 1 < words.length; i++) if (words[i].length >= 2 && words[i + 1].length >= 2) said.add(words[i] + words[i + 1]);
-  const found = new Map();
+  for (let i = 0; i + 1 < words.length; i++) {
+    said.add(words[i] + words[i + 1]);
+    if (i + 2 < words.length) said.add(words[i] + words[i + 1] + words[i + 2]);
+  }
+  return [...said];
+}
+// The closest of the names to anything the question says, best first: [{ key, slip, n }].
+function bestNamed(said, names) {
+  const out = [];
+  for (const [key, { name, n }] of names) {
+    if (name.length < 4 || NOT_NAMES.has(name)) continue;
+    let slip = -1;
+    for (const w of said) {
+      const d = nameSlip(w, name);
+      if (d >= 0 && (slip < 0 || d < slip)) slip = d;
+    }
+    if (slip >= 0) out.push({ key, slip, n });
+  }
+  return out.sort((a, b) => a.slip - b.slip || b.n - a.n);
+}
+export function sitesNamed({ items = [], question = '' }) {
+  const names = new Map();
   for (const it of items) for (const r of it.rows || []) {
     if (r.status !== 'done') continue;
     for (const c of citesOf(r)) {
       const p = pathOf(c?.url || '');
       const base = p && baseHost(p.host);
       if (!base) continue;
-      const name = base.split('.')[0].replace(/-/g, '');
-      if (said.has(name)) found.set(base, (found.get(base) || 0) + 1);
+      const e = names.get(base) || { name: squash(base.split('.')[0]), n: 0 };
+      e.n++;
+      names.set(base, e);
     }
   }
-  return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([h]) => h).slice(0, 2);
+  return bestNamed(wordsSaid(question), names).map((x) => x.key).slice(0, 2);
+}
+
+// Businesses the assistants recommend, named in a question: [display name].
+const recOf = (r) => {
+  try {
+    const x = typeof r.recommended === 'string' ? JSON.parse(r.recommended || '[]') : r.recommended || [];
+    return Array.isArray(x) ? x : [];
+  } catch {
+    return [];
+  }
+};
+export function businessesNamed({ items = [], question = '' }) {
+  const names = new Map();
+  for (const it of items) for (const r of it.rows || []) {
+    if (r.status !== 'done') continue;
+    for (const x of recOf(r)) {
+      if (x?.is_brand || !x?.name) continue;
+      const key = squash(x.name);
+      const e = names.get(key) || { name: key, n: 0, shown: String(x.name).slice(0, 80) };
+      e.n++;
+      names.set(key, e);
+    }
+  }
+  return bestNamed(wordsSaid(question), names).slice(0, 2).map((x) => names.get(x.key).shown);
+}
+
+// How often each assistant recommends one business against the client, how high in its list, and
+// question by question, so a question about a topic ("for design") can be answered from the rows.
+export function businessFacts({ brand, items = [], name }) {
+  const key = squash(name);
+  const engines = [];
+  const qs = new Map();
+  for (const it of items) {
+    const e = { engine: it.engine, n: 0, them: 0, me: 0, themPos: [], mePos: [] };
+    for (const r of it.rows || []) {
+      if (r.status !== 'done' || !r.s_status) continue;
+      e.n++;
+      const rec = recOf(r);
+      const i = rec.findIndex((x) => !x?.is_brand && squash(x?.name) === key);
+      const mine = Number(r.brand_named) > 0;
+      if (i >= 0) { e.them++; e.themPos.push(i + 1); }
+      if (mine) { e.me++; if (r.brand_position != null) e.mePos.push(Number(r.brand_position)); }
+      const q = qs.get(r.prompt_text) || { text: r.prompt_text, by: {} };
+      const c = q.by[it.engine] || { asked: 0, them: 0, me: 0 };
+      c.asked++;
+      if (i >= 0) c.them++;
+      if (mine) c.me++;
+      q.by[it.engine] = c;
+      qs.set(r.prompt_text, q);
+    }
+    if (e.n) engines.push(e);
+  }
+  const avg = (l) => (l.length ? (l.reduce((t, p) => t + p, 0) / l.length).toFixed(1) : null);
+  if (!engines.some((e) => e.them)) return [`${name}: no assistant recommends a business by this name in its latest answers.`];
+  const line = (e) => `${engineName(e.engine)}: ${name} in ${e.them} of ${e.n} answers${avg(e.themPos) ? `, on average ${avg(e.themPos)} in its list of businesses` : ''}; ${brand.name} in ${e.me} of ${e.n}${avg(e.mePos) ? `, on average ${avg(e.mePos)} in its list` : ''}`;
+  const f = [`${name} is a business the assistants recommend. Against ${brand.name}, each assistant counted on its own (a lower place in the list is nearer the top): ${engines.map(line).join('. ')}.`];
+  const rows = [...qs.values()].filter((q) => Object.values(q.by).some((c) => c.them || c.me));
+  if (rows.length) f.push(`Question by question, answers naming ${name} / ${brand.name} / asked: ${rows.slice(0, 24).map((q) => `"${q.text}": ${Object.entries(q.by).map(([en, c]) => `${ENGINE_SHORT[en] || en} ${c.them}/${c.me}/${c.asked}`).join(', ')}`).join('; ')}.`);
+  return f;
+}
+
+// Everything a question names, as facts: sites by address or by name, businesses by name, and the
+// client's own site beside them whenever anything is named, so "more than me" can be answered.
+export function namedFacts({ brand, items = [], question = '', sites = [] }) {
+  const found = [...new Set([...sites.map(siteKey).filter(Boolean), ...sitesNamed({ items, question })])].slice(0, 3);
+  const firms = businessesNamed({ items, question });
+  if (!found.length && !firms.length) return [];
+  const own = (brand.match_domains || []).map(siteKey).filter(Boolean)[0];
+  if (own && !found.includes(own)) found.push(own);
+  return [...found.flatMap((site) => siteFacts({ brand, items, site })), ...firms.flatMap((name) => businessFacts({ brand, items, name }))];
 }
 
 // A box to look any site up (a div, not a form: forms are taken out of the pages, client.js).
