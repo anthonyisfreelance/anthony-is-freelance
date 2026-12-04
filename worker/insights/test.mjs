@@ -800,6 +800,28 @@ await test('competitors: the field, head to head, where to get listed, descripti
     assert.match(sf, /reverbico\.com is in the report\. Answers that link to it, each assistant counted on its own: ChatGPT 2 of 3\. Example Studio is named in 1 of the 2/);
     assert.match(sf, /Pages of reverbico\.com the assistants link to \(2 in all\): blog\.reverbico\.com\/agencies/);
     assert.match(siteFacts({ brand, items: its, site: 'nowhere.example' })[0], /no assistant links to this site/);
+    assert.match(sf, /Where reverbico\.com sits among the sources an answer links, on average \(1 is the first source listed\): ChatGPT 1\.0/);
+    assert.match(sf, /"Best widget studio": ChatGPT 2\/2/);
+    // Spelling slips, businesses, and the client's own site beside whatever is named.
+    const { nameSlip, businessesNamed, businessFacts, namedFacts } = await import('./found.js');
+    assert.equal(nameSlip('reverbco', 'reverbico'), 1);
+    assert.equal(nameSlip('revrbco', 'reverbico'), 2);
+    assert.equal(nameSlip('rvrbco', 'reverbico'), -1);
+    assert.equal(nameSlip('clutc', 'clutch'), 1);
+    assert.equal(nameSlip('cltc', 'clutch'), -1);
+    assert.deepEqual(sitesNamed({ items: its, question: 'Is reverbco cited more than my site?' }), ['reverbico.com'], 'a slip of spelling');
+    const firm = [{ engine: 'chatgpt', rows: [
+      { prompt_text: 'Best widget designer', status: 'done', s_status: 'done', brand_named: 1, brand_position: 2, recommended: JSON.stringify([{ name: 'Widget Masters' }, { name: 'Example Studio', is_brand: true }]), citations: cite('https://example.com/', 'https://reverbico.com/x') },
+      { prompt_text: 'Cheap widgets', status: 'done', s_status: 'done', brand_named: 0, recommended: JSON.stringify([{ name: 'Other Co' }, { name: 'Widget Masters' }]), citations: '[]' },
+    ] }];
+    assert.deepEqual(businessesNamed({ items: firm, question: 'Is widget mastres preferred to me for design?' }), ['Widget Masters']);
+    const bf = businessFacts({ brand, items: firm, name: 'Widget Masters' }).join('\n');
+    assert.match(bf, /ChatGPT: Widget Masters in 2 of 2 answers, on average 1\.5 in its list of businesses; Example Studio in 1 of 2, on average 2\.0 in its list/);
+    assert.match(bf, /"Best widget designer": ChatGPT 1\/1\/1; "Cheap widgets": ChatGPT 1\/0\/1/);
+    const nf = namedFacts({ brand, items: firm, question: 'Is reverbico cited higher than me?' }).join('\n');
+    assert.match(nf, /reverbico\.com is in the report/);
+    assert.match(nf, /example\.com is in the report/, 'the client\'s own site beside it');
+    assert.deepEqual(namedFacts({ brand, items: firm, question: 'How did we do this month?' }), [], 'nothing named, nothing added');
   }
 
   // The questions box knows every assistant, each on its own.
