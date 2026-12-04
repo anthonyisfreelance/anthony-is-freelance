@@ -126,7 +126,9 @@ export async function ask(env, { brand, o, checks, question, source }) {
   if (source === 'client' && (await questionsLeft(env, brand.id)) <= 0) return { error: `That's this month's ${MONTHLY} questions. Anthony can answer more: ${COMPANY.email}.` };
   const facts = reportFacts(o, checks);
   // A site named in the question: whether the assistants link to it, and which of its pages.
-  if (typeof o.siteFacts === 'function') for (const s of sitesIn(q)) facts.push(...o.siteFacts(s));
+  // Named by address (clutch.co) or by name alone (Clutch), when the answers link to it.
+  const named = [...new Set([...sitesIn(q), ...(typeof o.sitesNamed === 'function' ? o.sitesNamed(q) : [])])].slice(0, 2);
+  if (typeof o.siteFacts === 'function') for (const s of named) facts.push(...o.siteFacts(s));
   let answer = fallback();
   let answerable = false;
   let model = null;

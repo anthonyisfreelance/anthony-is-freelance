@@ -322,6 +322,35 @@ export function siteFacts({ brand, items = [], site }) {
   return f;
 }
 
+// Sites a question names by name alone ("how often is Clutch cited?"): any site the assistants link
+// to in their latest answers whose name (the part before .com or .co.uk) is a word in the question,
+// or two words run together. Common words that are also site names are left out.
+const SECOND = new Set(['co', 'org', 'ac', 'gov', 'me', 'ltd', 'plc', 'net', 'com']);
+const NOT_NAMES = new Set(['best', 'other', 'others', 'some', 'more', 'most', 'your', 'good', 'well', 'list', 'lists', 'blog', 'news', 'review', 'reviews', 'what', 'which', 'when', 'where', 'many', 'much', 'does', 'their', 'there', 'about', 'times', 'often', 'cited', 'cite', 'site', 'sites', 'page', 'pages', 'shop', 'shops', 'store', 'online', 'google', 'report', 'links', 'link', 'show', 'shows', 'with', 'from', 'this', 'that', 'them', 'they', 'have', 'answers', 'answer', 'question', 'questions']);
+export function baseHost(h) {
+  const p = String(h || '').toLowerCase().replace(/^www\./, '').split('.');
+  if (p.length < 2) return '';
+  const n = p.length > 2 && SECOND.has(p[p.length - 2]) && p[p.length - 1].length === 2 ? 3 : 2;
+  return p.slice(-n).join('.');
+}
+export function sitesNamed({ items = [], question = '' }) {
+  const words = String(question).toLowerCase().match(/[a-z0-9]+/g) || [];
+  const said = new Set(words.filter((w) => w.length >= 4 && !NOT_NAMES.has(w)));
+  for (let i = 0; i + 1 < words.length; i++) if (words[i].length >= 2 && words[i + 1].length >= 2) said.add(words[i] + words[i + 1]);
+  const found = new Map();
+  for (const it of items) for (const r of it.rows || []) {
+    if (r.status !== 'done') continue;
+    for (const c of citesOf(r)) {
+      const p = pathOf(c?.url || '');
+      const base = p && baseHost(p.host);
+      if (!base) continue;
+      const name = base.split('.')[0].replace(/-/g, '');
+      if (said.has(name)) found.set(base, (found.get(base) || 0) + 1);
+    }
+  }
+  return [...found.entries()].sort((a, b) => b[1] - a[1]).map(([h]) => h).slice(0, 2);
+}
+
 // A box to look any site up (a div, not a form: forms are taken out of the pages, client.js).
 export const siteFinder = (value = '') => `<section class="sec full site-find" id="site-find"><h2>Look up a site</h2>
     <p class="sec-note">Type any website to see whether the assistants link to it, and which of its pages.</p>
