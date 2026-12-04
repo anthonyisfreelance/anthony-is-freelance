@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts, namedFacts } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts, namedFacts, namedOf } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -56,7 +56,7 @@ import { overviewTab, overviewOf, overviewFooter, overviewHrefs, editBlock } fro
 import { fetchCover, coverInfo, coverImage, CoverError } from './cover.js';
 import { exportResponse } from './export.js';
 import { qaApi, qaNotes, qaPage, qaSet, qaExport, QA_TAG } from './qa.js';
-import { clientTabs, adminRest, clientPage, cleanPage, addAs, printPage, SWITCHABLE, IMAGES } from './client.js';
+import { clientTabs, adminRest, clientPage, cleanPage, addAs, printPage, SWITCHABLE, IMAGES, hiddenOf } from './client.js';
 import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compareWalks } from './walkthrough.js';
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
@@ -737,8 +737,10 @@ async function clientLink(request, env, url, parts, ctx) {
     const brand = brandOf(await db(env).prepare(`SELECT * FROM brands WHERE client_token = ? AND client_token != ''`).bind(token).first());
     if (!brand) return json({ ok: false, error: 'This link isn\'t working.' }, 404);
     const body = await readJson(request);
-    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: body?.question, source: 'client' });
-    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer, left: r.left }, r.error ? 400 : 200);
+    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: body?.question, history: body?.history, source: 'client' });
+    // Links go to the client's own pages at this link, and only to Found in AI when it shows.
+    const links = hiddenOf(brand).includes('ai') ? [] : (r.links || []).map((l) => ({ ...l, href: l.href.replace(`/admin/brands/${brand.slug}/ai-all/`, `/c/${token}/ai/`) }));
+    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer, answerable: r.answerable, left: r.left, follow_ups: r.follow_ups, links }, r.error ? 400 : 200);
   }
   if (!(await allowed(env, 'DOCS_RL_READ', request, RL))) return tooMany(request, base);
   if (!url.pathname.endsWith('/') && !url.pathname.endsWith('.pdf')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
@@ -827,6 +829,7 @@ async function reportOf(env, brand) {
   o.siteFacts = (site) => siteFacts({ brand, items, site });
   // Sites and businesses a question names, with or without an address, beside the client's own.
   o.namedFacts = (question, sites) => namedFacts({ brand, items, question, sites });
+  o.namedOf = (question, sites) => namedOf({ brand, items, question, sites });
   const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
   o.checks = checks;
   return { o, checks };
@@ -1128,8 +1131,8 @@ async function act(env, body, ctx, request, base) {
   if (body.action === 'ask') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
-    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: f.question, source: 'preview' });
-    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer }, r.error ? 400 : 200);
+    const r = await ask(env, { brand, ...(await reportOf(env, brand)), question: f.question, history: f.history, source: 'preview' });
+    return json(r.error ? { ok: false, error: r.error } : { ok: true, answer: r.answer, answerable: r.answerable, follow_ups: r.follow_ups, links: r.links }, r.error ? 400 : 200);
   }
 
   if (body.action === 'sources-save') {

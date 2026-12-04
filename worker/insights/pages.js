@@ -221,31 +221,95 @@ export const INSIGHTS_SCRIPT = `
   // preview they go through the admin actions.
   // The box is added after the page script, so it starts once the page has loaded.
   function startAsk() {
-  var ask = document.getElementById('ask');
-  if (!ask) return;
-    var open = ask.querySelector('.ask-open'), panel = ask.querySelector('.ask-panel'), form = ask.querySelector('.ask-form'), log = ask.querySelector('.ask-log'), q = ask.querySelector('textarea');
-    var left = ask.querySelector('.ask-left');
-    open.addEventListener('click', function () { panel.hidden = !panel.hidden; open.setAttribute('aria-expanded', String(!panel.hidden)); if (!panel.hidden) q.focus(); });
-    function line(cls, text) { var p = document.createElement('p'); p.className = cls; p.textContent = text; log.appendChild(p); return p; }
-    // A div, not a form: forms are taken out of the pages on the way out (client.js).
-    function send() {
-      var text = q.value.trim(); if (!text) return;
-      var target = ask.getAttribute('data-post');
-      var b = form.querySelector('button'); b.disabled = true;
-      line('q', text); var a = line('a thinking', ''); a.innerHTML = '<span class="dots" role="status" aria-label="Thinking"><i></i><i></i><i></i></span>'; a.scrollIntoView({ block: 'nearest' }); q.value = '';
+    var ask = document.getElementById('ask');
+    if (!ask) return;
+    var open = ask.querySelector('.ask-open'), panel = ask.querySelector('.ask-panel'), body = ask.querySelector('.ask-body'), log = ask.querySelector('.ask-log');
+    var hello = ask.querySelector('.ask-hello'), q = ask.querySelector('textarea'), sendBtn = ask.querySelector('.ask-send'), fresh = ask.querySelector('.ask-new'), left = ask.querySelector('.ask-left');
+    var target = ask.getAttribute('data-post'), key = 'ask:' + target, busy = false;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The chat so far, kept for this visit (each tab its own), so moving between pages keeps it.
+    var turns = [];
+    try { turns = JSON.parse(sessionStorage.getItem(key) || '[]') || []; } catch (e) { turns = []; }
+    function save() { try { sessionStorage.setItem(key, JSON.stringify(turns.slice(-20))); } catch (e) {} }
+    function show(on) {
+      panel.hidden = !on; open.setAttribute('aria-expanded', String(on));
+      if (on) { toEnd(); if (window.matchMedia('(hover: hover)').matches) q.focus(); } else open.focus();
+    }
+    function toEnd() { body.scrollTop = body.scrollHeight; }
+    function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+    function chrome() { hello.hidden = turns.length > 0 || log.children.length > 0; fresh.hidden = !turns.length; }
+    function grow() { q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, 120) + 'px'; sendBtn.disabled = busy || !q.value.trim(); }
+    function clearMore() { log.querySelectorAll('.more .ask-chip').forEach(function (c) { c.remove(); }); }
+    // Links to the page behind the answer, and questions to ask next.
+    function more(t) {
+      var links = t.links || [], next = t.follow_ups || [];
+      if (!links.length && !next.length) return;
+      var box = el('div', 'more');
+      links.forEach(function (l) { var a = el('a', null, l.label + ' →'); a.href = l.href; box.appendChild(a); });
+      next.forEach(function (n) { var c = el('button', 'ask-chip', n); c.type = 'button'; box.appendChild(c); });
+      log.appendChild(box);
+    }
+    // The answer appears a few words at a time (all at once with reduced motion); a screen reader
+    // gets it whole.
+    function reveal(p, text, done) {
+      var words = text.split(' ');
+      if (calm || words.length < 4) { p.textContent = text; done(); return; }
+      var shown = el('span', 'say'); shown.setAttribute('aria-hidden', 'true');
+      var whole = el('span', 'sr', text);
+      p.textContent = ''; p.appendChild(shown); p.appendChild(whole);
+      var i = 0, step = Math.max(1, Math.ceil(words.length / 40));
+      (function tick() {
+        i = Math.min(words.length, i + step);
+        shown.textContent = words.slice(0, i).join(' ');
+        toEnd();
+        if (i < words.length) setTimeout(tick, 22); else { p.textContent = text; done(); }
+      })();
+    }
+    function draw(t) {
+      log.appendChild(el('p', 'q', t.q));
+      log.appendChild(el('p', 'a', t.a));
+      more(t);
+    }
+    turns.forEach(draw); clearMore(); if (turns.length) more(turns[turns.length - 1]); chrome();
+    function send(text) {
+      text = String(text || q.value).trim();
+      if (!text || busy) return;
+      busy = true; clearMore();
+      log.appendChild(el('p', 'q', text)); q.value = ''; grow(); chrome();
+      var a = el('p', 'a thinking'); a.innerHTML = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="st" role="status">Reading the report</span>';
+      log.appendChild(a); toEnd();
+      var slow = setTimeout(function () { var st = a.querySelector('.st'); if (st) st.textContent = 'Checking the numbers'; }, 3500);
+      var history = turns.slice(-3).map(function (t) { return { q: t.q, a: t.a }; });
       var req = target.indexOf('preview:') === 0
-        ? post({ action: 'ask', token: target.slice(8), fields: { question: text } })
-        : fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: text }) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Could not reach the server.' }; });
+        ? post({ action: 'ask', token: target.slice(8), fields: { question: text, history: history } })
+        : fetch(target, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ question: text, history: history }) }).then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection and try again.' }; });
       req.then(function (r) {
-        b.disabled = false;
-        a.classList.remove('thinking');
-        a.textContent = r.ok ? r.answer : (r.error || 'Something went wrong.');
-        if (r.ok && r.left != null && left) left.textContent = String(r.left);
-        a.scrollIntoView({ block: 'nearest' });
+        clearTimeout(slow);
+        a.className = 'a';
+        a.innerHTML = '';
+        if (!r || !r.ok) {
+          a.classList.add('err');
+          a.appendChild(el('span', null, (r && r.error) || 'Something went wrong.'));
+          var again = el('button', 'retry', 'Try again'); again.type = 'button';
+          again.addEventListener('click', function () { a.previousElementSibling.remove(); a.remove(); send(text); });
+          a.appendChild(document.createElement('br')); a.appendChild(again);
+          busy = false; grow(); toEnd(); return;
+        }
+        if (r.left != null && left) left.textContent = String(r.left);
+        var t = { q: text, a: r.answer, follow_ups: r.follow_ups || [], links: r.links || [] };
+        turns.push(t); save();
+        reveal(a, r.answer, function () { more(t); busy = false; grow(); chrome(); toEnd(); });
       });
     }
-    form.querySelector('button').addEventListener('click', send);
-    q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+    open.addEventListener('click', function () { show(panel.hidden); });
+    ask.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); show(false); } });
+    sendBtn.addEventListener('click', function () { send(); });
+    q.addEventListener('input', grow);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+    // A suggested question (a starter or a follow-up) is asked as soon as it's pressed.
+    ask.addEventListener('click', function (e) { var c = e.target.closest && e.target.closest('.ask-chip'); if (c) send(c.textContent); });
+    fresh.addEventListener('click', function () { turns = []; save(); log.innerHTML = ''; chrome(); q.focus(); });
+    grow();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startAsk); else startAsk();
 })();
