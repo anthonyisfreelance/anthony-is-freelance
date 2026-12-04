@@ -322,7 +322,7 @@ export function siteFacts({ brand, items = [], site }) {
   const pageName = (p) => `${p.host}${p.path === '/' ? '' : p.path}`;
   // Each assistant on its own, never a total across them: how many of its answers link to the
   // site, and of those, how many name the client.
-  const f = [`${sp.site} is in the report. Each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => (e.cites ? `${engineName(e.engine)} links to it in ${e.cites} of its ${e.answers} answers, and ${e.named} of those ${e.cites} name ${brand.name}` : `${engineName(e.engine)} links to it in none of its ${e.answers} answers`)).join('; ')}.`];
+  const f = [`${sp.site} is in the report. Each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => (e.cites ? `${engineName(e.engine)} links to it in ${e.cites} of its ${e.answers} answers, and ${e.named} of those ${e.cites} name ${brand.name}` : `${engineName(e.engine)} links to it in 0 of its ${e.answers} answers`)).join('; ')}.`];
   f.push(`Pages of ${sp.site} the assistants link to (${sp.pages.length} in all): ${sp.pages.slice(0, 12).map((p) => `${pageName(p)}${p.title ? ` ("${p.title}")` : ''} (${sp.engines.filter((e) => p.by[e.engine]).map((e) => `${ENGINE_SHORT[e.engine] || e.engine} ${p.by[e.engine]}`).join(', ')})`).join('; ')}${sp.pages.length > 12 ? `; and ${sp.pages.length - 12} more` : ''}.`);
   const pos = sp.engines.filter((e) => e.pos?.length).map((e) => `${engineName(e.engine)} ${(e.pos.reduce((t, p) => t + p, 0) / e.pos.length).toFixed(1)}`);
   if (pos.length) f.push(`Where ${sp.site} sits among the sources an answer links, on average (1 is the first source listed): ${pos.join(', ')}.`);

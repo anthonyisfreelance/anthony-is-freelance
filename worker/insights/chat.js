@@ -72,6 +72,29 @@ const digits = (s) => String(s).match(/\d[\d,]*(?:\.\d+)?/g)?.map((x) => x.repla
 const undash = (s) => String(s || '').replace(/\s*[—–]\s*/g, ', ').replace(/\s+-\s+/g, ', ').replace(/\s+/g, ' ').trim();
 const fallback = () => `The report doesn't answer that. Anthony can: ${COMPANY.email}.`;
 
+// The assistants by the names the facts and answers use for them.
+const ENGINE_WORDS = [['chatgpt', /\bchat\s?gpt\b/i], ['gemini', /\bgemini\b/i], ['claude', /\bclaude\b/i], ['perplexity', /\bperplexity\b/i], ['ai_mode', /\bai mode\b/i], ['aio', /\b(?:ai )?overviews?\b/i]];
+const enginesIn = (t) => ENGINE_WORDS.filter(([, re]) => re.test(t)).map(([k]) => k);
+const NAME_OF = { chatgpt: 'ChatGPT', gemini: 'Gemini', claude: 'Claude', perplexity: 'Perplexity', ai_mode: 'AI Mode', aio: 'AI Overviews' };
+
+// A number must belong to the assistant the sentence is about. Each answer sentence that names one
+// assistant may only use numbers from fact clauses about that assistant, or about none (visits,
+// pages). So another assistant's count, or a total across them, can't be put down to it.
+export function misattributed(answer, facts, question = '') {
+  const clauses = facts.join(' ').split(/(?<=[.;:])\s+/).map((c) => ({ e: enginesIn(c), d: new Set(digits(c)) }));
+  const asked = new Set(digits(question));
+  for (const sentence of String(answer).split(/(?<=[.!?])\s+/)) {
+    const es = enginesIn(sentence);
+    if (es.length !== 1) continue;
+    const [e] = es;
+    for (const d of digits(sentence)) {
+      if (asked.has(d)) continue;
+      if (!clauses.some((c) => c.d.has(d) && (!c.e.length || c.e.includes(e)))) return `${d} in a sentence about ${NAME_OF[e]}, but that number is not one of ${NAME_OF[e]}'s in the facts`;
+    }
+  }
+  return null;
+}
+
 // An answer passes when it's there, not too long, and every number in it is in the facts (or the
 // question).
 export function checkAnswer(raw, facts, question) {
@@ -84,6 +107,8 @@ export function checkAnswer(raw, facts, question) {
   const okPct = new Set([...pcts(facts.join(' ')), ...pcts(question)]);
   const badPct = pcts(answer).filter((p) => !okPct.has(p));
   if (badPct.length) return { ok: false, why: `percentages not in the facts: ${badPct.join(', ')}` };
+  const wrong = misattributed(answer, facts, question);
+  if (wrong) return { ok: false, why: wrong };
   return { ok: true, answer, answerable: raw.answerable !== false };
 }
 
@@ -95,7 +120,8 @@ async function draft(env, question, facts, hint = '') {
     model,
     instructions: INSTRUCTIONS,
     input: `Facts from the report:\n${facts.map((l) => `- ${l}`).join('\n')}\n\nThe client's question:\n${question}${hint ? `\n\n${hint}` : ''}`,
-    reasoning: { effort: 'low' },
+    // Medium: comparing assistants, sites and businesses needs care to keep each number with its own.
+    reasoning: { effort: 'medium' },
     text: { format: { type: 'json_schema', name: 'answer', strict: true, schema: SCHEMA } },
     store: false,
   });
