@@ -457,14 +457,19 @@ export function businessFacts({ brand, items = [], name }) {
 
 // Everything a question names, as facts: sites by address or by name, businesses by name, and the
 // client's own site beside them whenever anything is named, so "more than me" can be answered.
-export function namedFacts({ brand, items = [], question = '', sites = [] }) {
+export function namedOf({ brand, items = [], question = '', sites = [] }) {
   const found = [...new Set([...sites.map(siteKey).filter(Boolean), ...sitesNamed({ items, question })])].slice(0, 3);
   const firms = businessesNamed({ items, question });
-  if (!found.length && !firms.length) return [];
+  if (!found.length && !firms.length) return { sites: [], firms: [], facts: [] };
   const own = (brand.match_domains || []).map(siteKey).filter(Boolean)[0];
+  const named = [...found];
   if (own && !found.includes(own)) found.push(own);
-  return [...found.flatMap((site) => siteFacts({ brand, items, site })), ...firms.flatMap((name) => businessFacts({ brand, items, name }))];
+  const facts = [...found.flatMap((site) => siteFacts({ brand, items, site })), ...firms.flatMap((name) => businessFacts({ brand, items, name }))];
+  // The pages to open for more: each site named (not the client's own), when it is in the report.
+  const links = named.filter((s) => s !== own && siteOf({ brand, items, site: s }).total).slice(0, 2).map((s) => ({ label: `${s} in the report`, href: siteHref(brand.slug, s) }));
+  return { sites: found, firms, facts, links };
 }
+export const namedFacts = (o) => namedOf(o).facts;
 
 // A box to look any site up (a div, not a form: forms are taken out of the pages, client.js).
 export const siteFinder = (value = '') => `<section class="sec full site-find" id="site-find"><h2>Look up a site</h2>
