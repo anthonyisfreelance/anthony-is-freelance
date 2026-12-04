@@ -797,7 +797,8 @@ await test('competitors: the field, head to head, where to get listed, descripti
     assert.deepEqual(sp.pages.map((p) => `${p.host}${p.path}:${p.total}`), ['blog.reverbico.com/agencies:1', 'reverbico.com/blog/top-studios:1']);
     assert.equal(sp.prompts.length, 1);
     const sf = siteFacts({ brand, items: its, site: 'reverbico.com' }).join('\n');
-    assert.match(sf, /reverbico\.com is in the report\. Answers that link to it, each assistant counted on its own: ChatGPT 2 of 3\. Example Studio is named in 1 of the 2/);
+    assert.match(sf, /reverbico\.com is in the report\. Each assistant counted on its own: ChatGPT links to it in 2 of its 3 answers, and 1 of those 2 name Example Studio\./);
+    assert.match(siteFacts({ brand, items: [...its, { engine: 'perplexity', rows: [{ ...its[0].rows[2], id: 9 }] }], site: 'reverbico.com' }).join('\n'), /; Perplexity links to it in none of its 1 answers\./, 'never a total across assistants');
     assert.match(sf, /Pages of reverbico\.com the assistants link to \(2 in all\): blog\.reverbico\.com\/agencies/);
     assert.match(siteFacts({ brand, items: its, site: 'nowhere.example' })[0], /no assistant links to this site/);
     assert.match(sf, /Where reverbico\.com sits among the sources an answer links, on average \(1 is the first source listed\): ChatGPT 1\.0/);
@@ -2247,7 +2248,7 @@ if (BASE) {
     const sitePage = await get(`/admin/brands/${slug}/ai-all/?site=${encodeURIComponent('http://www.example-rankings.co.uk/')}`).then((x) => x.text());
     assert.match(sitePage, /A site in AI answers/);
     assert.match(sitePage, /example-rankings\.co\.uk/);
-    assert.match(sitePage, /In the report\. Linked in \d+ answers?/);
+    assert.match(sitePage, /In the report\. Linked by (one assistant|\d+ assistants), across \d+ of its pages?\./);
     assert.match(sitePage, /Its pages the assistants link to[\s\S]*?\/best-agencies-uk/);
     assert.match(sitePage, /The questions that led there[\s\S]*?answers\/\d+\/">\d+ of \d+<\/a>/);
     const noSite = await get(`/admin/brands/${slug}/ai-all/?site=not-in-the-report.example`).then((x) => x.text());

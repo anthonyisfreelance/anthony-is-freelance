@@ -320,7 +320,9 @@ export function siteFacts({ brand, items = [], site }) {
   if (!sp.site) return [];
   if (!sp.total) return [`${sp.site}: no assistant links to this site, or any page of it, in its latest answers.`];
   const pageName = (p) => `${p.host}${p.path === '/' ? '' : p.path}`;
-  const f = [`${sp.site} is in the report. Answers that link to it, each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => `${engineName(e.engine)} ${e.cites} of ${e.answers}`).join(', ')}. ${brand.name} is named in ${sp.named} of the ${sp.total} answers that link to it.`];
+  // Each assistant on its own, never a total across them: how many of its answers link to the
+  // site, and of those, how many name the client.
+  const f = [`${sp.site} is in the report. Each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => (e.cites ? `${engineName(e.engine)} links to it in ${e.cites} of its ${e.answers} answers, and ${e.named} of those ${e.cites} name ${brand.name}` : `${engineName(e.engine)} links to it in none of its ${e.answers} answers`)).join('; ')}.`];
   f.push(`Pages of ${sp.site} the assistants link to (${sp.pages.length} in all): ${sp.pages.slice(0, 12).map((p) => `${pageName(p)}${p.title ? ` ("${p.title}")` : ''} (${sp.engines.filter((e) => p.by[e.engine]).map((e) => `${ENGINE_SHORT[e.engine] || e.engine} ${p.by[e.engine]}`).join(', ')})`).join('; ')}${sp.pages.length > 12 ? `; and ${sp.pages.length - 12} more` : ''}.`);
   const pos = sp.engines.filter((e) => e.pos?.length).map((e) => `${engineName(e.engine)} ${(e.pos.reduce((t, p) => t + p, 0) / e.pos.length).toFixed(1)}`);
   if (pos.length) f.push(`Where ${sp.site} sits among the sources an answer links, on average (1 is the first source listed): ${pos.join(', ')}.`);
@@ -486,7 +488,7 @@ export function siteTab({ brand, sp, asked = '', back }) {
     return `<style>${OWN_PAGES_CSS}</style>${tabHero({ eyebrow: 'A site in AI answers', title: esc(sp.site), copy: `Not in the report: no assistant links to ${esc(sp.site)}, or any page of it, in its latest run.`, under: links })}${siteFinder(sp.site)}`;
   }
   const n = sp.engines.filter((e) => e.cites).length;
-  const copy = `In the report. Linked in ${sp.total} ${sp.total === 1 ? 'answer' : 'answers'} from ${n === 1 ? 'one assistant' : `${n} assistants`}, across ${sp.pages.length} of its ${sp.pages.length === 1 ? 'page' : 'pages'}. ${esc(brand.name)} is named in ${sp.named} of those ${sp.total === 1 ? 'answer' : 'answers'}.`;
+  const copy = `In the report. Linked by ${n === 1 ? 'one assistant' : `${n} assistants`}, across ${sp.pages.length} of its ${sp.pages.length === 1 ? 'page' : 'pages'}. Each assistant is counted on its own below, with how many of its answers that link here name ${esc(brand.name)}.`;
   const stats = sp.engines.map((e) => stat({ value: `${e.cites} of ${e.answers}`, label: engineName(e.engine), about: 'assistant', caption: e.cites ? `Answers that link to this site. ${e.named} of them name you.` : 'Not linked in its latest run.' })).join('');
   const shown = sp.engines.filter((e) => e.answers);
   const pageRows = sp.pages.map((p) => {
