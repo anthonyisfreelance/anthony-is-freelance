@@ -173,7 +173,7 @@ export const CASE_STUDIES: CaseStudy[] = ALL_CASE_STUDIES.filter((c) => !c.unlis
 export const isUnlisted = (path: string) => ALL_CASE_STUDIES.some((c) => c.unlisted && c.href === path);
 
 export const WORK_META = {
-  title: 'Shopify Case Studies | Freelance Shopify Designer UK',
+  title: 'Shopify Case Studies | Anthony is Freelance',
   description:
     'Shopify case studies from freelance Shopify designer Anthony Bliss. Named UK brands, what changed, and every result with its window and source.',
   path: URLS.work,
