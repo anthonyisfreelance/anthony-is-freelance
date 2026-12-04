@@ -798,7 +798,7 @@ await test('competitors: the field, head to head, where to get listed, descripti
     assert.equal(sp.prompts.length, 1);
     const sf = siteFacts({ brand, items: its, site: 'reverbico.com' }).join('\n');
     assert.match(sf, /reverbico\.com is in the report\. Each assistant counted on its own: ChatGPT links to it in 2 of its 3 answers, and 1 of those 2 name Example Studio\./);
-    assert.match(siteFacts({ brand, items: [...its, { engine: 'perplexity', rows: [{ ...its[0].rows[2], id: 9 }] }], site: 'reverbico.com' }).join('\n'), /; Perplexity links to it in none of its 1 answers\./, 'never a total across assistants');
+    assert.match(siteFacts({ brand, items: [...its, { engine: 'perplexity', rows: [{ ...its[0].rows[2], id: 9 }] }], site: 'reverbico.com' }).join('\n'), /; Perplexity links to it in 0 of its 1 answers\./, 'never a total across assistants');
     assert.match(sf, /Pages of reverbico\.com the assistants link to \(2 in all\): blog\.reverbico\.com\/agencies/);
     assert.match(siteFacts({ brand, items: its, site: 'nowhere.example' })[0], /no assistant links to this site/);
     assert.match(sf, /Where reverbico\.com sits among the sources an answer links, on average \(1 is the first source listed\): ChatGPT 1\.0/);
@@ -2469,6 +2469,13 @@ if (BASE) {
     const facts = ['1 in 13 visitors sent an enquiry.', 'Google AI Overviews names you in 4 of 27 AI Overviews (15%).'];
     assert.equal(checkAnswer({ answer: 'AI Overviews name you least, in 13% of them.' }, facts, 'Which names me least?').ok, false);
     assert.equal(checkAnswer({ answer: 'AI Overviews name you least, in 15% of them.' }, facts, 'Which names me least?').ok, true);
+    // A number from another assistant, or from a sentence about none, can't be put down to one.
+    const site = ['shop.example is in the report. Each assistant counted on its own: ChatGPT links to it in 0 of its 90 answers; Perplexity links to it in 91 of its 120 answers, and 42 of those 91 name Example.', 'GA4: 2,400 visits in 90 days.'];
+    const mixed = checkAnswer({ answer: 'ChatGPT does not link to it: 0 of 90 answers. ChatGPT named you in 42 of the 91 answers that linked to it.' }, site, 'Does ChatGPT cite shop.example?');
+    assert.equal(mixed.ok, false);
+    assert.match(mixed.why, /42 in a sentence about ChatGPT/);
+    assert.equal(checkAnswer({ answer: 'ChatGPT links to it in none of its 90 answers. Perplexity does, in 91 of its 120, and 42 of those name you.' }, site, 'Does ChatGPT cite shop.example?').ok, true);
+    assert.equal(checkAnswer({ answer: 'ChatGPT answers linked to your site; you had 2,400 visits.' }, site, 'x').ok, true, 'numbers about no assistant are fine anywhere');
     const least = await act('ask', slug, { question: 'Which assistant names me least?' });
     assert.equal(least.ok, true, least.error);
     assert.doesNotMatch(least.answer, /13%|doesn't answer/, 'the second try is used');
