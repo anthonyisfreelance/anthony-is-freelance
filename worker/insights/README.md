@@ -665,7 +665,8 @@ About $2 to $3 a find in DataForSEO, Claude and OpenAI credit.
 most important first. Search numbers rank topics by how many people ask, which isn't who buys, so
 when the groups are set the finder words its full questions for them (at least two thirds of the
 intents, more for the groups higher up; none for a kind of buyer the list leaves out), and each
-intent carries the group it is for (`buyer` in its evidence, shown as "For ..."). Search numbers
+intent carries the group it is for (`buyer` in its evidence, shown as "For ..."). Each question is
+for one group only, never two at once: real buyers ask as one of them. Search numbers
 stay as the evidence behind each intent. **Pick the best 30** takes the groups' topics first, the
 groups taking turns in priority order, then the general topics by demand, still with one topic
 from each buying stage first. The groups show on the Prompts page and, for the client, in the
