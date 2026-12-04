@@ -44,7 +44,7 @@ import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
 import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
-import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts } from './found.js';
+import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts, sitesNamed } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
 import { pageKey } from './nav.js';
@@ -825,6 +825,8 @@ async function reportOf(env, brand) {
   o.assistantFacts = assistantFacts({ brand, items, audit });
   // When a question names a site, what the report holds on it (chat.js).
   o.siteFacts = (site) => siteFacts({ brand, items, site });
+  // And sites named without their address ("Clutch"), from the sites the answers link to.
+  o.sitesNamed = (question) => sitesNamed({ items, question });
   const checks = walks[0] ? { ...compareWalks(walks[0], walks[1] || null), done_on: walks[0].done_on } : null;
   o.checks = checks;
   return { o, checks };

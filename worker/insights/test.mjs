@@ -784,6 +784,13 @@ await test('competitors: the field, head to head, where to get listed, descripti
       { id: 2, prompt_id: 1, prompt_text: 'Best widget studio', grp: 'A', status: 'done', brand_named: 0, citations: cite('https://blog.reverbico.com/agencies') },
       { id: 3, prompt_id: 2, prompt_text: 'Cheap widgets', grp: 'B', status: 'done', brand_named: 0, citations: cite('https://notreverbico.com/x') },
     ] }];
+    const { sitesNamed, baseHost } = await import('./found.js');
+    assert.equal(baseHost('blog.reverbico.com'), 'reverbico.com');
+    assert.equal(baseHost('shop.example.co.uk'), 'example.co.uk');
+    assert.deepEqual(sitesNamed({ items: its, question: 'How many times does reverbico get cited' }), ['reverbico.com'], 'named without its address');
+    assert.deepEqual(sitesNamed({ items: its, question: 'How often is Reverb ico cited?' }), ['reverbico.com'], 'two words run together');
+    assert.deepEqual(sitesNamed({ items: its, question: 'Which other sites are cited?' }), [], 'a common word is not a site');
+    assert.deepEqual(sitesNamed({ items: its, question: 'Is clutch in the report?' }), [], 'only sites the answers link to');
     const sp = siteOf({ brand, items: its, site: 'reverbico.com' });
     assert.equal(sp.total, 2);
     assert.equal(sp.named, 1);
