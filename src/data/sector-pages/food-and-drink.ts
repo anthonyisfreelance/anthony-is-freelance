@@ -46,7 +46,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
+      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. You get a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
