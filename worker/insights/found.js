@@ -548,7 +548,7 @@ body.site .own-pages .table-wrap { overflow: visible; }
      assistant's name above, and no column heads to line up with. */
   .q-table thead { display: none; }
   .q-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; }
-  .q-table td { padding: 8px 8px 8px 0; text-align: left !important; border-bottom: 0; }
+  .q-table td { padding: 8px 8px 8px 0; text-align: left !important; border-top: 0 !important; border-bottom: 0 !important; }
   .q-table td::before { content: attr(data-label); display: block; margin-bottom: 2px; font: 500 11px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
   .q-table tbody tr { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 }
