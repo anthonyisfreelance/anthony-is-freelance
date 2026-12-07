@@ -16,14 +16,14 @@ interface Props { message?: { heading: string; line: string; button?: string; im
 const { message } = Astro.props;
 ---
 {!message ? (
-  <div class="fixed inset-x-0 bottom-0 z-40 bg-surface px-margin py-4 lg:hidden">
+  <div data-track-area="sticky_bar" class="fixed inset-x-0 bottom-0 z-40 bg-surface px-margin py-4 lg:hidden">
     <a href={URLS.contact} data-project-open class="t-button flex items-center justify-between gap-1 bg-white px-[14px] py-2 text-[#111]">
       Start a project
       <img src="/icons/plus-dark.svg" alt="" width="18" height="18" class="size-[18px]" />
     </a>
   </div>
 ) : (
-  <aside id="sticky-cta" aria-label={message.heading} class="sticky-cta theme-light fixed inset-x-0 bottom-0 z-40 bg-surface px-margin py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] lg:py-4">
+  <aside id="sticky-cta" data-track-area="sticky_bar" aria-label={message.heading} class="sticky-cta theme-light fixed inset-x-0 bottom-0 z-40 bg-surface px-margin py-3 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] lg:py-4">
     <div class="flex items-center gap-3 lg:gap-grid">
       {message.image && (
         <Image src={message.image} alt="" width={128} height={128} densities={[1, 2]} fit="cover" quality={70} loading="lazy" class="size-10 shrink-0 object-cover lg:size-16" />

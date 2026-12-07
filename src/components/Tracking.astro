@@ -1,0 +1,150 @@
+---
+// Site-wide GA4 tracking through Cloudflare Zaraz (Anthony, 7 December 2026: "add as much tracking
+// as possible so we can really see how people are using the site").
+//
+// Zaraz forwards every zaraz.track() call to GA4 with its properties as event parameters, and only
+// once the visitor has pressed Accept on the cookie banner (ConsentBanner.astro passes the choice to
+// Zaraz). Off anthonyis.uk there is no Zaraz, so nothing is sent; add ?track-debug to any address to
+// see each event in the console instead.
+//
+// GA4's own enhanced measurement (scrolls, outbound clicks, downloads) needs Google's tag in the page,
+// which Zaraz doesn't load, so those are sent from here under GA4's own event and parameter names.
+//
+// Events (parameter names are registered as custom dimensions in GA4):
+//   project_form_open  a Start a project button opened the form    cta_location, link_text
+//   form_start         first tap into an enquiry form               form_context
+//   form_error         an enquiry failed to send                    form_context, error_message
+//   generate_lead      (ProjectForm.astro) an enquiry was sent      form_context, budget, found_via
+//   email_click        a mailto link                                link_area
+//   phone_click        a tel link                                   link_area
+//   nav_click          header, mega menu, phone menu, footer, breadcrumb links   link_area, link_text, link_url
+//   content_click      any other link to a page on this site        link_area (the section's heading), link_text, link_url
+//   click              a link to another site (GA4 outbound name)    link_area, link_domain, link_url, outbound
+//   file_download      a link to a PDF or other file                file_extension, file_name, link_url
+//   scroll             25, 50, 75 and 90% down the page              percent_scrolled
+//   faq_open           a question opened                             faq_question
+//   filter_select      a Work or Articles filter                     filter_name
+//   menu_open          a mega menu panel or the phone menu opened    menu_name
+//   video_play         a video with controls started by hand         video_title
+//   sticky_bar_close   the bottom Start a project bar was hidden
+//   page_not_found     the 404 page                                  page_path, page_referrer
+// No names, emails or messages are ever sent.
+---
+<script is:inline>
+  (function () {
+    var live = /(^|\.)anthonyis\.uk$/.test(location.hostname);
+    var debug = /[?&]track-debug\b/.test(location.search);
+    function clip(s, n) { return String(s || '').replace(/\s+/g, ' ').trim().slice(0, n || 100); }
+    function track(name, params) {
+      params = params || {};
+      if (debug) console.log('[track]', name, params);
+      if (live && window.zaraz && window.zaraz.track) { try { window.zaraz.track(name, params); } catch (e) {} }
+    }
+    window.aifTrack = track;
+
+    // Where on the page a click came from: a named area, or the heading of the section it sits in.
+    var AREAS = [
+      ['[data-track-area]', null],
+      ['[data-mega-panel]', 'mega_menu'],
+      ['dialog[data-mobile-menu]', 'mobile_menu'],
+      ['[data-project-dialog]', 'project_form'],
+      ['[data-consent]', 'cookie_banner'],
+      ['nav[aria-label="Breadcrumb"]', 'breadcrumb'],
+      ['header', 'header'],
+      ['footer', 'footer'],
+    ];
+    function area(el) {
+      for (var i = 0; i < AREAS.length; i++) {
+        var hit = el.closest(AREAS[i][0]);
+        if (hit) return AREAS[i][1] || hit.getAttribute('data-track-area');
+      }
+      var s = el.closest('section, article, aside');
+      var h = s && s.querySelector('h1, h2, h3');
+      return clip(h ? h.textContent : (s && s.id) || 'page', 80);
+    }
+    function label(a) { return clip(a.getAttribute('aria-label') || a.textContent || a.getAttribute('title'), 80); }
+    var NAV = { header: 1, mega_menu: 1, mobile_menu: 1, footer: 1, breadcrumb: 1 };
+    var FILE = /\.(pdf|docx?|xlsx?|pptx?|csv|zip|txt|mp4|mov)$/i;
+
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+
+      var cta = t.closest('[data-project-open], a[href$="#start-a-project"]');
+      if (cta) { track('project_form_open', { cta_location: area(cta), link_text: label(cta) }); return; }
+
+      if (t.closest('[data-sticky-close]')) { track('sticky_bar_close'); return; }
+      if (t.closest('[data-menu-open]')) { track('menu_open', { menu_name: 'mobile_menu' }); return; }
+
+      var f = t.closest('[data-filter]');
+      if (f) { track('filter_select', { filter_name: f.getAttribute('data-filter') }); return; }
+
+      // Questions: only when one is being opened (the click comes before the toggle).
+      var sum = t.closest('main details > summary');
+      if (sum && sum.closest('nav')) sum = null; // an article's Contents box
+      if (sum && !sum.parentNode.open) { track('faq_open', { faq_question: clip(sum.textContent) }); return; }
+
+      var a = t.closest('a[href]');
+      if (!a) return;
+      var href = a.getAttribute('href');
+      if (/^mailto:/i.test(href)) { track('email_click', { link_area: area(a) }); return; }
+      if (/^tel:/i.test(href)) { track('phone_click', { link_area: area(a) }); return; }
+      var url;
+      try { url = new URL(a.href, location.href); } catch (err) { return; }
+      if (!/^https?:$/.test(url.protocol)) return;
+      if (FILE.test(url.pathname)) {
+        var file = url.pathname.split('/').pop();
+        track('file_download', { file_extension: file.split('.').pop().toLowerCase(), file_name: clip(file), link_url: clip(url.href) });
+        return;
+      }
+      var where = area(a);
+      if (url.hostname !== location.hostname) {
+        track('click', { link_area: where, link_domain: url.hostname, link_url: clip(url.href), outbound: 'true' });
+        return;
+      }
+      if (url.pathname === location.pathname && url.hash) return; // in-page jumps
+      track(NAV[where] ? 'nav_click' : 'content_click', { link_area: where, link_text: label(a), link_url: clip(url.pathname) });
+    }, true);
+
+    // First tap into each enquiry form (the overlay and the one at the foot of a page count apart).
+    document.querySelectorAll('[data-enquiry]').forEach(function (form) {
+      form.addEventListener('focusin', function () {
+        track('form_start', { form_context: form.closest('dialog') ? 'overlay' : 'page' });
+      }, { once: true });
+    });
+
+    // Mega menu panels open on hover and click; count each panel once per page.
+    var seen = {};
+    document.querySelectorAll('[data-mega-panel]').forEach(function (p) {
+      new MutationObserver(function () {
+        if (p.hidden || seen[p.id]) return;
+        seen[p.id] = 1;
+        track('menu_open', { menu_name: p.id.replace(/^mega-/, '') });
+      }).observe(p, { attributes: true, attributeFilter: ['hidden'] });
+    });
+
+    // Videos people start themselves (the screen recordings autoplay, so they don't count).
+    document.querySelectorAll('video[controls]').forEach(function (v) {
+      v.addEventListener('play', function () {
+        track('video_play', { video_title: clip(v.getAttribute('aria-label') || v.getAttribute('title') || (v.currentSrc || '').split('/').pop()) });
+      }, { once: true });
+    });
+
+    // Scroll depth, each mark once per page. Pages too short to scroll send nothing.
+    var marks = [25, 50, 75, 90], next = 0, ticking = false;
+    function depth() {
+      ticking = false;
+      var max = document.documentElement.scrollHeight - innerHeight;
+      if (max < 200) return;
+      var pct = (scrollY / max) * 100;
+      while (next < marks.length && pct >= marks[next]) track('scroll', { percent_scrolled: marks[next++] });
+      if (next >= marks.length) removeEventListener('scroll', onScroll);
+    }
+    function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(depth); } }
+    addEventListener('scroll', onScroll, { passive: true });
+
+    if (document.querySelector('[data-track-404]')) {
+      track('page_not_found', { page_path: clip(location.pathname), page_referrer: clip(document.referrer) });
+    }
+  })();
+</script>
