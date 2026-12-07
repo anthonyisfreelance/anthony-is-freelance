@@ -153,6 +153,8 @@ export const FOOTER_COLUMNS = [
       { label: 'Theme customisations', href: URLS.theme },
       { label: 'AI search visibility', href: URLS.aiSearch },
     ],
+    // Sector pages, under their own small heading at the foot of the Services column (7 December 2026).
+    more: { title: 'By sector', links: [{ label: 'Food and drink', href: URLS.sectors.foodAndDrink }] },
   },
   {
     title: 'Work',
@@ -214,6 +216,8 @@ export const MEGA = {
         { label: 'AI search visibility', href: URLS.aiSearch },
       ],
     ],
+    // Sector pages. Desktop: under View all services, on the last two rows. Phone: after the services list.
+    sectors: { label: 'By sector', links: [{ label: 'Food and drink', href: URLS.sectors.foodAndDrink }] },
   },
   work: {
     label: 'Shopify Success Stories',

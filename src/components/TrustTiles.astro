@@ -2,8 +2,8 @@
 // Trust facts, one style across the site (7 December 2026, from the food and drink page; were raised tiles).
 // Plain text, no backgrounds, the Google G and stars on the rating.
 // Below 1024px: one column, left aligned, with one rule above the group and one below it.
-// From 1024px: always one row spread across the width, no rules. A long fact wraps onto two lines
-// rather than dropping to a second row. equal: the row is centred instead (the footer).
+// From 1024px: always one row spread across the width, with a short upright rule in each gap. A long fact
+// wraps onto two lines rather than dropping to a second row. equal: the row is centred instead (the footer).
 // stack: the one-column version at every size (the menu and the project panel).
 // A fact with an href is a link over the whole line; reviews: true opens the client reviews in the side panel.
 interface Tile { text: string; note?: string; google?: boolean; stars?: boolean; srText?: string; href?: string; reviews?: boolean }
@@ -20,7 +20,9 @@ const inline = row && !stack;
   ]}
   aria-label={label}
 >
-  {items.map((t) => (
+  {items.map((t, i) => (
+    <>
+    {inline && i > 0 && <li aria-hidden="true" class="hidden h-5 w-px shrink-0 bg-line lg:block"></li>}
     <li class:list={['relative flex items-center gap-2 text-left', inline && 'lg:min-w-0 lg:text-balance', inline && t.google && 'lg:shrink-0']}>
       {t.google && <img src="/icons/google-g.png" alt="Google" width="25" height="25" class="size-[18px] shrink-0" loading="lazy" />}
       {t.href ? (
@@ -29,5 +31,6 @@ const inline = row && !stack;
         <span class:list={[t.stars && 'whitespace-nowrap']}>{t.stars && <span aria-hidden="true" class="font-serif text-[0.85em]">★★★★★ </span>}{t.text}{t.note && <span> {t.note}</span>}{t.srText && <span class="sr-only">{t.srText}</span>}</span>
       )}
     </li>
+    </>
   ))}
 </ul>
