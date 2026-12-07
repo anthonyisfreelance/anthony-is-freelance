@@ -141,15 +141,26 @@ const label = 't-tile text-ink';
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) throw new Error(data.error || ERROR);
-        const name = String(new FormData(form).get('name') || '').split(' ')[0];
+        const sent = new FormData(form);
+        const name = String(sent.get('name') || '').split(' ')[0];
         form.replaceChildren(Object.assign(document.createElement('p'), {
           className: 't-h5 text-ink',
           textContent: `Thanks${name ? `, ${name}` : ''}. Your message is with me, and I’ll reply within two working days.`,
         }));
-        // GA4 key event through Zaraz, which only sends it once cookies are accepted.
-        (window as any).zaraz?.track?.('generate_lead', { form_location: location.pathname });
+        // GA4 key event through Zaraz, which only sends it once cookies are accepted (Tracking.astro).
+        // Budget and how they found me only: never a name, email or message.
+        (window as any).aifTrack?.('generate_lead', {
+          form_location: location.pathname,
+          form_context: form.closest('dialog') ? 'overlay' : 'page',
+          budget: String(sent.get('budget') || 'not given'),
+          found_via: String(sent.get('found') || 'not given'),
+        });
       } catch (err) {
         status.textContent = err instanceof Error && err.message ? err.message : ERROR;
+        (window as any).aifTrack?.('form_error', {
+          form_context: form.closest('dialog') ? 'overlay' : 'page',
+          error_message: String(status.textContent).slice(0, 100),
+        });
         button.disabled = false;
         // Each pass of the check can only be used once, so a second try needs a new one.
         if (check.id !== null) { check.token = ''; try { check.api.reset(check.id); } catch { /* the form still sends */ } }
