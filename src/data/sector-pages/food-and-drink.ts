@@ -47,7 +47,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'I’m Anthony Bliss. I design the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
+      'I design the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
@@ -57,7 +57,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     trust: [
       { text: 'Design from £5,000 + VAT', href: '#services' },
       { text: 'East at Home: live in sixteen weeks', href: '/articles/how-long-does-a-shopify-redesign-take/' },
-      { text: 'Designed and built as one project', href: '#questions' },
+      { text: 'Design and build, one project', href: '#questions' },
     ],
   },
   work: {
