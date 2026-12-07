@@ -47,7 +47,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'I’m Anthony Bliss, a freelance Shopify designer for food and drink brands. In 2026 two stores I designed won UK eCommerce Awards: Drink Finder took UK eCommerce Website of the Year and East at Home took UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
+      'I’m Anthony Bliss. I design the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
@@ -206,6 +206,12 @@ export const FOOD_AND_DRINK: SectorPage = {
       {
         q: 'Our conversion rate has stalled. Will a redesign help?',
         a: ['It did for East at Home. The store already converted well, so the redesign protected that first, then grew the basket. Over the eight months after launch, October to June against the year before, the conversion rate rose 14% (GA4, UK sessions). A redesign isn’t always the answer: a UX review shows where the store loses people first.'],
+      },
+      {
+        // Subscriptions come up in 39 of the 44 food and drink answers in the 7 December 2026 insights run. The proof is
+        // Fuzzball, which is cat food, so the answer says so (his joke, 7 December 2026). Figure, window and source as its case study.
+        q: 'Do you design Shopify subscriptions for food and drink brands?',
+        a: ['Yes, although my best proof is (cat) food and drink. [Fuzzball](/work/fuzzball/) sells cat food on subscription, and after I redesigned its subscription journey the conversion rate rose 63% in the 12 months after launch, against the year before (GA4). Its cards say which products are subscription only, and the cart splits the trial from the repeating order, so nobody subscribes by accident. Coffee, wine and meal kits have the same problems to solve.'],
       },
       {
         q: 'Can Shopify handle a food and drink range of 5,000 products?',
