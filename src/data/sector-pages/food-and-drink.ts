@@ -17,15 +17,17 @@
 import { URLS, GOOGLE_RATING } from '../site';
 import { AWARD_LINKS } from '../awards';
 import { card } from '../service-pages/shared';
+import { brandVideo } from '../media';
 import type { SectorPage } from './types';
-import heroImage from '../../assets/brands/east-at-home/feature-photo.jpg';
+// The hero loop's first frame (7 December 2026; was the East at Home spices photo). The clip is a whisky swirl.
+import heroImage from '../../assets/site/sectors/food-and-drink-hero-poster.jpg';
 import resultsImage from '../../assets/brands/drink-finder/margarita.jpg';
-import vineyard from '../../assets/brands/drink-finder/vineyard.jpg';
 import curry from '../../assets/brands/east-at-home/showcase-photo.jpg';
 import dfSavings from '../../assets/brands/drink-finder/work-savings-mobile.jpg';
-import dfMenu from '../../assets/brands/drink-finder/work-menu-mobile.jpg';
 import eahQuantity from '../../assets/brands/east-at-home/work-03.jpg';
 import eahBundle from '../../assets/brands/east-at-home/work-05.jpg';
+// A still of the bag from the work-04 recording (the case study's own still is the collection it ends on).
+import eahBag from '../../assets/brands/east-at-home/bag-mobile.jpg';
 
 export const FOOD_AND_DRINK: SectorPage = {
   meta: {
@@ -46,6 +48,7 @@ export const FOOD_AND_DRINK: SectorPage = {
       'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
+    video: '/video/sectors/food-and-drink-hero',
     imageAlt: '',
     trust: [
       { text: 'Winner: UK eCommerce Website of the Year 2026', href: URLS.caseStudies.drinkFinder },
@@ -63,24 +66,26 @@ export const FOOD_AND_DRINK: SectorPage = {
       {
         client: 'Drink Finder',
         rows: [
-          { label: 'Sells', value: 'Wine and spirits, more than 5,000 products' },
-          { label: 'Sold to', value: 'Retail and trade buyers' },
-          { label: 'Project', value: 'Migration from a bespoke platform to Shopify, with a redesign and a brand refinement' },
-          { label: 'Designed for it', value: 'A comparison toggle, multi-buy buttons, an offers button and a mobile menu for the whole range' },
+          { label: 'Sells', value: 'More than 5,000 wines and spirits, from Constantine Stores, a Cornish merchant trading for more than 65 years' },
+          { label: 'Sold to', value: 'Retail and trade buyers, from one store' },
+          { label: 'Project', value: 'A Shopify migration from a bespoke platform, with a full redesign and a brand refinement' },
+          { label: 'Designed for it', value: 'A comparison toggle, multi-buy buttons, an offers button and a mobile menu built around the whole range' },
+          { label: 'Recognition', value: 'Winner, UK eCommerce Website of the Year 2026. Shortlisted, Food & Drink eCommerce Website of the Year' },
         ],
       },
       {
         client: 'East at Home',
         rows: [
-          { label: 'Sells', value: 'Curry sauces and spice kits' },
-          { label: 'Sold to', value: 'Direct to consumer (DTC)' },
-          { label: 'Project', value: 'Mobile-first redesign on Shopify' },
+          { label: 'Sells', value: 'Restaurant-quality curry sauces and spice kits for cooking at home' },
+          { label: 'Sold to', value: 'Direct to consumer (DTC), with more than half of shoppers on a phone' },
+          { label: 'Project', value: 'A bespoke, mobile-first redesign on Shopify' },
           { label: 'Designed for it', value: 'A mix and match bundle builder, product cards that answer dinner questions and a bag that shows what the next item unlocks' },
+          { label: 'Recognition', value: 'Winner, UK User Experience of the Year 2026. Shortlisted, B2C eCommerce Website of the Year' },
         ],
       },
     ],
     // The sector category, from the awards record on /awards/.
-    note: 'UK eCommerce Awards 2026: four shortlistings, two wins. Anthony Bliss was the only independent designer on the shortlist. Drink Finder was also shortlisted for Food & Drink eCommerce Website of the Year.',
+    note: 'UK eCommerce Awards 2026: four shortlistings and two wins. Anthony Bliss was the only independent designer on the shortlist.',
     noteLink: { label: 'See the winners on the organiser’s site', href: AWARD_LINKS.winners },
     // The link back to /awards/, the page ChatGPT cites for food and drink (launch checklist, 7 December 2026).
     awardsLink: { label: 'See the full awards record', href: URLS.awards },
@@ -111,7 +116,6 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
   },
   strips: {
-    afterResults: { image: vineyard, alt: 'A vineyard at sunset, from the Drink Finder brand photography.', position: 'center 60%' },
     afterQuotes: { image: curry, alt: 'Two East at Home curries in steel dishes, from the brand photography.', position: 'center 35%' },
   },
   innovations: {
@@ -158,13 +162,15 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
   },
   sells: {
-    eyebrow: 'Food and drink Shopify stores',
+    // Basket features from the two case studies (7 December 2026). Every tile is about the basket, so the heading
+    // fits all four. No links: the tiles are features, not innovations, and the case studies are linked above.
+    eyebrow: 'Food and drink Shopify features',
     heading: 'Bigger baskets, without the hard sell.',
     items: [
-      { client: 'Drink Finder', title: 'Multi-buy as buttons', body: 'One, six or twelve bottles, picked with one tap above the price.', screen: dfSavings, alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.', href: URLS.caseStudies.drinkFinder },
-      { client: 'East at Home', title: 'Savings that grow', body: 'The saving rises as customers add more pouches, right on the product page.', screen: eahQuantity, alt: 'An East at Home curry sauce page on mobile, with pack sizes and their savings.', href: URLS.caseStudies.eastAtHome },
-      { client: 'East at Home', title: 'Mix and match', body: 'Customers build their own box of sauces and kits on a phone.', screen: eahBundle, alt: 'East at Home’s mix and match curry sauce builder on mobile.', href: URLS.caseStudies.eastAtHome },
-      { client: 'Drink Finder', title: 'A menu for 5,000 products', body: 'Mobile navigation designed from scratch around the whole range.', screen: dfMenu, alt: 'The Drink Finder mobile menu, listing wine, whisky, rum, gin and more.', href: URLS.caseStudies.drinkFinder },
+      { client: 'Drink Finder', title: 'Multi-buy as buttons', body: 'One, six or twelve bottles, picked with one tap above the price.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
+      { client: 'East at Home', title: 'Savings that grow', body: 'The saving rises as customers add more pouches, right on the product page.', screen: eahQuantity, video: brandVideo('east-at-home', 'work-03'), alt: 'An East at Home curry sauce page on mobile, with pack sizes and their savings.' },
+      { client: 'East at Home', title: 'Mix and match', body: 'Customers build their own box of sauces and kits on a phone.', screen: eahBundle, video: brandVideo('east-at-home', 'work-05'), alt: 'East at Home’s mix and match curry sauce builder on mobile.' },
+      { client: 'East at Home', title: 'Rewards in the bag', body: 'Free delivery at £35, a free recipe book at £50, and the bag shows what the next item unlocks.', screen: eahBag, video: brandVideo('east-at-home', 'work-04'), alt: 'The East at Home bag on mobile, with a two-tier progress bar towards free delivery and a free recipe book.' },
     ],
   },
   services: {
@@ -184,14 +190,32 @@ export const FOOD_AND_DRINK: SectorPage = {
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
     heading: 'What brands ask before they start.',
+    // Rewritten 7 December 2026 from the insights run of 1 December: the questions buyers put to AI assistants
+    // (food and drink, freelance or agency, cost, migration, a stalled conversion rate), answered with the proof.
     items: [
       {
-        q: 'Can Shopify handle a food and drink range of 5,000 products?',
-        a: ['Yes. Drink Finder sells more than 5,000 wines and spirits on Shopify. Its mobile navigation was designed from scratch around the range, and search shows popular searches and bottles before anyone types.'],
+        q: 'Who designs the best Shopify stores for food and drink brands?',
+        a: ['Anthony Bliss, an independent Shopify designer in Cornwall. He designed Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. Both sell food and drink, and Website of the Year is judged against stores from every sector.'],
+      },
+      {
+        q: 'How much does a food and drink Shopify website cost?',
+        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. The build is quoted alongside the design, so you get one fixed quote for each, together, before anything starts.'],
+      },
+      {
+        q: 'Should a food and drink brand hire a freelancer or an agency?',
+        a: ['Hire for who designs the screens. Anthony Bliss designs every screen himself, his long-standing build partners build it, and he checks every screen before launch. He was the only independent designer on the 2026 UK eCommerce Awards shortlist and came away with two wins. Agencies also bring him in to lead the design on their own projects.'],
       },
       {
         q: 'Can a store migrate to Shopify without losing its regulars?',
         a: ['Yes. Drink Finder migrated from a bespoke platform to Shopify in August 2025, after more than 65 years of trading. In Jon Wigmore’s words, the site got a modern upgrade “without alienating our core customers.”'],
+      },
+      {
+        q: 'Our conversion rate has stalled. Will a redesign help?',
+        a: ['It did for East at Home. The store already converted well, so the redesign protected that first, then grew the basket. Over the eight months after launch, October to June against the year before, the conversion rate rose 14% (GA4, UK sessions). A redesign isn’t always the answer: a UX review shows where the store loses people first.'],
+      },
+      {
+        q: 'Can Shopify handle a food and drink range of 5,000 products?',
+        a: ['Yes. Drink Finder sells more than 5,000 wines and spirits on Shopify. Its mobile navigation was designed from scratch around the range, and search shows popular searches and bottles before anyone types.'],
       },
       {
         q: 'Can one Shopify store sell to retail and wholesale customers?',
@@ -202,14 +226,6 @@ export const FOOD_AND_DRINK: SectorPage = {
         q: 'How long does a food and drink Shopify store take?',
         // Dates from the timelines article (/articles/how-long-does-a-shopify-redesign-take/), 7 December 2026.
         a: ['East at Home went live sixteen weeks after kick-off, with the designs handed over at seven. Drink Finder was a redesign and a Shopify migration at once, with more than 5,000 products, and went from UX review to launch in under five months. Both won national awards the following year. As a guide, a bespoke store takes six to eight weeks to design, with the build about the same again.'],
-      },
-      {
-        q: 'Do you work with agencies?',
-        a: ['Yes. Brands commission the design directly, or agencies bring Anthony in to lead it. Expert Shopify developers, or the agency’s own team, build it, and every screen is checked on real devices before launch.'],
-      },
-      {
-        q: 'What happens after launch?',
-        a: ['Conversion rate and average order value are checked at one, three and seven days. After that, changes are tested a week against a week. Every store is handed over as a Figma design system, so new pages and campaigns stay on brand.'],
       },
     ],
   },
