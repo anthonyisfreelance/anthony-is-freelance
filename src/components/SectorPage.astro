@@ -115,9 +115,10 @@ const services = (p.services?.items ?? []).map((it) => {
             ))}
           </div>
         )}
-        {(p.work.note || p.work.noteLink) && (
+        {(p.work.note || p.work.noteLink || p.work.awardsLink) && (
           <p class="mt-large flex flex-wrap items-center gap-x-grid gap-y-3">
             {p.work.note && <span class="t-label tracking-[0.02em] text-muted">{p.work.note}</span>}
+            {p.work.awardsLink && <TextLink href={p.work.awardsLink.href}>{p.work.awardsLink.label}</TextLink>}
             {p.work.noteLink && <TextLink href={p.work.noteLink.href} external>{p.work.noteLink.label}</TextLink>}
           </p>
         )}
@@ -166,6 +167,7 @@ const services = (p.services?.items ?? []).map((it) => {
       <section id="innovations" class="px-margin pt-section">
         <div class="border-t border-line pt-section">
           <SectionIntro eyebrow={p.innovations.eyebrow} heading={p.innovations.heading}>
+            {p.innovations.intro && <div slot="intro" class="flex flex-col gap-[10px]">{p.innovations.intro.map((line) => <p>{line}</p>)}</div>}
             {p.innovations.link && <TextLink slot="links" href={p.innovations.link.href}>{p.innovations.link.label}</TextLink>}
           </SectionIntro>
           <ul class="mt-gutter grid gap-x-grid gap-y-section sm:grid-cols-3 sm:gap-y-gutter">

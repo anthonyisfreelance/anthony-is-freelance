@@ -131,6 +131,9 @@ export const SERVICES_GRID = {
   heading: 'Eight services, and how they have got results',
   intro: "Each of the eight Shopify design services below says who it's for, how it's priced and where it has worked.",
   note: 'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
+  // The one text link to a sector page on the hub (food and drink launch, 7 December 2026). No "By sector"
+  // section until the second sector page is live.
+  sectorLink: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
 };
 
 // Situation guide. `links` are woven into the paragraph where the service is named.

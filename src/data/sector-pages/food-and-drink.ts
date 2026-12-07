@@ -1,4 +1,4 @@
-// Food and drink sector page (27 November 2026, unlisted). The template is SectorPage.astro.
+// Food and drink sector page (27 November 2026; launched 7 December 2026). The template is SectorPage.astro.
 //
 // Voice (27 November 2026): authoritative, almost no "I". The results and the clients are the subject of
 // each sentence, and Anthony is named where "I" would have been. Every line is a fact from the two case
@@ -33,19 +33,17 @@ export const FOOD_AND_DRINK: SectorPage = {
     description:
       'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores.',
     // Under the services hub, as the service pages are, so the three sector pages sit in the site's hierarchy (29 November 2026).
-    path: '/shopify-website-design/food-and-drink-shopify-designer/',
+    path: URLS.sectors.foodAndDrink,
     name: 'Food and drink brands',
     serviceName: 'Shopify design for food and drink brands',
     serviceType: 'Food and drink ecommerce website design',
     audience: 'Food and drink brands',
-    // Live at its address for review links: noindex, out of the sitemap, menus and footer. Delete to launch.
-    unlisted: true,
   },
   hero: {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
+      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     imageAlt: '',
@@ -57,7 +55,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
   },
   work: {
-    eyebrow: 'Food and drink Shopify work',
+    eyebrow: 'Award-winning food and drink Shopify websites',
     heading: 'Judged the best in the UK. Twice.',
     cards: [card('Drink Finder'), card('East at Home')],
     // Every value is stated in the two case studies. Plain text, so search and AI tools can quote what was designed (29 November 2026).
@@ -75,15 +73,17 @@ export const FOOD_AND_DRINK: SectorPage = {
         client: 'East at Home',
         rows: [
           { label: 'Sells', value: 'Curry sauces and spice kits' },
-          { label: 'Sold to', value: 'Direct to consumer' },
+          { label: 'Sold to', value: 'Direct to consumer (DTC)' },
           { label: 'Project', value: 'Mobile-first redesign on Shopify' },
           { label: 'Designed for it', value: 'A mix and match bundle builder, product cards that answer dinner questions and a bag that shows what the next item unlocks' },
         ],
       },
     ],
     // The sector category, from the awards record on /awards/.
-    note: 'UK eCommerce Awards 2026: four shortlistings, two wins. Drink Finder was also shortlisted for Food & Drink eCommerce Website of the Year.',
+    note: 'UK eCommerce Awards 2026: four shortlistings, two wins. Anthony Bliss was the only independent designer on the shortlist. Drink Finder was also shortlisted for Food & Drink eCommerce Website of the Year.',
     noteLink: { label: 'See the winners on the organiser’s site', href: AWARD_LINKS.winners },
+    // The link back to /awards/, the page ChatGPT cites for food and drink (launch checklist, 7 December 2026).
+    awardsLink: { label: 'See the full awards record', href: URLS.awards },
     link: { label: 'View all Shopify success stories', href: URLS.work },
   },
   results: {
@@ -115,8 +115,14 @@ export const FOOD_AND_DRINK: SectorPage = {
     afterQuotes: { image: curry, alt: 'Two East at Home curries in steel dishes, from the brand photography.', position: 'center 35%' },
   },
   innovations: {
-    eyebrow: 'Food and drink UX examples',
+    eyebrow: 'Food and beverage UX design',
     heading: 'Built around how people buy food and drink.',
+    // What the two stores were designed for, named in plain words, each from the case studies (7 December 2026).
+    // Apps: Anthony, 7 December 2026 (Klaviyo always, apps kept to a minimum).
+    intro: [
+      'Ranges of more than 5,000 products. Retail and trade buyers in one store. Multi-buy and quantity savings. Mix and match bundles. Heat and dietary information on every card. Free delivery thresholds in the bag. Shopify migrations that keep the regulars.',
+      'Email on Klaviyo, and apps kept to a minimum.',
+    ],
     // Matched to src/data/innovations.ts by name: the only three of the 13 from food and drink stores.
     items: [
       { client: 'Drink Finder', title: 'A comparison toggle on the collection page', body: 'One switch adds country, region, vintage and style to every card, so shoppers compare bottles without opening each one.' },
@@ -126,7 +132,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     link: { label: 'See all Shopify innovations', href: URLS.innovations },
   },
   quotes: {
-    eyebrow: 'Food and drink clients',
+    eyebrow: 'Food and drinks brands',
     heading: 'In their own words.',
     // Word for word from src/data/testimonials.ts. Different lines from the ones on the homepage.
     items: [
@@ -162,12 +168,12 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
   },
   services: {
-    eyebrow: 'Food and drink Shopify services',
+    eyebrow: 'Food and drink Shopify website design',
     heading: 'Priced up front.',
     // Photo, link and price come from the services hub record; only the line is written for this page.
     items: [
       { name: 'Bespoke store design', body: 'Every template designed around the range. East at Home’s bespoke store won UK User Experience of the Year.' },
-      { name: 'Migrations', body: 'A move to Shopify, redesigned on the way. Drink Finder’s won UK eCommerce Website of the Year.' },
+      { name: 'Migrations', body: 'A Shopify migration, redesigned on the way. Drink Finder’s won UK eCommerce Website of the Year.' },
       { name: 'Theme customisations', body: 'A premium theme reshaped around the products, for brands that need to move quickly.' },
       { name: 'Shopify CRO', body: 'Multi-buy offers, quantity savings and basket thresholds, tested on a live store.' },
     ],
@@ -184,17 +190,18 @@ export const FOOD_AND_DRINK: SectorPage = {
         a: ['Yes. Drink Finder sells more than 5,000 wines and spirits on Shopify. Its mobile navigation was designed from scratch around the range, and search shows popular searches and bottles before anyone types.'],
       },
       {
-        q: 'Can a store move platforms without losing its regulars?',
-        a: ['Yes. Drink Finder moved from a bespoke platform to Shopify in August 2025, after more than 65 years of trading. In Jon Wigmore’s words, the site got a modern upgrade “without alienating our core customers.”'],
+        q: 'Can a store migrate to Shopify without losing its regulars?',
+        a: ['Yes. Drink Finder migrated from a bespoke platform to Shopify in August 2025, after more than 65 years of trading. In Jon Wigmore’s words, the site got a modern upgrade “without alienating our core customers.”'],
       },
       {
-        q: 'Can one Shopify store sell to retail and trade customers?',
-        // [CONFIRM] what was designed for trade buyers, to make this answer specific.
-        a: ['Yes. Drink Finder’s store serves retail and trade buyers, across wine and spirits.'],
+        q: 'Can one Shopify store sell to retail and wholesale customers?',
+        // Jon Wigmore’s words are from his testimonial (src/data/testimonials.ts).
+        a: ['Yes. Drink Finder serves retail and trade buyers from one Shopify store. In Jon Wigmore’s words, it handles “the distinct functional requirements for wine vs. spirits” and “wholesale and retail channels”.'],
       },
       {
         q: 'How long does a food and drink Shopify store take?',
-        a: ['A bespoke store takes six to eight weeks to design, with the build about the same again. A theme customisation takes six to ten weeks in total.'],
+        // Dates from the timelines article (/articles/how-long-does-a-shopify-redesign-take/), 7 December 2026.
+        a: ['East at Home went live sixteen weeks after kick-off, with the designs handed over at seven. Drink Finder was a redesign and a Shopify migration at once, with more than 5,000 products, and went from UX review to launch in under five months. Both won national awards the following year. As a guide, a bespoke store takes six to eight weeks to design, with the build about the same again.'],
       },
       {
         q: 'Do you work with agencies?',

@@ -113,6 +113,10 @@ export const URLS = {
   privacy: '/privacy-policy/', // new page (29 October 2026)
   dyson: '/work/dyson/', // earlier work, new page (1 November 2026)
   wrangler: '/work/wrangler/', // earlier work, new page (1 November 2026)
+  // Sector pages (food and drink launched 7 December 2026). Links in use sector anchors, never "Shopify designer".
+  sectors: {
+    foodAndDrink: '/shopify-website-design/food-and-drink-shopify-designer/',
+  },
   caseStudies: {
     drinkFinder: '/work/drink-finder/',
     eastAtHome: '/work/east-at-home/',
