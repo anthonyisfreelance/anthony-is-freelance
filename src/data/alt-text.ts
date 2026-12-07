@@ -124,6 +124,7 @@ export const ALT_TEXT: Record<string, string> = {
   'site/services/hero-theme.jpg': 'Three Thameen London blue fragrance bottles reflected on a blue set',
   'site/services/hero-ux.jpg': 'A hand holding a greeting card and dried pink flowers',
   'site/services/service-hero-poster.jpg': 'A woman holding yellow fabric up against a blue sky',
+  'site/sectors/food-and-drink-hero-poster.jpg': 'A glass of whisky being swirled, the light catching it',
 
   // Homepage
   // Starts with the old WordPress alt text of the showreel cover, which ranked for Shopify designer searches
