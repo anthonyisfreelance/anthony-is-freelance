@@ -36,7 +36,8 @@ export interface SectorPage {
   /** groups: one per store, titled with the store and the kind of project (a migration, a redesign), so each figure sits under what produced it. */
   results?: { eyebrow: string; heading: string; image: ImageMetadata; imageAlt?: string; groups: { title: string; items: { number: string; label: string; caption: string }[] }[] };
   strips?: { afterResults?: Strip; afterQuotes?: Strip };
-  innovations?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string }[]; link?: Link };
+  /** intro: short lines under the heading naming what the stores were designed for. */
+  innovations?: { eyebrow: string; heading: string; intro?: string[]; items: { client: string; title: string; body: string }[]; link?: Link };
   quotes?: { eyebrow: string; heading: string; items: { quote: string; cite: string; logo?: string; href?: string }[] };
   /** An image grid, as the services hub's service cards: a phone screen from a live store on each tile. */
   sells?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string; screen: ImageMetadata; alt: string; href?: string }[] };
