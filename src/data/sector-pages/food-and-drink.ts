@@ -19,7 +19,8 @@ import { AWARD_LINKS } from '../awards';
 import { card } from '../service-pages/shared';
 import { brandVideo } from '../media';
 import type { SectorPage } from './types';
-import heroImage from '../../assets/brands/east-at-home/feature-photo.jpg';
+// The hero loop's first frame (7 December 2026; was the East at Home spices photo). The clip is a whisky swirl.
+import heroImage from '../../assets/site/sectors/food-and-drink-hero-poster.jpg';
 import resultsImage from '../../assets/brands/drink-finder/margarita.jpg';
 import curry from '../../assets/brands/east-at-home/showcase-photo.jpg';
 import dfSavings from '../../assets/brands/drink-finder/work-savings-mobile.jpg';
@@ -47,6 +48,7 @@ export const FOOD_AND_DRINK: SectorPage = {
       'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
+    video: '/video/sectors/food-and-drink-hero',
     imageAlt: '',
     trust: [
       { text: 'Winner: UK eCommerce Website of the Year 2026', href: URLS.caseStudies.drinkFinder },
