@@ -65,7 +65,7 @@ const services = (p.services?.items ?? []).map((it) => {
   <main id="main">
     <!-- Hero: the H1 is the sector claim on its own, no eyebrow. Same split as the service pages. -->
     <section class="px-margin">
-      <div class="grid gap-large lg:grid-cols-2 lg:gap-gutter lg:border-t lg:border-line lg:pt-[40px]">
+      <div class="grid gap-large lg:grid-cols-2 lg:items-center lg:gap-gutter lg:border-t lg:border-line lg:pt-[40px]">
         <div class="flex flex-col">
           <Heading level={1} fit={10}>{p.hero.heading}</Heading>
           <p class="t-body mt-loose text-muted lg:max-w-[676px]">{p.hero.intro}</p>
@@ -102,11 +102,12 @@ const services = (p.services?.items ?? []).map((it) => {
           ))}
         </ul>
         {p.work.facts && (
-          <div class="mt-large grid grid-cols-2 gap-x-grid gap-y-large">
+          // From 640px the two lists share their rows (subgrid), so the rules line up across both (7 December 2026).
+          <div class="mt-large grid grid-cols-2 gap-x-grid gap-y-large sm:gap-y-0" style={`--fact-rows: ${Math.max(...p.work.facts.map((f) => f.rows.length)) + 1}`}>
             {p.work.facts.map((f) => (
-              <div class="max-sm:col-span-2">
-                <h3 class="t-h7 pb-3 text-ink">{f.client}</h3>
-                <dl class="border-t border-line">
+              <div class="max-sm:col-span-2 sm:row-span-(--fact-rows) sm:grid sm:grid-rows-subgrid">
+                <h3 class="t-h7 border-b border-line pb-3 text-ink">{f.client}</h3>
+                <dl class="sm:contents">
                   {f.rows.map((r) => (
                     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-grid border-b border-line py-3">
                       <dt class="t-label tracking-[0.02em] text-muted">{r.label}</dt>
@@ -196,7 +197,7 @@ const services = (p.services?.items ?? []).map((it) => {
       <section class="px-margin pt-section">
         <div class="border-t border-line pt-section">
           <SectionIntro eyebrow={p.quotes.eyebrow} heading={p.quotes.heading} />
-          <div class="mt-gutter grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
+          <div class="mt-section grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
             {p.quotes.items.map((q, i) => {
               const size = q.logo ? quoteLogoSize(`/logos/${q.logo}.svg`) : undefined;
               return (
@@ -290,6 +291,6 @@ const services = (p.services?.items ?? []).map((it) => {
       </section>
     )}
 
-    <Contact eyebrow={p.cta.eyebrow} heading={p.cta.heading} />
+    <Contact eyebrow={p.cta.eyebrow} heading={p.cta.heading} intro={p.cta.intro} />
   </main>
 </Base>

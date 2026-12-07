@@ -49,7 +49,7 @@ const trustAfter = 6;
             {/* Trust row: twice the grid gap above and below, so it stands apart from the cards. */}
             {i === trustAfter && (
               <li data-filter-all class="my-[64px] lg:col-span-2">
-                <TrustTiles equal items={[GOOGLE_RATING, ...WORK_TRUST.map((text) => ({ text }))]} />
+                <TrustTiles items={[GOOGLE_RATING, ...WORK_TRUST.map((text) => ({ text }))]} />
               </li>
             )}
             <li data-tags={s.services.join(' ')}><WorkCard study={s} eager={i < 2} level={2} /></li>

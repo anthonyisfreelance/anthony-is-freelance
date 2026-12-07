@@ -1,22 +1,20 @@
 ---
-// Trust tiles (Figma "Icon and text Section" / "_Master Text", Background style):
-// each fact sits on the raised surface with its text centred.
-// Phones: a two-column grid, 8px gaps. From 1024px: one row, 12px gaps, the Google tile at three
-// quarters of the others' width (at least its content) and the rest sharing the width.
-// stack: one tile under another at every size, 8px apart (the footer).
-// equal: from 1024px every tile shares the width, the Google tile included.
-// The Google tile keeps its G, stars and rating on one line everywhere.
-// A tile with an href is a link over the whole tile; reviews: true opens the client reviews in the side panel.
+// Trust facts, one style across the site (7 December 2026, from the food and drink page; were raised tiles).
+// Plain text, no backgrounds, the Google G and stars on the rating.
+// Phones: one column, left aligned, a rule above and below each fact.
+// From 1024px: one row spread across the width, no rules. equal: the row is centred instead (the footer).
+// stack: one column with rules at every size (the menu and the project panel).
+// A fact with an href is a link over the whole line; reviews: true opens the client reviews in the side panel.
 interface Tile { text: string; note?: string; google?: boolean; stars?: boolean; srText?: string; href?: string; reviews?: boolean }
-// plain: no tiles. Small text spaced across the row from 1024px, two columns on phones (sector pages, 7 December 2026).
+// row and plain are kept so existing calls still read, but every row now uses this style.
 interface Props { items: Tile[]; class?: string; label?: string; row?: boolean; stack?: boolean; equal?: boolean; plain?: boolean }
-const { items, class: className = '', label, row = true, stack = false, equal = false, plain = false } = Astro.props;
-const odd = items.length % 2 === 1;
+const { items, class: className = '', label, row = true, stack = false, equal = false } = Astro.props;
+const inline = row && !stack;
 ---
 <ul
   class:list={[
-    plain ? 't-label text-ink' : 't-tile text-ink',
-    plain ? 'grid grid-cols-2 gap-x-grid gap-y-loose lg:flex lg:items-center lg:justify-between lg:gap-gutter' : stack ? 'flex flex-col gap-2' : ['grid grid-cols-2 gap-2', row && 'lg:flex lg:items-stretch lg:gap-3'],
+    't-label flex flex-col text-ink',
+    inline && ['lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-gutter lg:gap-y-4', equal ? 'lg:justify-center' : 'lg:justify-between'],
     className,
   ]}
   aria-label={label}
@@ -24,17 +22,16 @@ const odd = items.length % 2 === 1;
   {items.map((t, i) => (
     <li
       class:list={[
-        plain ? 'flex items-center gap-2' : 'flex items-center justify-center gap-2 bg-raised px-4 py-3 text-center',
-        t.href && (plain ? 'relative' : 'hover-card relative'),
-        !stack && !plain && (t.google && !equal ? 'lg:min-w-max lg:flex-[0.75] lg:basis-0' : 'lg:min-w-0 lg:flex-1 lg:basis-0'),
-        !stack && odd && i === items.length - 1 && 'col-span-2',
+        'relative flex items-center gap-2 border-t border-line py-4 text-left',
+        i === items.length - 1 && 'border-b',
+        inline && 'lg:border-0 lg:py-0',
       ]}
     >
-      {t.google && <img src="/icons/google-g.png" alt="Google" width="25" height="25" class:list={[plain ? 'size-[18px]' : 'size-[25px]', 'shrink-0']} loading="lazy" />}
+      {t.google && <img src="/icons/google-g.png" alt="Google" width="25" height="25" class="size-[18px] shrink-0" loading="lazy" />}
       {t.href ? (
-        <a href={t.href} data-reviews-open={t.reviews ? '' : undefined} class:list={['stretched-link link-hover', t.stars && 'whitespace-nowrap']}>{t.stars && <span aria-hidden="true" class="font-serif text-[0.85em]">★★★★★ </span>}{t.text}{t.note && (plain ? <span> {t.note}</span> : <span class="block whitespace-nowrap text-[0.65em] text-muted">{t.note}</span>)}{t.srText && <span class="sr-only">{t.srText}</span>}{t.reviews && <span class="sr-only">, read the client reviews</span>}</a>
+        <a href={t.href} data-reviews-open={t.reviews ? '' : undefined} class:list={['stretched-link link-hover', t.stars && 'whitespace-nowrap']}>{t.stars && <span aria-hidden="true" class="font-serif text-[0.85em]">★★★★★ </span>}{t.text}{t.note && <span> {t.note}</span>}{t.srText && <span class="sr-only">{t.srText}</span>}{t.reviews && <span class="sr-only">, read the client reviews</span>}</a>
       ) : (
-        <span class:list={[t.stars && "whitespace-nowrap"]}>{t.stars && <span aria-hidden="true" class="font-serif text-[0.85em]">★★★★★ </span>}{t.text}{t.note && (plain ? <span> {t.note}</span> : <span class="block whitespace-nowrap text-[0.65em] text-muted">{t.note}</span>)}{t.srText && <span class="sr-only">{t.srText}</span>}</span>
+        <span class:list={[t.stars && 'whitespace-nowrap']}>{t.stars && <span aria-hidden="true" class="font-serif text-[0.85em]">★★★★★ </span>}{t.text}{t.note && <span> {t.note}</span>}{t.srText && <span class="sr-only">{t.srText}</span>}</span>
       )}
     </li>
   ))}
