@@ -47,6 +47,8 @@ const PAGE_CSS = `
 .c-name b { display: block; font-weight: 500; font-size: 18px; text-transform: uppercase; }
 .c-name span, .c-meta span { display: block; font-size: 12px; color: var(--muted); }
 .c-meta { flex: 1 1 0; min-width: 0; }
+.adm-row > .c-name ~ .c-act { flex: 0 0 auto; justify-content: flex-end; }
+.c-name span { overflow-wrap: anywhere; }
 .form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
 .form label { display: flex; flex-direction: column; gap: 4px; }
 .form label > span { font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
@@ -82,6 +84,15 @@ body.site .sheet > .run-strip { margin: 24px 24px 0; }
 @media (max-width: 900px) {
   .form, .form.compare { grid-template-columns: 1fr; }
   .c-name { flex: none; }
+  /* A phone: name, then what's scheduled, then the buttons, each on its own line with room. */
+  .adm-row:has(> .c-name) { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding: 24px 0; }
+  .adm-row > .c-name ~ .c-act { justify-content: flex-start; }
+  .c-name span { margin-top: 4px; }
+  .c-meta span { margin-top: 2px; }
+  /* Tools: the links on the left, Log out on the right. */
+  .tools { flex-direction: row; align-items: flex-start; flex-wrap: nowrap; }
+  .tools div { flex-direction: row; flex-wrap: wrap; }
+  .tools > button { flex: none; }
 }
 `;
 

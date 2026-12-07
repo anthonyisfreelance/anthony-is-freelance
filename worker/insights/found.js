@@ -277,10 +277,9 @@ export function siteOf({ brand, items = [], site }) {
       const cell = pr.by[it.engine] || { asked: 0, cited: 0, first: null };
       cell.asked++;
       const seen = new Set();
-      // Where it sits among the sources the answer lists: its first link's place, counted once a page.
-      const order = [...new Set(citesOf(r).map((c) => pathOf(c?.url || '')).filter(Boolean).map((p) => p.host + p.path))];
-      const at = order.findIndex((k) => on(k.split('/')[0]));
-      if (at >= 0) (e.pos ||= []).push(at + 1);
+      // Whether it is the first source the answer lists: a plain count, no averages.
+      const firstSrc = citesOf(r).map((c) => pathOf(c?.url || '')).find(Boolean);
+      if (firstSrc && on(firstSrc.host)) e.first = (e.first || 0) + 1;
       for (const c of citesOf(r)) {
         const p = pathOf(c?.url || '');
         if (!p || !on(p.host) || seen.has(p.host + p.path)) continue;
@@ -324,9 +323,9 @@ export function siteFacts({ brand, items = [], site }) {
   // site, and of those, how many name the client.
   const f = [`${sp.site} is in the report. Each assistant counted on its own: ${sp.engines.filter((e) => e.answers).map((e) => (e.cites ? `${engineName(e.engine)} links to it in ${e.cites} of its ${e.answers} answers, and ${e.named} of those ${e.cites} name ${brand.name}` : `${engineName(e.engine)} links to it in 0 of its ${e.answers} answers`)).join('; ')}.`];
   f.push(`Pages of ${sp.site} the assistants link to (${sp.pages.length} in all): ${sp.pages.slice(0, 12).map((p) => `${pageName(p)}${p.title ? ` ("${p.title}")` : ''} (${sp.engines.filter((e) => p.by[e.engine]).map((e) => `${ENGINE_SHORT[e.engine] || e.engine} ${p.by[e.engine]}`).join(', ')})`).join('; ')}${sp.pages.length > 12 ? `; and ${sp.pages.length - 12} more` : ''}.`);
-  const pos = sp.engines.filter((e) => e.pos?.length).map((e) => `${engineName(e.engine)} ${(e.pos.reduce((t, p) => t + p, 0) / e.pos.length).toFixed(1)}`);
-  if (pos.length) f.push(`Where ${sp.site} sits among the sources an answer links, on average (1 is the first source listed): ${pos.join(', ')}.`);
-  f.push(`Questions whose answers link to ${sp.site}, answers linking to it / asked: ${sp.prompts.slice(0, 20).map((p) => `"${p.text}": ${Object.entries(p.by).map(([en, c]) => `${ENGINE_SHORT[en] || en} ${c.cited}/${c.asked}`).join(', ')}`).join('; ')}${sp.prompts.length > 20 ? `; and ${sp.prompts.length - 20} more` : ''}.`);
+  const first = sp.engines.filter((e) => e.cites);
+  if (first.length) f.push(`How often ${sp.site} is the first source an answer lists: ${first.map((e) => `${engineName(e.engine)} lists it first in ${e.first || 0} of the ${e.cites} answers that link to it`).join('; ')}.`);
+  f.push(`Question by question, how many answers link to ${sp.site}: ${sp.prompts.slice(0, 20).map((p) => `"${p.text}": ${Object.entries(p.by).map(([en, c]) => `${engineName(en)} in ${c.cited} of ${c.asked}`).join(', ')}`).join('; ')}${sp.prompts.length > 20 ? `; and ${sp.prompts.length - 20} more questions` : ''}.`);
   return f;
 }
 
@@ -427,15 +426,18 @@ export function businessFacts({ brand, items = [], name }) {
   const engines = [];
   const qs = new Map();
   for (const it of items) {
-    const e = { engine: it.engine, n: 0, them: 0, me: 0, themPos: [], mePos: [] };
+    // Plain counts only: answers naming each, and, where an answer names both, which it lists first.
+    const e = { engine: it.engine, n: 0, them: 0, me: 0, both: 0, meFirst: 0 };
     for (const r of it.rows || []) {
       if (r.status !== 'done' || !r.s_status) continue;
       e.n++;
       const rec = recOf(r);
       const i = rec.findIndex((x) => !x?.is_brand && squash(x?.name) === key);
+      const j = rec.findIndex((x) => x?.is_brand);
       const mine = Number(r.brand_named) > 0;
-      if (i >= 0) { e.them++; e.themPos.push(i + 1); }
-      if (mine) { e.me++; if (r.brand_position != null) e.mePos.push(Number(r.brand_position)); }
+      if (i >= 0) e.them++;
+      if (mine) e.me++;
+      if (i >= 0 && j >= 0) { e.both++; if (j < i) e.meFirst++; }
       const q = qs.get(r.prompt_text) || { text: r.prompt_text, by: {} };
       const c = q.by[it.engine] || { asked: 0, them: 0, me: 0 };
       c.asked++;
@@ -446,12 +448,11 @@ export function businessFacts({ brand, items = [], name }) {
     }
     if (e.n) engines.push(e);
   }
-  const avg = (l) => (l.length ? (l.reduce((t, p) => t + p, 0) / l.length).toFixed(1) : null);
   if (!engines.some((e) => e.them)) return [`${name}: no assistant recommends a business by this name in its latest answers.`];
-  const line = (e) => `${engineName(e.engine)}: ${name} in ${e.them} of ${e.n} answers${avg(e.themPos) ? `, on average ${avg(e.themPos)} in its list of businesses` : ''}; ${brand.name} in ${e.me} of ${e.n}${avg(e.mePos) ? `, on average ${avg(e.mePos)} in its list` : ''}`;
-  const f = [`${name} is a business the assistants recommend. Against ${brand.name}, each assistant counted on its own (a lower place in the list is nearer the top): ${engines.map(line).join('. ')}.`];
+  const line = (e) => `${engineName(e.engine)} names ${name} in ${e.them} of its ${e.n} answers and ${brand.name} in ${e.me}. ${e.both ? `In the ${e.both === 1 ? `one ${engineName(e.engine)} answer that names` : `${e.both} ${engineName(e.engine)} answers that name`} both, it lists ${brand.name} above ${name} in ${e.meFirst} and below in ${e.both - e.meFirst}.` : 'It never names both in the same answer.'}`;
+  const f = [`${name} is a business the assistants recommend. Each assistant on its own: ${engines.map(line).join(' ')}`];
   const rows = [...qs.values()].filter((q) => Object.values(q.by).some((c) => c.them || c.me));
-  if (rows.length) f.push(`Question by question, answers naming ${name} / ${brand.name} / asked: ${rows.slice(0, 24).map((q) => `"${q.text}": ${Object.entries(q.by).map(([en, c]) => `${ENGINE_SHORT[en] || en} ${c.them}/${c.me}/${c.asked}`).join(', ')}`).join('; ')}.`);
+  if (rows.length) f.push(`Question by question: ${rows.slice(0, 24).map((q) => `"${q.text}": ${Object.entries(q.by).map(([en, c]) => `${engineName(en)} names ${name} in ${c.them} of ${c.asked} and ${brand.name} in ${c.me} of ${c.asked}`).join('; ')}`).join('. ')}.`);
   return f;
 }
 
@@ -478,10 +479,11 @@ export const siteFinder = (value = '') => `<section class="sec full site-find" i
     <script>(function () { var q = document.getElementById('site-q'), b = document.getElementById('site-go'); if (!q || !b) return; function go() { var v = q.value.trim(); if (v) location.href = location.pathname + '?site=' + encodeURIComponent(v); } b.addEventListener('click', go); q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); go(); } }); })();</script>
   </section>`;
 
-const questionsTable = (brand, shown, prompts) => `<div class="table-wrap"><table class="own-table" style="--cols: ${shown.length}"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}</tr></thead><tbody>${prompts.map((p) => `<tr><th scope="row">${esc(p.text)}<span class="url">${esc(groupLabel(brand, p.grp))}</span></th>${shown.map((e) => {
+const questionsTable = (brand, shown, prompts) => `<div class="table-wrap"><table class="own-table q-table" style="--cols: ${shown.length}"><thead><tr><th>Question</th>${shown.map((e) => `<th class="r">${head(ENGINE_SHORT[e.engine] || e.engine, ENGINE_TINY[e.engine] || ENGINE_SHORT[e.engine] || e.engine)}</th>`).join('')}</tr></thead><tbody>${prompts.map((p) => `<tr><th scope="row">${esc(p.text)}<span class="url">${esc(groupLabel(brand, p.grp))}</span></th>${shown.map((e) => {
     const c = p.by[e.engine];
-    if (!c) return '<td class="r"><span class="muted">–</span></td>';
-    return `<td class="r">${c.cited ? `<a href="/admin/brands/${esc(brand.slug)}/answers/${c.first}/">${c.cited} of ${c.asked}</a>` : `<span class="muted">0 of ${c.asked}</span>`}</td>`;
+    const label = esc(ENGINE_SHORT[e.engine] || e.engine);
+    if (!c) return `<td class="r" data-label="${label}"><span class="muted">–</span></td>`;
+    return `<td class="r" data-label="${label}">${c.cited ? `<a href="/admin/brands/${esc(brand.slug)}/answers/${c.first}/">${c.cited} of ${c.asked}</a>` : `<span class="muted">0 of ${c.asked}</span>`}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 export function siteTab({ brand, sp, asked = '', back }) {
@@ -542,6 +544,13 @@ body.site .own-pages .table-wrap { overflow: visible; }
   .own-table tfoot th[scope=row] { padding-top: 16px; }
   .own-table .lg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .own-table .sm { display: inline; }
+  /* Question by question ("3 of 3" is too wide for six columns): three to a row, each with its
+     assistant's name above, and no column heads to line up with. */
+  .q-table thead { display: none; }
+  .q-table tr { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 4px; }
+  .q-table td { padding: 8px 8px 8px 0; text-align: left !important; border-bottom: 0; }
+  .q-table td::before { content: attr(data-label); display: block; margin-bottom: 2px; font: 500 11px/1.2 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  .q-table tbody tr { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 }
 .cited-links { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 24px; }
 .cited-list { margin: 24px 0 0; padding: 0; list-style: none; }
