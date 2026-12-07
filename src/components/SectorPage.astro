@@ -166,6 +166,7 @@ const services = (p.services?.items ?? []).map((it) => {
       <section id="innovations" class="px-margin pt-section">
         <div class="border-t border-line pt-section">
           <SectionIntro eyebrow={p.innovations.eyebrow} heading={p.innovations.heading}>
+            {p.innovations.intro && <div slot="intro" class="flex flex-col gap-[10px]">{p.innovations.intro.map((line) => <p>{line}</p>)}</div>}
             {p.innovations.link && <TextLink slot="links" href={p.innovations.link.href}>{p.innovations.link.label}</TextLink>}
           </SectionIntro>
           <ul class="mt-gutter grid gap-x-grid gap-y-section sm:grid-cols-3 sm:gap-y-gutter">
