@@ -76,10 +76,9 @@ const catalog = {
     </div>
 
     <!-- Trust row (Figma "Icon and text Section"): Google first, every fact on a raised tile -->
-    <TrustTiles
-      class="px-margin pt-12 lg:pt-large"
-      items={[...HUB_HERO.trust.filter((t) => t.google), ...HUB_HERO.trust.filter((t) => !t.google)].map((t) => (t.google ? GOOGLE_RATING : { text: t.text }))}
-    />
+    <div class="px-margin pt-section-sm">
+      <TrustTiles items={[...HUB_HERO.trust.filter((t) => t.google), ...HUB_HERO.trust.filter((t) => !t.google)].map((t) => (t.google ? GOOGLE_RATING : { text: t.text }))} />
+    </div>
 
     <!-- Eight services -->
     <section class="px-margin pt-section">

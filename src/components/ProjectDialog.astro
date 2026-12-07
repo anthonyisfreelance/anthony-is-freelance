@@ -29,10 +29,10 @@ const { aside } = PROJECT_DIALOG;
           <figcaption class="t-label">{aside.cite}</figcaption>
         </figure>
       </div>
-      {/* One fact per line, with rules, as everywhere else (7 December 2026). */}
+      {/* One fact per line, a rule above and below the group, as everywhere else (7 December 2026). */}
       <TrustTiles
         stack
-        class="px-margin py-[40px] [--c-text:#fff] [--c-border:rgba(255,255,255,0.35)]"
+        class="mx-margin my-[40px] [--c-text:#fff] [--c-border:rgba(255,255,255,0.35)]"
         items={[GOOGLE_RATING, ...PROJECT_DIALOG.trust.map((text) => ({ text }))]}
       />
     </aside>

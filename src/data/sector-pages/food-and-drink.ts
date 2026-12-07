@@ -28,6 +28,7 @@ import eahQuantity from '../../assets/brands/east-at-home/work-03.jpg';
 import eahBundle from '../../assets/brands/east-at-home/work-05.jpg';
 // A still of the bag from the work-04 recording (the case study's own still is the collection it ends on).
 import eahBag from '../../assets/brands/east-at-home/bag-mobile.jpg';
+import dfMenu from '../../assets/brands/drink-finder/work-menu-mobile.jpg';
 
 export const FOOD_AND_DRINK: SectorPage = {
   meta: {
@@ -45,7 +46,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. Brands come to him for a complete store, designed and built. Agencies bring him in to lead the design.',
+      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. You get a complete store, designed and built. Agencies bring him in to lead the design.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
@@ -118,20 +119,22 @@ export const FOOD_AND_DRINK: SectorPage = {
   strips: {
     afterQuotes: { image: curry, alt: 'Two East at Home curries in steel dishes, from the brand photography.', position: 'center 35%' },
   },
-  innovations: {
-    eyebrow: 'Food and beverage UX design',
-    heading: 'Built around how people buy food and drink.',
-    // What the two stores were designed for, named in plain words, each from the case studies (7 December 2026).
-    // Apps: Anthony, 7 December 2026 (Klaviyo always, apps kept to a minimum).
-    intro: [
-      'Ranges of more than 5,000 products. Retail and trade buyers in one store. Multi-buy and quantity savings. Mix and match bundles. Heat and dietary information on every card. Free delivery thresholds in the bag. Shopify migrations that keep the regulars.',
-      'Email on Klaviyo, and apps kept to a minimum.',
-    ],
-    // Matched to src/data/innovations.ts by name: the only three of the 13 from food and drink stores.
+  problems: {
+    // The buyer's problem first, as a question, then what was designed for a named store (7 December 2026; his ask:
+    // talk to the customer, not "look what I have done"). Replaces the innovation tiles and the features tiles.
+    // Every answer is a fact from the two case studies.
+    eyebrow: 'Food and drink Shopify problems, solved',
+    heading: 'Which of these is costing your store orders?',
+    intro: 'Eight problems food and drink stores run into, and what Anthony designed to fix each one.',
     items: [
-      { client: 'Drink Finder', title: 'A comparison toggle on the collection page', body: 'One switch adds country, region, vintage and style to every card, so shoppers compare bottles without opening each one.' },
-      { client: 'East at Home', title: 'Product cards that answer dinner questions', body: 'Heat, dietary needs, reviews and price on every card, in a list built for comparing on a phone.' },
-      { client: 'Drink Finder', title: 'An offers button instead of sticky pop-ups', body: 'Offers moved into the navigation, so sign-up prompts no longer block the way to checkout.' },
+      { q: 'Too many products to browse on a phone?', a: 'Drink Finder’s mobile menu was designed from scratch around more than 5,000 products, so a Spanish Rioja is a few taps from the home screen.', screen: dfMenu, video: brandVideo('drink-finder', 'work-menu-mobile'), alt: 'The Drink Finder mobile menu, listing wine, whisky, rum, gin and more.' },
+      { q: 'Shoppers opening every product to compare?', a: 'On Drink Finder, one switch adds country, region, vintage and style to every card, so they compare without leaving the page.', innovation: 'comparison-toggle' },
+      { q: 'Customers can’t tell your products apart?', a: 'Every East at Home card shows heat, dietary needs, reviews and price, in a list built for comparing on a phone.', innovation: 'dinner-question-cards' },
+      { q: 'Pop-ups getting in the way of checkout?', a: 'Drink Finder’s offers moved into a button in the header, so nothing covers the buttons that matter.', innovation: 'offers-button' },
+      { q: 'Multi-buy offers going unnoticed?', a: 'Drink Finder shows one, six and twelve bottle offers as buttons above the price, and the basket shows the next saving.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
+      { q: 'Want bigger orders without the hard sell?', a: 'East at Home shows the saving growing as customers add more pouches, in pounds and per pack. No pressure tactics.', screen: eahQuantity, video: brandVideo('east-at-home', 'work-03'), alt: 'An East at Home curry sauce page on mobile, with pack sizes and their savings.' },
+      { q: 'Free delivery threshold not landing?', a: 'East at Home’s bag shows what the next item unlocks: free delivery at £35, then a free recipe book at £50.', screen: eahBag, video: brandVideo('east-at-home', 'work-04'), alt: 'The East at Home bag on mobile, with a two-tier progress bar towards free delivery and a free recipe book.' },
+      { q: 'Bundles too fiddly to build on a phone?', a: 'East at Home customers mix and match sauces and kits on a phone, with clear feedback at every step.', screen: eahBundle, video: brandVideo('east-at-home', 'work-05'), alt: 'East at Home’s mix and match curry sauce builder on mobile.' },
     ],
     link: { label: 'See all Shopify innovations', href: URLS.innovations },
   },
@@ -161,18 +164,6 @@ export const FOOD_AND_DRINK: SectorPage = {
       { name: 'Dr Lipp', slug: 'dr-lipp', href: '/work/dr-lipp/' },
     ],
   },
-  sells: {
-    // Basket features from the two case studies (7 December 2026). Every tile is about the basket, so the heading
-    // fits all four (was "Bigger baskets, without the hard sell." until 7 December 2026). No links: the tiles are features, not innovations, and the case studies are linked above.
-    eyebrow: 'Food and drink Shopify features',
-    heading: 'Built to grow every order.',
-    items: [
-      { client: 'Drink Finder', title: 'Multi-buy as buttons', body: 'One, six or twelve bottles, picked with one tap above the price.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
-      { client: 'East at Home', title: 'Savings that grow', body: 'The saving rises as customers add more pouches, right on the product page.', screen: eahQuantity, video: brandVideo('east-at-home', 'work-03'), alt: 'An East at Home curry sauce page on mobile, with pack sizes and their savings.' },
-      { client: 'East at Home', title: 'Mix and match', body: 'Customers build their own box of sauces and kits on a phone.', screen: eahBundle, video: brandVideo('east-at-home', 'work-05'), alt: 'East at Home’s mix and match curry sauce builder on mobile.' },
-      { client: 'East at Home', title: 'Rewards in the bag', body: 'Free delivery at £35, a free recipe book at £50, and the bag shows what the next item unlocks.', screen: eahBag, video: brandVideo('east-at-home', 'work-04'), alt: 'The East at Home bag on mobile, with a two-tier progress bar towards free delivery and a free recipe book.' },
-    ],
-  },
   services: {
     eyebrow: 'Food and drink Shopify website design',
     heading: 'Award-winning design, priced up front.',
@@ -185,7 +176,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
     // The quotes and who builds, in the wording agreed for the site on 1 December 2026 (one fixed quote for the design and
     // one for the build, given together; long-standing build partners), in the third person and without naming the developers.
-    note: 'You get one fixed quote for the design and one for the build, together, before anything starts. Anthony designs every screen, his long-standing build partners build it, and he checks every screen before launch. They know how he designs, he knows how they build, and nothing gets lost in the handover. Prices checked November 2026.',
+    note: 'You get one fixed quote for the design and one for the build, together, before anything starts. Anthony designs every screen, his long-standing build partners build it, and he checks every screen before launch. They know how he designs, he knows how they build, and nothing gets lost in the handover. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
@@ -237,15 +228,5 @@ export const FOOD_AND_DRINK: SectorPage = {
   sticky: {
     heading: 'Need help with your food and drink store?',
     line: 'The UK’s 2026 Website of the Year and User Experience of the Year both sell food and drink. Yours could be next.',
-  },
-  more: {
-    eyebrow: 'More Shopify design',
-    heading: 'Other sectors and services.',
-    // Add the other two sector pages here when they go live.
-    links: [
-      { label: 'Bespoke store design', href: URLS.bespoke },
-      { label: 'Theme customisations', href: URLS.theme },
-      { label: 'Shopify CRO', href: URLS.cro },
-    ],
   },
 };
