@@ -40,7 +40,7 @@ export interface SectorPage {
   innovations?: { eyebrow: string; heading: string; intro?: string[]; items: { client: string; title: string; body: string }[]; link?: Link };
   quotes?: { eyebrow: string; heading: string; items: { quote: string; cite: string; logo?: string; href?: string }[] };
   /** An image grid, as the services hub's service cards: a phone screen from a live store on each tile. */
-  sells?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string; screen: ImageMetadata; alt: string; href?: string }[] };
+  sells?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string; screen: ImageMetadata; video?: string; alt: string; href?: string }[] };
   /** The homepage logo block with its own heading. Sector clients first, then the wider list. */
   logos?: { eyebrow: string; heading: string; line: string; logos: { name: string; slug: string; href: string; mobileThird?: boolean }[] };
   /** The services hub's cards (photo, name, price), with a line written for this sector. name matches the hub. */

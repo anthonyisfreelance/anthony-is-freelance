@@ -68,9 +68,6 @@ const services = (p.services?.items ?? []).map((it) => {
         <div class="flex flex-col">
           <Heading level={1} fit={10}>{p.hero.heading}</Heading>
           <p class="t-body mt-loose text-muted lg:max-w-[676px]">{p.hero.intro}</p>
-          <p class="t-label mt-loose tracking-[0.02em] text-muted">
-            Written by Anthony Bliss, <a href={URLS.home} class="text-ink underline underline-offset-4 hover:decoration-2">freelance Shopify designer</a>
-          </p>
           <div class="mt-large lg:mt-[38px]"><TextLink href={p.hero.cta.href}>{p.hero.cta.label}</TextLink></div>
         </div>
         <div class="max-lg:order-first max-lg:-mx-margin">
@@ -83,8 +80,9 @@ const services = (p.services?.items ?? []).map((it) => {
       </div>
     </section>
 
-    <section class="px-margin pt-large lg:pt-[40px]" aria-label="Awards and experience">
-      <TrustTiles items={p.hero.trust} />
+    <!-- Trust: plain text, no tiles, spaced across the page (7 December 2026). -->
+    <section class="px-margin pt-section-sm" aria-label="Awards and experience">
+      <TrustTiles items={p.hero.trust} plain />
     </section>
 
     <!-- Work: full cards, word for word from the work page record. The heading carries the message. -->
@@ -115,9 +113,9 @@ const services = (p.services?.items ?? []).map((it) => {
             ))}
           </div>
         )}
-        {(p.work.note || p.work.noteLink || p.work.awardsLink) && (
-          <p class="mt-large flex flex-wrap items-center gap-x-grid gap-y-3">
-            {p.work.note && <span class="t-label tracking-[0.02em] text-muted">{p.work.note}</span>}
+        {p.work.note && <p class="t-label mt-large tracking-[0.02em] text-muted">{p.work.note}</p>}
+        {(p.work.noteLink || p.work.awardsLink) && (
+          <p class="mt-loose flex flex-wrap items-center gap-x-grid gap-y-3">
             {p.work.awardsLink && <TextLink href={p.work.awardsLink.href}>{p.work.awardsLink.label}</TextLink>}
             {p.work.noteLink && <TextLink href={p.work.noteLink.href} external>{p.work.noteLink.label}</TextLink>}
           </p>
@@ -133,7 +131,7 @@ const services = (p.services?.items ?? []).map((it) => {
             <SectionIntro eyebrow={p.results.eyebrow} heading={p.results.heading} split={false} />
             {p.results.groups.map((g) => (
               <div class="flex flex-col gap-4">
-                <h3 class="t-label border-b border-line pb-2 tracking-[0.02em] text-ink">{g.title}</h3>
+                <h3 class="t-label border-b border-line pb-4 tracking-[0.02em] text-ink">{g.title}</h3>
                 <dl class="grid grid-cols-2 gap-large">
                   {g.items.map((r) => (
                     <div class="flex flex-col gap-4">
@@ -188,17 +186,17 @@ const services = (p.services?.items ?? []).map((it) => {
       </section>
     )}
 
-    <!-- Clients: the testimonial section's look, with two quotes stacked on the right. -->
+    <!-- Clients: the heading, then the two quotes side by side, large (7 December 2026). -->
     {p.quotes && (
       <section class="px-margin pt-section">
-        <div class="flex flex-col gap-gutter border-t border-line pt-section lg:flex-row">
-          <div class="flex-1 lg:sticky lg:top-loose lg:self-start"><Heading eyebrow={p.quotes.eyebrow}>{p.quotes.heading}</Heading></div>
-          <div class="flex flex-col gap-section-sm lg:w-half lg:shrink-0">
+        <div class="border-t border-line pt-section">
+          <SectionIntro eyebrow={p.quotes.eyebrow} heading={p.quotes.heading} />
+          <div class="mt-gutter grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
             {p.quotes.items.map((q, i) => {
               const size = q.logo ? quoteLogoSize(`/logos/${q.logo}.svg`) : undefined;
               return (
-                <figure class:list={['flex flex-col gap-grid-lg', i > 0 && 'border-t border-line pt-section-sm']}>
-                  <blockquote class="font-display text-[length:var(--type-h3)] font-medium leading-[1.3] text-ink">“{q.quote}”</blockquote>
+                <figure class:list={['flex flex-col justify-between gap-grid-lg', i > 0 && 'max-lg:border-t max-lg:border-line max-lg:pt-section-sm']}>
+                  <blockquote class="font-display text-[length:var(--type-h2)] font-medium leading-[1.2] text-ink">“{q.quote}”</blockquote>
                   <figcaption class="t-label flex flex-col items-start gap-4 text-muted">
                     {size && <img src={`/logos/${q.logo}.svg`} alt="" width={size.w} height={size.h} style={`width:${size.w}px;height:${size.h}px`} class="shrink-0" loading="lazy" />}
                     {q.href ? <a href={q.href} class="link-hover">{q.cite}</a> : <span>{q.cite}</span>}
@@ -223,7 +221,7 @@ const services = (p.services?.items ?? []).map((it) => {
           <ul class="mt-large grid grid-cols-2 gap-x-4 gap-y-[40px] lg:mt-gutter lg:grid-cols-4 lg:gap-x-grid lg:gap-y-[64px]">
             {p.sells.items.map((s) => (
               <li class:list={['flex flex-col', s.href && 'hover-card relative']}>
-                <ScreenTile screen={s.screen} alt={s.alt} sizes="(min-width: 1024px) 15vw, 40vw" />
+                <ScreenTile screen={s.screen} video={s.video} alt={s.alt} sizes="(min-width: 1024px) 15vw, 40vw" />
                 <p class="t-badge mt-loose text-muted" aria-hidden="true">{s.client}</p>
                 <h3 class="t-h5 mt-2 uppercase text-ink">
                   {s.href ? <a href={s.href} class="stretched-link link-hover"><span class="sr-only">{s.client}. </span>{s.title}</a> : <><span class="sr-only">{s.client}. </span>{s.title}</>}
@@ -247,7 +245,8 @@ const services = (p.services?.items ?? []).map((it) => {
     <!-- Services: the services hub's cards, with a line written for this sector and the hub's prices. -->
     {services.length > 0 && (
       <section class="px-margin pt-section">
-        <div class="border-t border-line pt-section">
+        <!-- Straight after the full-width photo: no rule and no extra space above (7 December 2026). -->
+        <div class:list={[!strips[1] && 'border-t border-line pt-section']}>
           <SectionIntro eyebrow={p.services!.eyebrow} heading={p.services!.heading}>
             <TextLink slot="links" href={URLS.services}>View all Shopify design services</TextLink>
           </SectionIntro>
