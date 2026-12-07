@@ -153,9 +153,9 @@ export const FOOTER_COLUMNS = [
       { label: 'Theme customisations', href: URLS.theme },
       { label: 'AI search visibility', href: URLS.aiSearch },
     ],
-    // Sector pages, under their own small heading at the foot of the Services column (7 December 2026).
-    more: { title: 'By sector', links: [{ label: 'Food and drink', href: URLS.sectors.foodAndDrink }] },
   },
+  // Sector pages: their own column, straight after Services (7 December 2026). narrow: only as wide as its links.
+  { title: 'By sector', narrow: true, links: [{ label: 'Food and drink', href: URLS.sectors.foodAndDrink }] },
   {
     title: 'Work',
     links: [
@@ -216,7 +216,7 @@ export const MEGA = {
         { label: 'AI search visibility', href: URLS.aiSearch },
       ],
     ],
-    // Sector pages. Desktop: under View all services, on the last two rows. Phone: after the services list.
+    // Sector pages. Desktop: their own column after the two service columns. Phone: after the services list.
     sectors: { label: 'By sector', links: [{ label: 'Food and drink', href: URLS.sectors.foodAndDrink }] },
   },
   work: {
