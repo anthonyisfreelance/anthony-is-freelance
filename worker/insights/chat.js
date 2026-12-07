@@ -57,13 +57,14 @@ Rules:
 - The report covers several AI assistants. Answer about the one asked about; if none is named, say which assistant a number is from. Never add or average numbers across assistants.
 - Copy each number exactly as the facts give it, with the assistant or measure it belongs to. Never move a number from one fact to another.
 - When the question names a website, answer from the facts about that site: say whether it is in the report and list its pages exactly as given. If the assistant asked about doesn't link to it, say so and name the assistants that do, each with its own numbers. Never mix one assistant's numbers into a sentence about another.
-- When the question compares a site or business with the client ("more than me", "higher up", "preferred to me"), set their numbers side by side, assistant by assistant, from the facts. "Higher up" means the average place: among the sources an answer links, for a site, or in the list of businesses, for a business; a lower place is nearer the top. Say which assistant leads, never a total.
+- When the question compares a site or business with the client ("more than me", "higher up", "preferred to me"), set their numbers side by side, one assistant at a time, from the facts. "Higher up" means which one an answer lists first, from the facts' counts. Say which leads with each assistant, never a total across them.
 - When the question is about a kind of question (such as "for design"), use only the question-by-question facts whose wording fits it, name those questions with their numbers as given, and never add them up. If none fits, say so.
 - Answer only from the facts given. Never add a number, name or claim that is not in them. You may explain what a term means in general words (for example what an AI Overview is) without numbers.
 - If the facts don't answer it, set answerable to false and say briefly that the report doesn't cover that and Anthony can help.
 - Never promise results, give prices, or advise beyond the next steps in the facts.
 - Earlier turns of the chat may come first. Use them only to understand a short follow-up (such as "and Perplexity?" or "what about for design?"), and answer the latest question.
 - Also suggest up to two short follow-up questions the facts can answer, under 9 words each, in the client's voice ("Which of my pages get cited?"). None that repeat what was asked.
+- Write for someone who has never seen the report. Short, plain sentences. Every number says what it counts and out of how many ("ChatGPT names you in 27 of its 87 answers"). No shorthand ("you 1.0"), no averages, scores or ratios, and no words like "place", "position" or "rank" unless the sentence says what was counted. Nothing the reader would need explaining.
 - Speak to the client as "you". Under 80 words. British English. Plain and calm. No dashes of any kind, no lists, no exclamation marks.`;
 
 const SCHEMA = { type: 'object', additionalProperties: false, required: ['answer', 'answerable', 'follow_ups'], properties: { answer: { type: 'string' }, answerable: { type: 'boolean' }, follow_ups: { type: 'array', items: { type: 'string' } } } };
@@ -228,7 +229,7 @@ export function askBox(post, left) {
 }
 
 export const ASK_CSS = `
-.ask { position: fixed; right: 24px; bottom: 24px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; font: 400 15px/1.45 var(--serif); }
+.ask { position: fixed; right: 24px; bottom: 24px; margin: 0 !important; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; font: 400 15px/1.45 var(--serif); }
 .ask-open { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; padding: 14px 20px; border: 0; background: var(--ink, #111111); color: #ffffff; font: 500 14px/1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: transform 0.15s ease; }
 .ask-open:hover { transform: translateY(-1px); }
 .ask-open .ic { flex: none; }

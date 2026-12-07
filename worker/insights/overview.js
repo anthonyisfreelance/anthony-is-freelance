@@ -893,6 +893,8 @@ body.site .chg-badge { border-radius: 0; }
 /* A row of headline numbers shares its lines, so a label on two lines keeps every hairline level. */
 .ov-stat { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 16px; align-content: start; }
 .ov-stats:not(:has(.chg-badge)) .ov-stat { grid-row: span 3; }
+.ov-stats:has(.ov-cap-note) .ov-stat { grid-row: span 5; }
+.ov-stats:not(:has(.chg-badge)):has(.ov-cap-note) .ov-stat { grid-row: span 4; }
 /* "About this number" always sits at the right of its label or heading. */
 .ov-stat dt > .info, .ov-h2 > .info, body.site .sec h2 > .info, body.site .sec.full > h2 > .info { float: right; margin: 6px 0 0 16px; }
 /* Big numbers in tables are blue, like every other big number. */

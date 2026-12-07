@@ -801,8 +801,9 @@ await test('competitors: the field, head to head, where to get listed, descripti
     assert.match(siteFacts({ brand, items: [...its, { engine: 'perplexity', rows: [{ ...its[0].rows[2], id: 9 }] }], site: 'reverbico.com' }).join('\n'), /; Perplexity links to it in 0 of its 1 answers\./, 'never a total across assistants');
     assert.match(sf, /Pages of reverbico\.com the assistants link to \(2 in all\): blog\.reverbico\.com\/agencies/);
     assert.match(siteFacts({ brand, items: its, site: 'nowhere.example' })[0], /no assistant links to this site/);
-    assert.match(sf, /Where reverbico\.com sits among the sources an answer links, on average \(1 is the first source listed\): ChatGPT 1\.0/);
-    assert.match(sf, /"Best widget studio": ChatGPT 2\/2/);
+    assert.match(sf, /How often reverbico\.com is the first source an answer lists: ChatGPT lists it first in 2 of the 2 answers that link to it\./);
+    assert.match(sf, /"Best widget studio": ChatGPT in 2 of 2/);
+    assert.doesNotMatch(sf, /average|\d\.\d/, 'plain counts, no averages');
     // Spelling slips, businesses, and the client's own site beside whatever is named.
     const { nameSlip, businessesNamed, businessFacts, namedFacts } = await import('./found.js');
     assert.equal(nameSlip('reverbco', 'reverbico'), 1);
@@ -817,8 +818,8 @@ await test('competitors: the field, head to head, where to get listed, descripti
     ] }];
     assert.deepEqual(businessesNamed({ items: firm, question: 'Is widget mastres preferred to me for design?' }), ['Widget Masters']);
     const bf = businessFacts({ brand, items: firm, name: 'Widget Masters' }).join('\n');
-    assert.match(bf, /ChatGPT: Widget Masters in 2 of 2 answers, on average 1\.5 in its list of businesses; Example Studio in 1 of 2, on average 2\.0 in its list/);
-    assert.match(bf, /"Best widget designer": ChatGPT 1\/1\/1; "Cheap widgets": ChatGPT 1\/0\/1/);
+    assert.match(bf, /ChatGPT names Widget Masters in 2 of its 2 answers and Example Studio in 1\. In the one ChatGPT answer that names both, it lists Example Studio above Widget Masters in 0 and below in 1\./);
+    assert.match(bf, /"Best widget designer": ChatGPT names Widget Masters in 1 of 1 and Example Studio in 1 of 1\. "Cheap widgets": ChatGPT names Widget Masters in 1 of 1 and Example Studio in 0 of 1/);
     const nf = namedFacts({ brand, items: firm, question: 'Is reverbico cited higher than me?' }).join('\n');
     assert.match(nf, /reverbico\.com is in the report/);
     assert.match(nf, /example\.com is in the report/, 'the client\'s own site beside it');

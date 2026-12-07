@@ -9,6 +9,7 @@
 import { esc, fmtDate, fmtDateTime } from '../docs/shared.js';
 import { engineName } from './engine.js';
 import { auditForm, checkSection } from './ga4view.js';
+import { scheduleLine } from './dashboard.js';
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -91,9 +92,9 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
       + (audit?.data?.check ? `<details class="runs-more"><summary>GA4 data check: ${esc(fmtDate(audit.data.period.start))} to ${esc(fmtDate(audit.data.period.end, 'long'))}</summary>${checkSection(audit.data, false)}</details>` : '')
     : '';
   const data = `${ga4Row}${shopRow}${clarityRow}`;
-  return `<section class="runs-client" id="${slug}">
+  return `<section class="runs-client${detail ? ' detail' : ''}" id="${slug}">
     <div class="runs-head"><h2>${detail ? 'Runs' : `<a href="/admin/brands/${slug}/runs/">${esc(brand.name)}</a>`}</h2>
-      <p>${brand.active === 0 ? 'Weekly run off' : 'Weekly run on'}${promptCount ? `, ${plural(promptCount, 'prompt')}` : ', no prompts yet'}.
+      <p>${esc(scheduleLine(brand))}${promptCount ? `, ${plural(promptCount, 'prompt')}` : ', no prompts yet'}.
       <a href="/admin/brands/${slug}/overview/">Open the pages</a></p></div>
     <div class="runs-all">
       <p class="runs-sum" aria-live="polite">${summary}</p>
@@ -110,6 +111,7 @@ export function runsSection({ brand, items = [], audit = null, ga4 = { ready: fa
 
 export const RUNS_CSS = `
 .runs-client { margin: 0 0 56px; }
+.runs-client.detail { padding-top: 48px; }
 .runs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; margin-bottom: 16px; }
 .runs-head h2 { margin: 0; flex: 1 1 auto; }
 .runs-head h2 a { color: inherit; }

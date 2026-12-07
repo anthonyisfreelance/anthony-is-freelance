@@ -619,7 +619,7 @@ body.site .pf-head h2 { margin: 0; }
 .pf-progress { margin: 48px 0 0; }
 .pf-bar-top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 12px; font: 500 15px/1.3 var(--display); }
 .pf-bar-top b { font: 500 32px/1 var(--display); color: var(--blue, #0059ff); }
-.pf-bar { display: block; height: 12px; background: rgba(127, 127, 127, 0.2); overflow: hidden; }
+.pf-bar { display: block; height: 2px; background: rgba(127, 127, 127, 0.2); overflow: hidden; }
 .pf-bar > span { display: block; height: 100%; background: var(--blue, #0059ff); transition: width 0.8s cubic-bezier(0.45, 0, 0.25, 1); }
 .pf-bar.stopped > span { opacity: 0.4; }
 .pf-progress.is-running .pf-bar > span { background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent); background-size: 200px 100%; background-repeat: no-repeat; animation: pf-shine 1.6s linear infinite; }
