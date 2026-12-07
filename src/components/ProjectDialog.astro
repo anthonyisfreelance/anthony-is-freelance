@@ -29,9 +29,10 @@ const { aside } = PROJECT_DIALOG;
           <figcaption class="t-label">{aside.cite}</figcaption>
         </figure>
       </div>
-      {/* One tile per line until the panel is wide enough for a row (#367). */}
+      {/* One fact per line, with rules, as everywhere else (7 December 2026). */}
       <TrustTiles
-        class="px-margin py-[40px] [--c-raised:#fff] [--c-text:#111] lg:flex-col lg:[&>li]:basis-auto min-[1920px]:flex-row min-[1920px]:[&>li]:basis-0"
+        stack
+        class="px-margin py-[40px] [--c-text:#fff] [--c-border:rgba(255,255,255,0.35)]"
         items={[GOOGLE_RATING, ...PROJECT_DIALOG.trust.map((text) => ({ text }))]}
       />
     </aside>

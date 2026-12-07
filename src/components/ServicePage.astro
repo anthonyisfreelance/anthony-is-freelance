@@ -102,7 +102,8 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
       <!-- Split on the header's gutter, so the photo starts exactly under the first menu item (#294). -->
       <!-- Phones: the photo comes first, edge to edge, with no rule under the header, like the case study
            heroes (feedback #312, #313). Desktop is unchanged. -->
-      <div class="grid gap-large lg:grid-cols-2 lg:gap-gutter lg:border-t lg:border-line lg:pt-[40px]">
+      <!-- The heading, intro and link sit in the vertical centre of the photo on desktop (7 December 2026). -->
+      <div class="grid gap-large lg:grid-cols-2 lg:items-center lg:gap-gutter lg:border-t lg:border-line lg:pt-[40px]">
         <div class="flex flex-col">
           <Heading level={1} eyebrow={p.hero.eyebrow}>{p.hero.heading}</Heading>
           <p class="t-body mt-loose text-muted lg:max-w-[676px]">{p.hero.intro}</p>

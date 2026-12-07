@@ -148,13 +148,13 @@ export const FOOD_AND_DRINK: SectorPage = {
     eyebrow: 'Ecommerce brands',
     heading: 'Food and drink, and far beyond.',
     // The logos are images, so this line names the clients for search and AI tools.
-    line: 'Drink Finder and East at Home in food and drink, alongside Dyson, Wrangler, Thameen London, Whistlefish, Wide Fit Shoes and Dr Lipp. Every logo opens the work.',
-    // Food and drink first, then the wider list. Same logos and links as the homepage.
+    line: 'Dyson and Wrangler, Drink Finder and East at Home in food and drink, and Thameen London, Whistlefish, Wide Fit Shoes and Dr Lipp. Every logo opens the work.',
+    // The biggest names first (his ask, 7 December 2026), then food and drink, then the wider list. Same logos and links as the homepage.
     logos: [
+      { name: 'Dyson', slug: 'dyson', href: URLS.dyson },
+      { name: 'Wrangler', slug: 'wrangler', href: URLS.wrangler },
       { name: 'Drink Finder', slug: 'drink-finder', href: URLS.caseStudies.drinkFinder },
       { name: 'East at Home', slug: 'east-at-home', href: URLS.caseStudies.eastAtHome },
-      { name: 'Dyson', slug: 'dyson', href: URLS.dyson, mobileThird: true },
-      { name: 'Wrangler', slug: 'wrangler', href: URLS.wrangler },
       { name: 'Thameen London', slug: 'thameen', href: '/work/thameen-london/' },
       { name: 'Whistlefish', slug: 'whistlefish', href: '/work/whistlefish/' },
       { name: 'Wide Fit Shoes', slug: 'wide-fit-shoes', href: '/work/wide-fit-shoes/' },
@@ -163,9 +163,9 @@ export const FOOD_AND_DRINK: SectorPage = {
   },
   sells: {
     // Basket features from the two case studies (7 December 2026). Every tile is about the basket, so the heading
-    // fits all four. No links: the tiles are features, not innovations, and the case studies are linked above.
+    // fits all four (was "Bigger baskets, without the hard sell." until 7 December 2026). No links: the tiles are features, not innovations, and the case studies are linked above.
     eyebrow: 'Food and drink Shopify features',
-    heading: 'Bigger baskets, without the hard sell.',
+    heading: 'Built to grow every order.',
     items: [
       { client: 'Drink Finder', title: 'Multi-buy as buttons', body: 'One, six or twelve bottles, picked with one tap above the price.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
       { client: 'East at Home', title: 'Savings that grow', body: 'The saving rises as customers add more pouches, right on the product page.', screen: eahQuantity, video: brandVideo('east-at-home', 'work-03'), alt: 'An East at Home curry sauce page on mobile, with pack sizes and their savings.' },
@@ -175,7 +175,7 @@ export const FOOD_AND_DRINK: SectorPage = {
   },
   services: {
     eyebrow: 'Food and drink Shopify website design',
-    heading: 'Priced up front.',
+    heading: 'Award-winning design, priced up front.',
     // Photo, link and price come from the services hub record; only the line is written for this page.
     items: [
       { name: 'Bespoke store design', body: 'Every template designed around the range. East at Home’s bespoke store won UK User Experience of the Year.' },
@@ -229,7 +229,11 @@ export const FOOD_AND_DRINK: SectorPage = {
       },
     ],
   },
-  cta: { eyebrow: 'Start a food and drink project', heading: 'What do you sell?' },
+  cta: {
+    eyebrow: 'Start a food and drink project',
+    heading: 'Make yours the next winner.',
+    intro: 'Tell Anthony what you sell and where your store is now. A few lines is plenty to start.',
+  },
   sticky: {
     heading: 'Need help with your food and drink store?',
     line: 'The UK’s 2026 Website of the Year and User Experience of the Year both sell food and drink. Yours could be next.',
