@@ -58,6 +58,7 @@ const DETAILS = {
     SERVICE.bespoke,
     SERVICE.ux,
     SERVICE.migrations,
+    SERVICE.foodAndDrink,
   ],
   builtBy: { ...BUILDER.cartmasters, href: 'https://cartmasters.co.uk/work/drink-finder/' },
   live: 'August 2025',

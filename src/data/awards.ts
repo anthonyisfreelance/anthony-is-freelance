@@ -67,6 +67,8 @@ export const AWARD_SECTIONS: AwardSection[] = [
       'Comparing the six months since launch, September to February, with the same period the year before, website sales rose 34%. Source: EPoS till data, marketplaces excluded.',
     links: [
       { label: 'Read the Drink Finder case study', href: URLS.caseStudies.drinkFinder },
+      // The one sector link on /awards/ (food and drink launch, 7 December 2026).
+      { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
       { label: 'See the winners on the UK eCommerce Awards site', href: AWARD_LINKS.winners, external: true },
     ],
   },

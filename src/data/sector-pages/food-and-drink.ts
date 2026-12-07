@@ -1,4 +1,4 @@
-// Food and drink sector page (27 November 2026, unlisted). The template is SectorPage.astro.
+// Food and drink sector page (27 November 2026; launched 7 December 2026). The template is SectorPage.astro.
 //
 // Voice (27 November 2026): authoritative, almost no "I". The results and the clients are the subject of
 // each sentence, and Anthony is named where "I" would have been. Every line is a fact from the two case
@@ -33,13 +33,11 @@ export const FOOD_AND_DRINK: SectorPage = {
     description:
       'The UK eCommerce Website of the Year 2026 sells wine. The UK User Experience of the Year sells curry sauce. Anthony Bliss designed both stores.',
     // Under the services hub, as the service pages are, so the three sector pages sit in the site's hierarchy (29 November 2026).
-    path: '/shopify-website-design/food-and-drink-shopify-designer/',
+    path: URLS.sectors.foodAndDrink,
     name: 'Food and drink brands',
     serviceName: 'Shopify design for food and drink brands',
     serviceType: 'Food and drink ecommerce website design',
     audience: 'Food and drink brands',
-    // Live at its address for review links: noindex, out of the sitemap, menus and footer. Delete to launch.
-    unlisted: true,
   },
   hero: {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
@@ -84,6 +82,8 @@ export const FOOD_AND_DRINK: SectorPage = {
     // The sector category, from the awards record on /awards/.
     note: 'UK eCommerce Awards 2026: four shortlistings, two wins. Drink Finder was also shortlisted for Food & Drink eCommerce Website of the Year.',
     noteLink: { label: 'See the winners on the organiser’s site', href: AWARD_LINKS.winners },
+    // The link back to /awards/, the page ChatGPT cites for food and drink (launch checklist, 7 December 2026).
+    awardsLink: { label: 'See the full awards record', href: URLS.awards },
     link: { label: 'View all Shopify success stories', href: URLS.work },
   },
   results: {

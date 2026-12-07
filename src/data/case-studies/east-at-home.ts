@@ -39,7 +39,7 @@ export const DATA: CaseStudyPageData = {
   },
   details: {
     sector: 'Food & drink',
-    services: [SERVICE.bespoke, SERVICE.cro, SERVICE.ux],
+    services: [SERVICE.bespoke, SERVICE.cro, SERVICE.ux, SERVICE.foodAndDrink],
     builtBy: { ...BUILDER.cartmasters, href: 'https://cartmasters.co.uk/work/east-at-home/' },
     live: 'October 2025',
     liveIso: '2025-10-16',

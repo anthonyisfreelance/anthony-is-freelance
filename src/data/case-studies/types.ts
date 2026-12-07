@@ -129,6 +129,8 @@ export const SERVICE = {
   migrations: { label: 'Migrations', href: URLS.migrations },
   subscriptions: { label: 'Subscriptions', href: URLS.subscriptions },
   theme: { label: 'Theme customisations', href: URLS.theme },
+  // A sector page, listed last, with the sector anchor (food and drink launch, 7 December 2026).
+  foodAndDrink: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
 };
 
 /** Developers who can be named on a case study (1 November 2026). Tim's builds credit Cartmasters, never Tim. */

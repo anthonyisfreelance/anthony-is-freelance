@@ -29,8 +29,9 @@ export interface SectorPage {
   /** The H1 has no eyebrow on sector pages: the sector claim is the whole heading. */
   hero: { heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; trust: Tile[] };
   /** facts: one short list per store under the cards (what it sells, who buys, the project, what was designed), in plain text so it can be quoted.
-   *  note: a short line under them; noteLink: the organiser's winners page, so the awards can be checked. */
-  work: { eyebrow: string; heading: string; cards: Card[]; facts?: { client: string; rows: { label: string; value: string }[] }[]; note?: string; noteLink?: Link; link?: Link };
+   *  note: a short line under them; noteLink: the organiser's winners page, so the awards can be checked;
+   *  awardsLink: the site's own /awards/ page, beside it. */
+  work: { eyebrow: string; heading: string; cards: Card[]; facts?: { client: string; rows: { label: string; value: string }[] }[]; note?: string; noteLink?: Link; awardsLink?: Link; link?: Link };
   /** Big blue numbers beside a photo, as the homepage results section. Each figure carries its window and source. */
   /** groups: one per store, titled with the store and the kind of project (a migration, a redesign), so each figure sits under what produced it. */
   results?: { eyebrow: string; heading: string; image: ImageMetadata; imageAlt?: string; groups: { title: string; items: { number: string; label: string; caption: string }[] }[] };
