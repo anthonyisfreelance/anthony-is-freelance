@@ -1,9 +1,10 @@
 // Food and drink sector page (27 November 2026; launched 7 December 2026). The template is SectorPage.astro.
 //
-// Voice (27 November 2026): authoritative, almost no "I". The results and the clients are the subject of
-// each sentence, and Anthony is named where "I" would have been. Every line is a fact from the two case
-// studies: no slogans, nothing that couldn't be checked. Headings carry the message, so most sections
-// have no body copy under them. More proof, more celebration: big numbers, award wins, client photos.
+// Voice (7 December 2026): first person, as on the rest of the site, and talking to the reader ("you", "your store").
+// It was third person from 27 November ("Anthony", "him"); he found that inconsistent with every other page.
+// Every line is still a fact from the two case studies: no slogans, nothing that couldn't be checked.
+// Who builds it follows the wording signed off for running order step 7: count the things there is one of
+// (one call, one brief, one timeline, one project), never the quotes. Never "separately", "one quote" or "one invoice".
 //
 // Six rules keep this page off the homepage's broad terms (agreed 27 November 2026):
 //   1. "Designer" always has the sector attached. Never "Shopify designer UK" or "Shopify expert".
@@ -46,16 +47,17 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. No one else won both. You get a complete store, designed and built. Agencies bring him in to lead the design.',
+      'I’m Anthony Bliss, a freelance Shopify designer for food and drink brands. In 2026 two stores I designed won UK eCommerce Awards: Drink Finder took UK eCommerce Website of the Year and East at Home took UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
     imageAlt: '',
+    // What a founder asks first: cost, time and who builds it. The awards, the Google rating and the years are in
+    // the bar at the top of every page, so they are not repeated here (7 December 2026). Each fact links to its proof.
     trust: [
-      { text: 'Winner: UK eCommerce Website of the Year 2026', href: URLS.caseStudies.drinkFinder },
-      { text: 'Winner: UK User Experience of the Year 2026', href: URLS.caseStudies.eastAtHome },
-      GOOGLE_RATING,
-      { text: '20+ years of brand and ecommerce experience', href: URLS.about },
+      { text: 'Design from £5,000 + VAT', href: '#services' },
+      { text: 'East at Home: live in sixteen weeks', href: '/articles/how-long-does-a-shopify-redesign-take/' },
+      { text: 'Designed and built as one project', href: '#questions' },
     ],
   },
   work: {
@@ -86,7 +88,7 @@ export const FOOD_AND_DRINK: SectorPage = {
       },
     ],
     // The sector category, from the awards record on /awards/.
-    note: 'UK eCommerce Awards 2026: four shortlistings and two wins. Anthony Bliss was the only independent designer on the shortlist.',
+    note: 'UK eCommerce Awards 2026: four shortlistings and two wins. I was the only independent designer on the shortlist.',
     noteLink: { label: 'See the winners on the organiser’s site', href: AWARD_LINKS.winners },
     // The link back to /awards/, the page ChatGPT cites for food and drink (launch checklist, 7 December 2026).
     awardsLink: { label: 'See the full awards record', href: URLS.awards },
@@ -125,7 +127,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // Every answer is a fact from the two case studies.
     eyebrow: 'Food and drink Shopify problems, solved',
     heading: 'Which of these is costing your store orders?',
-    intro: 'Eight problems food and drink stores run into, and what Anthony designed to fix each one.',
+    intro: 'Eight problems food and drink stores run into, and what I designed to fix each one.',
     items: [
       { q: 'Too many products to browse on a phone?', a: 'Drink Finder’s mobile menu was designed from scratch around more than 5,000 products, so a Spanish Rioja is a few taps from the home screen.', screen: dfMenu, video: brandVideo('drink-finder', 'work-menu-mobile'), alt: 'The Drink Finder mobile menu, listing wine, whisky, rum, gin and more.' },
       { q: 'Shoppers opening every product to compare?', a: 'On Drink Finder, one switch adds country, region, vintage and style to every card, so they compare without leaving the page.', innovation: 'comparison-toggle' },
@@ -176,7 +178,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
     // The quotes and who builds, in the wording agreed for the site on 1 December 2026 (one fixed quote for the design and
     // one for the build, given together; long-standing build partners), in the third person and without naming the developers.
-    note: 'You get one fixed quote for the design and one for the build, together, before anything starts. Anthony designs every screen, his long-standing build partners build it, and he checks every screen before launch. They know how he designs, he knows how they build, and nothing gets lost in the handover. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
+    note: 'The starting prices here are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. You see the full cost before anything starts, and from there it is one project with one timeline. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
@@ -185,16 +187,17 @@ export const FOOD_AND_DRINK: SectorPage = {
     // (food and drink, freelance or agency, cost, migration, a stalled conversion rate), answered with the proof.
     items: [
       {
-        q: 'Who designs the best Shopify stores for food and drink brands?',
-        a: ['Anthony Bliss, an independent Shopify designer in Cornwall. He designed Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. Both sell food and drink, and Website of the Year is judged against stores from every sector.'],
+        // The question as buyers put it to AI assistants (insights prompt 32; 0 of 15 on 7 December 2026, the before number).
+        q: 'Who designs Shopify stores for UK food and drink brands?',
+        a: ['I do. I’m Anthony Bliss, a freelance designer based in Cornwall, and I designed the Shopify stores for Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. Both sell food and drink, and Website of the Year is judged against stores from every sector.'],
       },
       {
         q: 'How much does a food and drink Shopify website cost?',
-        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. The build is quoted alongside the design, so you get one fixed quote for each, together, before anything starts.'],
+        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. One call, one brief, one timeline. My build partner and I price your store from the same brief, at the same time, so you know the full cost before anything starts.'],
       },
       {
         q: 'Should a food and drink brand hire a freelancer or an agency?',
-        a: ['Hire for who designs the screens. Anthony Bliss designs every screen himself, his long-standing build partners build it, and he checks every screen before launch. He was the only independent designer on the 2026 UK eCommerce Awards shortlist and came away with two wins. Agencies also bring him in to lead the design on their own projects.'],
+        a: ['Hire for who designs the screens. I design every screen myself, my long-standing build partners build it, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project. I was the only independent designer on the 2026 UK eCommerce Awards shortlist and came away with two wins. Agencies also bring me in to lead the design on their own projects.'],
       },
       {
         q: 'Can a store migrate to Shopify without losing its regulars?',
@@ -211,7 +214,7 @@ export const FOOD_AND_DRINK: SectorPage = {
       {
         q: 'Can one Shopify store sell to retail and wholesale customers?',
         // Jon Wigmore’s words are from his testimonial (src/data/testimonials.ts).
-        a: ['Yes. Drink Finder serves retail and trade buyers from one Shopify store. In Jon Wigmore’s words, it handles “the distinct functional requirements for wine vs. spirits” and “wholesale and retail channels”.'],
+        a: ['Yes. Drink Finder serves retail and trade buyers from one Shopify store. In Jon Wigmore’s words, it handles “the distinct functional requirements for wine vs. spirits”, “wholesale and retail channels” and “complex shipping metrics”.'],
       },
       {
         q: 'How long does a food and drink Shopify store take?',
@@ -222,8 +225,8 @@ export const FOOD_AND_DRINK: SectorPage = {
   },
   cta: {
     eyebrow: 'Start a food and drink project',
-    heading: 'Make yours the next winner.',
-    intro: 'Tell Anthony what you sell and where your store is now. A few lines is plenty to start.',
+    heading: 'What’s holding your store back?',
+    intro: 'Tell me what you sell and where your store is now. A few lines is plenty to start.',
   },
   sticky: {
     heading: 'Need help with your food and drink store?',

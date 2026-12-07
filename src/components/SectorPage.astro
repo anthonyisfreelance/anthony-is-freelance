@@ -93,7 +93,7 @@ const services = (p.services?.items ?? []).map((it) => {
     </section>
 
     <!-- Trust: plain text, no tiles, spaced across the page (7 December 2026). -->
-    <section class="px-margin pt-section-sm" aria-label="Awards and experience">
+    <section class="px-margin pt-section-sm" aria-label="Price, timeline and how a project runs">
       <TrustTiles items={p.hero.trust} plain />
     </section>
 
@@ -279,7 +279,7 @@ const services = (p.services?.items ?? []).map((it) => {
 
     <!-- Services: the services hub's cards, with a line written for this sector and the hub's prices. -->
     {services.length > 0 && (
-      <section class="px-margin pt-section">
+      <section id="services" class="scroll-mt-6 px-margin pt-section">
         <!-- Straight after the full-width photo: no rule and no extra space above (7 December 2026). -->
         <div class:list={[!strips[1] && 'border-t border-line pt-section']}>
           <SectionIntro eyebrow={p.services!.eyebrow} heading={p.services!.heading}>
