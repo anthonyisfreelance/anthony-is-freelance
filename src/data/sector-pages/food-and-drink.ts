@@ -3,7 +3,7 @@
 // Voice (7 December 2026): first person, as on the rest of the site, and talking to the reader ("you", "your store").
 // It was third person from 27 November ("Anthony", "him"); he found that inconsistent with every other page.
 // The one exception is the hero intro: its first two sentences name him ("Anthony Bliss designs..."), as at launch,
-// because he found that stronger as a brand claim. The rest of the intro is first person (his pick, 7 December 2026). No "him" anywhere.
+// because he found that stronger as a brand claim. The intro ends on the step 7 line, "One call, one brief, one timeline." (he found the longer who-builds-it ending odd in the hero; that detail lives in the prices note and the FAQs). No "him" anywhere.
 // Every line is still a fact from the two case studies: no slogans, nothing that couldn't be checked.
 // Who builds it follows the wording signed off for running order step 7: count the things there is one of
 // (one call, one brief, one timeline, one project), never the quotes. Never "separately", "one quote" or "one invoice".
@@ -49,7 +49,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get a finished, built store. I design every screen, my long-standing build partners build it, and we run it together, so for you it is one project.',
+      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get the whole store, designed and built. One call, one brief, one timeline.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
