@@ -131,9 +131,6 @@ export const SERVICES_GRID = {
   heading: 'Eight services, and how they have got results',
   intro: "Each of the eight Shopify design services below says who it's for, how it's priced and where it has worked.",
   note: 'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
-  // The one text link to a sector page on the hub (food and drink launch, 7 December 2026). No "By sector"
-  // section until the second sector page is live.
-  sectorLink: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
 };
 
 // Situation guide. `links` are woven into the paragraph where the service is named.
@@ -278,6 +275,12 @@ export const HUB_FAQS = {
     {
       q: 'Do you design international Shopify stores?',
       a: ['Yes. I design how shoppers choose their country, and where that selector sits depends on how many of your customers need it: the header, inside the menu or the footer. [Projektityyny](/work/projektityyny/) sells to 50 countries through Shopify Markets, with the selector in the menu and again in the footer. [Wide Fit Shoes](/work/wide-fit-shoes/) runs separate UK and US stores from one design system.'],
+    },
+    {
+      // The hub's one link to a sector page, as a buyer's question (7 December 2026; was a lone link under the
+      // "Eight services" heading). No "By sector" section until the second sector page is live.
+      q: 'Do you design for food and drink brands?',
+      a: [`Yes. Both of my 2026 award winners sell food and drink: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year. See [Shopify design for food and drink brands](${URLS.sectors.foodAndDrink}).`],
     },
   ],
 };
