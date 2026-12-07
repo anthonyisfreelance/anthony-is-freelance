@@ -122,17 +122,19 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     </section>
 
     <!-- Trust row -->
-    <section class="px-margin pt-large lg:pt-[40px]" aria-label="Why clients choose this service">
+    <!-- The same space above and below the trust facts (7 December 2026). -->
+    <section class="px-margin pt-section-sm" aria-label="Why clients choose this service">
       <TrustTiles items={p.trust.map((text) => ({ text }))} />
     </section>
-    {after('trust').map((x) => <ServiceExtra item={x} />)}
+    {after('trust').map((x, i) => <ServiceExtra item={x} afterTrust={i === 0} />)}
 
     <!-- What's included, and who it's for. List items in Label/Eyebrow type (Figma 48277:2856, feedback #131). -->
-    <section id="whats-included" class="px-margin pt-section">
+    <section id="whats-included" class:list={['px-margin', after('trust').length === 0 ? 'pt-section-sm' : 'pt-section']}>
       <div class="grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
         {[p.included, p.fit].map((block, b) => (
           <div id={b === 1 ? 'right-fit' : undefined}>
-            <h2 class:list={[h3caps, 'border-t border-line pt-section']}>{block.heading}</h2>
+            {/* Straight after the trust facts, the first heading's rule is dropped below 1024px: the trust group's own rule is the divider. */}
+            <h2 class:list={[h3caps, b === 0 && after('trust').length === 0 ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section']}>{block.heading}</h2>
             <!-- Boxes sit flush, a hairline above every box but the first (Figma 47997:13593, feedback #273). -->
             <ul class="mt-large flex flex-col lg:mt-10">
               {block.items.map((item, i) => (

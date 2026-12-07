@@ -40,6 +40,9 @@ export interface SectorPage {
   /** intro: short lines under the heading naming what the stores were designed for. */
   innovations?: { eyebrow: string; heading: string; intro?: string[]; items: { client: string; title: string; body: string }[]; link?: Link };
   quotes?: { eyebrow: string; heading: string; items: { quote: string; cite: string; logo?: string; href?: string }[] };
+  /** The buyer's problems as questions, each answered with what was designed for a named store (7 December 2026).
+   *  A tile shows either its own screen and recording, or an innovation's (by slug). No links on the tiles. */
+  problems?: { eyebrow: string; heading: string; intro?: string; items: { q: string; a: string; screen?: ImageMetadata; video?: string; alt?: string; innovation?: string }[]; link?: Link };
   /** An image grid, as the services hub's service cards: a phone screen from a live store on each tile. */
   sells?: { eyebrow: string; heading: string; items: { client: string; title: string; body: string; screen: ImageMetadata; video?: string; alt: string; href?: string }[] };
   /** The homepage logo block with its own heading. Sector clients first, then the wider list. */

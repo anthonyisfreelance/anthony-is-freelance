@@ -5,8 +5,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Heading from './Heading.astro';
 import type { Extra } from '../data/service-pages/types';
-interface Props { item: Extra }
-const { item: x } = Astro.props;
+// afterTrust: the section straight after the trust facts. Below 1024px the trust group's own rule is the divider, so this one's is dropped.
+interface Props { item: Extra; afterTrust?: boolean }
+const { item: x, afterTrust = false } = Astro.props;
+const rule = afterTrust ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section';
 const cell = 't-label tracking-[0.02em]';
 // Each logo fills its tile, 48px in (32px on phones) from whichever edge it reaches first. Width and height come from the viewBox.
 const logos = x.kind === 'logos'
@@ -27,9 +29,9 @@ const logos = x.kind === 'logos'
     </div>
   </section>
 ) : (
-  <section id={x.id} class="px-margin pt-section">
+  <section id={x.id} class:list={['px-margin', afterTrust ? 'pt-section-sm' : 'pt-section']}>
     <!-- Text sections: heading in the left half, copy in the right on desktop (#295, #296). -->
-    <div class:list={['border-t border-line pt-section', x.kind === 'text' && 'flex flex-col gap-loose lg:grid lg:grid-cols-2 lg:gap-gutter']}>
+    <div class:list={[rule, x.kind === 'text' && 'flex flex-col gap-loose lg:grid lg:grid-cols-2 lg:gap-gutter']}>
       <div class:list={[x.kind === 'table' && 'lg:w-[676px]']}>
         <Heading eyebrow={x.eyebrow}>{x.heading}</Heading>
       </div>
