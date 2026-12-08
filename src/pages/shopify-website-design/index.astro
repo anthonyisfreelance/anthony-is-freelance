@@ -116,29 +116,32 @@ const catalog = {
       <div class="grid gap-gutter border-t border-line pt-4 lg:grid-cols-2">
         <div class="pt-section lg:sticky lg:top-0 lg:self-start">
           <Heading eyebrow={SITUATIONS.eyebrow}>{SITUATIONS.heading}</Heading>
-          <p class="t-body mt-loose text-muted">{SITUATIONS.intro}</p>
+          <p class="t-body mt-loose text-pretty text-muted lg:max-w-[676px]">{SITUATIONS.intro}</p>
         </div>
         <ul class="flex flex-col gap-section-sm pt-large lg:gap-large lg:pt-section">
           {SITUATIONS.items.map((it, i) => (
             <li id={'id' in it ? it.id : undefined} class:list={['flex scroll-mt-6 items-start gap-grid', i > 0 && 'border-t border-line pt-section-sm lg:pt-large']}>
-              <div class="grid flex-1 gap-x-grid gap-y-3 sm:grid-cols-[minmax(0,0.75fr)_minmax(0,1fr)]">
-                <h3 class="t-h5 uppercase text-ink">“{it.quote}”</h3>
-                <div>
-                  <p class="t-body text-muted">
+              <!-- The buyer's question, then the answer and proof underneath it (Anthony, 8 December 2026). The answer and proof stop at 676px, the hero intro width, so lines stay short on big screens and no word is left alone on a line. On desktop the proof photo and figure sit side by side. -->
+              <div class="flex flex-1 flex-col gap-loose">
+                <h3 class="t-h3 text-ink">{it.quote}</h3>
+                <div class="lg:max-w-[676px]">
+                  <p class="t-body text-pretty text-muted">
                     {it.body.map((part) => part.href ? <a href={part.href} class="text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
                   </p>
                   {'proof' in it && (() => {
                     const photo = brandImage(it.proof.brand, it.proof.image);
                     return (
-                      <a href={it.proof.href} class="hover-card mt-loose block" data-proof-card>
+                      <a href={it.proof.href} class="hover-card mt-loose block lg:grid lg:grid-cols-2 lg:items-end lg:gap-x-grid" data-proof-card>
                         {photo && (
                           <div class="relative aspect-video overflow-hidden bg-line">
-                            <Image src={photo} alt={altFor(photo)} widths={[320, 480, 700]} width={Math.min(700, photo.width)} sizes="(min-width: 1024px) 22vw, calc(100vw - 32px)" quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'position' in it.proof ? `object-position: ${it.proof.position}` : undefined} />
+                            <Image src={photo} alt={altFor(photo)} widths={[320, 480, 700]} width={Math.min(700, photo.width)} sizes="(min-width: 1024px) 330px, calc(100vw - 32px)" quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'position' in it.proof ? `object-position: ${it.proof.position}` : undefined} />
                           </div>
                         )}
-                        {it.proof.number && <p class="t-number mt-loose">{it.proof.number}</p>}
-                        <p class="t-h7 mt-2 text-ink">{it.proof.label}</p>
-                        <p class="t-label mt-2 border-t border-line pt-2 tracking-[0.02em] text-muted">{it.proof.caption}</p>
+                        <div>
+                          {it.proof.number && <p class="t-number mt-loose lg:mt-0">{it.proof.number}</p>}
+                          <p class="t-h7 mt-2 text-ink">{it.proof.label}</p>
+                          <p class="t-label mt-2 border-t border-line pt-2 tracking-[0.02em] text-muted">{it.proof.caption}</p>
+                        </div>
                       </a>
                     );
                   })()}
