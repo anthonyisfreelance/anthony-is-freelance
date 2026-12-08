@@ -35,7 +35,9 @@ import Showreel from '../Showreel.astro';
         </div>
       </div>
 
-      <section aria-label="Success stories" class="pt-12 lg:pt-0">
+      <!-- Phones and tablets: a full section gap (80px) between the hero links and the success stories,
+           up from 48px (Anthony, 8 December 2026). Desktop: none, the centred hero provides it. -->
+      <section aria-label="Success stories" class="pt-section lg:pt-0">
         <div class="flex flex-col gap-grid-lg">
           <SectionIntro eyebrow={STORIES.eyebrow} heading={STORIES.heading} split={false}>
             <TextLink slot="links" href={STORIES.link.href}>{STORIES.link.label}</TextLink>
