@@ -13,7 +13,8 @@
 //   - Insights: the prompts the assistants answer without naming him, from each one's latest run.
 //     Read from the database; nothing is asked again, so it costs no OpenAI, Gemini or Perplexity.
 //
-// Scoring is one Claude call a scan (Sonnet 5.5 on ANTHROPIC_API_KEY, the key insights already has).
+// Scoring is one Claude call a scan (Sonnet 5.5 on ANTHROPIC_API_KEY, the key insights already has),
+// with the report's shape set by structured outputs.
 // Three gates (he has a real project behind it; it doesn't fight one of his pages; it's OK to
 // publish) and five marks out of 2 (demand, buyer fit, answer gap, insights gap, balance). What it
 // cost is saved with the scan and shown on the page.
@@ -195,47 +196,58 @@ For each gap: a title written as the question people ask, the question ids it gr
 
 Return at most 8 gaps, best first, and up to 8 rejected groups as examples. Write in British English, plainly, with no em dashes.`;
 
-const TOOL = {
-  name: 'report_gaps',
-  description: 'Report the gaps worth filling and the groups rejected.',
-  input_schema: {
-    type: 'object',
-    properties: {
-      gaps: {
-        type: 'array',
-        maxItems: 8,
-        items: {
-          type: 'object',
-          properties: {
-            title: { type: 'string' },
-            questions: { type: 'array', items: { type: 'string' } },
-            outcome: { type: 'string', enum: Object.keys(OUTCOMES) },
-            demand: { type: 'integer', minimum: 0, maximum: 2 },
-            buyer: { type: 'integer', minimum: 0, maximum: 2 },
-            answer_gap: { type: 'integer', minimum: 0, maximum: 2 },
-            insights_gap: { type: 'integer', minimum: 0, maximum: 2 },
-            balance: { type: 'integer', minimum: 0, maximum: 2 },
-            project: { type: 'string' },
-            page: { type: 'string' },
-            why: { type: 'string' },
-            threads: { type: 'array', items: { type: 'string' } },
-          },
-          required: ['title', 'questions', 'outcome', 'demand', 'buyer', 'answer_gap', 'insights_gap', 'balance', 'project', 'page', 'why', 'threads'],
-        },
-      },
-      rejected: {
-        type: 'array',
-        maxItems: 8,
-        items: {
-          type: 'object',
-          properties: { title: { type: 'string' }, questions: { type: 'array', items: { type: 'string' } }, reason: { type: 'string' } },
-          required: ['title', 'questions', 'reason'],
-        },
-      },
-    },
-    required: ['gaps', 'rejected'],
+// The report's shape. Sonnet 5.5 refuses a forced tool call (tool_choice "tool" or "any"), so the
+// schema goes in output_config.format (structured outputs) and the answer comes back as JSON text.
+// Ranges and list lengths are enforced in cleanReport, not here.
+const obj = (properties) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
+const strs = { type: 'array', items: { type: 'string' } };
+export const REPORT_SCHEMA = obj({
+  gaps: {
+    type: 'array',
+    items: obj({
+      title: { type: 'string' },
+      questions: strs,
+      outcome: { type: 'string', enum: Object.keys(OUTCOMES) },
+      demand: { type: 'integer' },
+      buyer: { type: 'integer' },
+      answer_gap: { type: 'integer' },
+      insights_gap: { type: 'integer' },
+      balance: { type: 'integer' },
+      project: { type: 'string' },
+      page: { type: 'string' },
+      why: { type: 'string' },
+      threads: strs,
+    }),
   },
-};
+  rejected: { type: 'array', items: obj({ title: { type: 'string' }, questions: strs, reason: { type: 'string' } }) },
+});
+
+// The request to Claude, kept apart so the tests can check its shape.
+export function gapsRequest(model, input) {
+  return {
+    model,
+    max_tokens: 16000,
+    system: GAPS_INSTRUCTIONS,
+    messages: [{ role: 'user', content: input }],
+    output_config: { format: { type: 'json_schema', schema: REPORT_SCHEMA } },
+  };
+}
+
+// The JSON report from Claude's reply: the last text block (thinking blocks come first).
+export function readGapsReport(json) {
+  const text = (json?.content || []).filter((c) => c.type === 'text').map((c) => c.text).pop() || '';
+  try {
+    return JSON.parse(text);
+  } catch {
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) {
+      try {
+        return JSON.parse(m[0]);
+      } catch {}
+    }
+    throw new Error(json?.stop_reason === 'max_tokens' ? 'Claude ran out of room before finishing the report.' : 'Claude did not return the gaps report.');
+  }
+}
 
 // What the scorer reads: his notes, his pages and the questions, one a line with its id.
 export function scanInput({ work, pages, questions, today }) {
@@ -298,21 +310,12 @@ async function askClaude(env, input) {
   const res = await fetch(env.ANTHROPIC_URL || ANTHROPIC, {
     method: 'POST',
     headers: { 'x-api-key': String(env.ANTHROPIC_API_KEY).trim(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model,
-      max_tokens: 6000,
-      system: GAPS_INSTRUCTIONS,
-      messages: [{ role: 'user', content: input }],
-      tools: [TOOL],
-      tool_choice: { type: 'tool', name: TOOL.name },
-    }),
+    body: JSON.stringify(gapsRequest(model, input)),
     signal: AbortSignal.timeout(170000),
   });
   if (!res.ok) throw new Error(claudeProblem(res.status, await res.text().catch(() => '')).message);
   const json = await res.json();
-  const block = (json.content || []).find((c) => c.type === 'tool_use' && c.name === TOOL.name);
-  if (!block) throw new Error('Claude did not return the gaps report.');
-  return { raw: block.input, usage: { input: json.usage?.input_tokens || 0, output: json.usage?.output_tokens || 0 }, model: String(json.model || model).slice(0, 80) };
+  return { raw: readGapsReport(json), usage: { input: json.usage?.input_tokens || 0, output: json.usage?.output_tokens || 0 }, model: String(json.model || model).slice(0, 80) };
 }
 
 /* ---------- Scans ---------- */

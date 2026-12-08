@@ -30,7 +30,7 @@ import { dataCheck, periodFrom, ga4Requests, runAudit, goalOf, trafficOf } from 
 import { signedAssertion, readReport, readKey } from './google.js';
 import { ga4ReportPage, ga4Tab, trafficSection } from './ga4view.js';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { readDiscourse, cleanReport, costOf, scanInput, gapsPage, briefOf, gapKey, fakeReport } from './gaps.js';
+import { readDiscourse, cleanReport, costOf, scanInput, gapsPage, briefOf, gapKey, fakeReport, gapsRequest, readGapsReport } from './gaps.js';
 
 let passed = 0;
 let failed = 0;
@@ -1318,6 +1318,18 @@ await test('content gaps: the report keeps known questions, marks in range and t
   assert.deepEqual(r.gaps[1].threads, [], 'two threads across all gaps at most');
   assert.equal(r.gaps[0].key, 'high one');
   assert.equal(r.rejected[0].reason, 'Buyer fit');
+});
+
+await test('content gaps: the Claude request uses structured outputs, never a forced tool call', () => {
+  const r = gapsRequest('claude-sonnet-5-5', 'x');
+  assert.equal(r.tool_choice, undefined);
+  assert.equal(r.tools, undefined);
+  assert.equal(r.output_config.format.type, 'json_schema');
+  assert.equal(r.output_config.format.schema.additionalProperties, false);
+  assert.deepEqual(r.output_config.format.schema.required, ['gaps', 'rejected']);
+  const report = { gaps: [], rejected: [{ title: 'T', questions: [], reason: 'R' }] };
+  assert.deepEqual(readGapsReport({ content: [{ type: 'thinking', thinking: '...' }, { type: 'text', text: JSON.stringify(report) }] }), report, 'thinking blocks are skipped');
+  assert.throws(() => readGapsReport({ content: [{ type: 'text', text: 'no json' }], stop_reason: 'max_tokens' }), /ran out of room/);
 });
 
 await test('content gaps: cost from tokens, and what the scorer reads', () => {
