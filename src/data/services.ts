@@ -11,10 +11,11 @@ import thameen from '../assets/brands/thameen/bottles.jpg';
 // Situation guide photos: none of them appears anywhere else on the hub (Anthony, 8 December 2026).
 import hartnackCard from '../assets/brands/hartnack-and-co/card.jpg';
 import drinkFinderCard from '../assets/brands/drink-finder/card.jpg';
-import thameenFlowers from '../assets/brands/thameen/showcase-photo.jpg';
+import whistlefishPrint from '../assets/brands/whistlefish/showcase-photo.jpg';
 import eastAtHomeCard from '../assets/brands/east-at-home/card.jpg';
 import vineyard from '../assets/brands/drink-finder/vineyard.jpg';
-import firstStore from '../assets/site/success-stories.jpg';
+// Not the floral apron photo: that one is Whistlefish's, and Whistlefish is the redesign card's proof.
+import firstStore from '../assets/site/services-section.jpg';
 
 export const HUB_META = {
   title: 'Shopify Website Design Services UK | Anthony is Freelance',
@@ -147,18 +148,21 @@ export const SITUATIONS = {
   eyebrow: 'Shopify store design services',
   heading: 'Which service is right for your store?',
   intro:
-    "Most Shopify brands come to me with one of these questions, and each one points to a different service. If the smaller job is the right one, I'll say so.",
+    "Most founders come to me with one of these questions about their Shopify store. Each one points to a different service, and the right one depends on your business, so that's where I start.",
   items: [
     {
       quote: 'Do I need a bespoke Shopify store or a theme customisation?',
       photo: hartnackCard,
+      // Both routes described by who they suit, bespoke first. Never one as the cheaper stand-in for the
+      // other (Anthony, 8 December 2026: the old copy put bespoke down and celebrated themes).
       body: [
-        { text: 'A ' }, { text: 'theme customisation', href: URLS.theme },
-        { text: " usually does the job for far less than a rebuild. If every new idea still needs a workaround, that's when " },
-        { text: 'bespoke store design', href: URLS.bespoke }, { text: ' pays for itself.' },
+        { text: "It depends on your business and where it's heading. " },
+        { text: 'Bespoke store design', href: URLS.bespoke },
+        { text: ' is for a range, product or brand that needs a shopping journey no theme has, designed from scratch around how your customers buy. A ' },
+        { text: 'theme customisation', href: URLS.theme }, { text: ' suits a tighter budget, and a premium theme is often a great starting point.' },
       ],
       proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
-      href: URLS.theme,
+      href: URLS.bespoke,
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
@@ -172,14 +176,17 @@ export const SITUATIONS = {
     },
     {
       quote: 'Does my store need a full Shopify redesign?',
-      photo: thameenFlowers,
+      photo: whistlefishPrint,
       body: [
-        { text: "A dated store doesn't always need rebuilding. A premium " },
-        { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
-        { text: 'brand refined', href: URLS.branding }, { text: ', is usually the quicker win.' },
+        // The case for a redesign is the data (Anthony, 8 December 2026): it decides the journeys and UX
+        // decisions that will mean the most to the customer.
+        { text: 'If you have the data, yes. Your analytics show where customers get stuck, so the journeys and UX decisions in a redesign are made where they will mean the most to your customers. I start with your numbers and what the business needs, then design it as a ' },
+        { text: 'bespoke store', href: URLS.bespoke }, { text: ' or a ' },
+        { text: 'theme customisation', href: URLS.theme }, { text: '.' },
       ],
-      proof: { client: 'Thameen London', href: '/work/thameen-london/', brand: 'thameen', image: 'card', number: undefined, label: 'Thameen London', caption: 'A premium theme, pushed hard, that the team runs themselves. Live March 2026.' },
-      href: URLS.theme,
+      // Whistlefish as the bespoke redesign proof (Anthony, 8 December 2026). Wording as the work page states it.
+      proof: { client: 'Whistlefish', href: '/work/whistlefish/', brand: 'whistlefish', image: 'card', number: undefined, label: 'Whistlefish', caption: 'A bespoke Shopify 2.0 redesign their own team now builds on. Live April 2025.' },
+      href: URLS.bespoke,
     },
     {
       quote: 'Why is my Shopify conversion rate low?',

@@ -112,7 +112,8 @@ const catalog = {
 
     <!-- Situation guide: a card grid like the services above (Anthony, 8 December 2026). Each card is the
          buyer's question, the answer, then the proof. Every photo is one the page doesn't show elsewhere.
-         The card's rows join the grid's rows (cards-align), so questions, answers and proof sit level. -->
+         The card's rows join the grid's rows (cards-align), so questions, answers and proof sit level.
+         In the proof, the figure has its own column (about 30%) with the label and source beside it. -->
     <section class="px-margin pt-section">
       <div class="border-t border-line pt-4">
         <div class="pt-section">
@@ -136,10 +137,12 @@ const catalog = {
                     {it.body.map((part) => part.href ? <a href={part.href} class="relative text-ink underline underline-offset-4 hover:decoration-2">{part.text}</a> : part.text)}
                   </p>
                   {'proof' in it ? (
-                    <a href={it.proof.href} class="mt-loose block border-t border-line pt-loose hover:opacity-80" data-proof-card>
-                      {it.proof.number && <span class="t-number block">{it.proof.number}</span>}
-                      <span class="t-h7 mt-2 block text-ink">{it.proof.label}</span>
-                      <span class="t-label mt-2 block tracking-[0.02em] text-muted">{it.proof.caption}</span>
+                    <a href={it.proof.href} class:list={['mt-loose border-t border-line pt-loose hover:opacity-80', it.proof.number ? 'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-grid' : 'block']} data-proof-card>
+                      {it.proof.number && <span class="t-number block min-w-[30%] text-[length:calc(var(--type-number)*0.7)]">{it.proof.number}</span>}
+                      <span class="block">
+                        <span class="t-h7 block text-ink">{it.proof.label}</span>
+                        <span class="t-label mt-2 block tracking-[0.02em] text-muted">{it.proof.caption}</span>
+                      </span>
                     </a>
                   ) : <div />}
                 </div>
