@@ -12,10 +12,10 @@ import thameen from '../assets/brands/thameen/bottles.jpg';
 import hartnackCard from '../assets/brands/hartnack-and-co/card.jpg';
 // Anthony's pick (8 December 2026), cropped in a little from his original (80% of its width, 16:9).
 import drinkFinderGin from '../assets/brands/drink-finder/gin.jpg';
+import drinkFinderCard from '../assets/brands/drink-finder/card.jpg';
 import whistlefishPrint from '../assets/brands/whistlefish/showcase-photo.jpg';
 // Anthony's pick (8 December 2026): the tikka masala photo already in the East at Home case study.
 import eastAtHomeCurry from '../assets/brands/east-at-home/curry.jpg';
-import vineyard from '../assets/brands/drink-finder/vineyard.jpg';
 import subscriptionsPhoto from '../assets/brands/fuzzball/split-1-photo.jpg';
 
 export const HUB_META = {
@@ -166,7 +166,7 @@ export const SITUATIONS = {
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
-      photo: drinkFinderGin,
+      photo: drinkFinderCard,
       body: [
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'Shopify UX design', href: URLS.ux },
@@ -203,7 +203,7 @@ export const SITUATIONS = {
     },
     {
       quote: 'Is a Shopify migration right for my store?',
-      photo: vineyard,
+      photo: drinkFinderGin,
       body: [
         { text: 'A ' }, { text: 'Shopify migration', href: URLS.migrations },
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
