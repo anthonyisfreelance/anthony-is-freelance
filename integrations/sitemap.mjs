@@ -13,6 +13,11 @@
 // Before the first deploy with this in place (or if the live file can't be read) the starting
 // point is migration/sitemap-dates-seed.json: each page's hash as it stood on 14 November 2026
 // and the date its source last changed in git. A date never moves unless the page really changed.
+//
+// Layout is not content (8 December 2026): a spacing or image-size change rewrites class, style,
+// sizes and srcset attributes on many pages without changing a word. The comparison now uses a second
+// hash, `text`, taken with those attributes and HTML comments removed, so a layout-only deploy leaves
+// every date alone. Pages recorded before `text` existed are compared on the old hash once, then carry both.
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -39,10 +44,18 @@ function contentHash(html) {
     .replace(/<form[\s\S]*?<\/form>/g, '')
     .replace(/\/_astro\/[^"'\s),]+/g, '/_astro/')
     .replace(/\?v=[\w-]+/g, '');
-  return createHash('sha1').update(stable).digest('hex');
+  const sha = (str) => createHash('sha1').update(str).digest('hex');
+  const text = stable
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\s(?:class|style|sizes|srcset)="[^"]*"/g, '');
+  return { hash: sha(stable), text: sha(text) };
 }
 
 async function previousDates(site) {
+  // For checking a build by hand against a saved copy of the dates file.
+  if (process.env.SITEMAP_DATES_FILE) {
+    return { from: process.env.SITEMAP_DATES_FILE, dates: JSON.parse(await readFile(process.env.SITEMAP_DATES_FILE, 'utf8')) };
+  }
   try {
     const res = await fetch(`${site}/${DATES}`, { headers: { 'cache-control': 'no-cache' } });
     if (res.ok) return { from: 'the live site', dates: await res.json() };
@@ -69,9 +82,10 @@ export default function sitemap() {
           if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
           const rel = relative(root, file).split(sep).slice(0, -1).join('/');
           const url = `${site}/${rel ? `${rel}/` : ''}`;
-          const hash = contentHash(html);
+          const { hash, text } = contentHash(html);
           const was = before[url];
-          now[url] = { hash, lastmod: was && was.hash === hash && was.lastmod ? was.lastmod : today };
+          const same = was && was.lastmod && (was.text ? was.text === text : was.hash === hash);
+          now[url] = { hash, text, lastmod: same ? was.lastmod : today };
         }
         const urls = Object.keys(now).sort((a, b) => a.length - b.length || a.localeCompare(b));
         const xml =
