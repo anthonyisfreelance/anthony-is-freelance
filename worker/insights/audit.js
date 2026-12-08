@@ -17,7 +17,7 @@
 // by channel and by country, from the same events.
 
 import { ga4Batch, gscQuery, GoogleError } from './google.js';
-import { db, now, parse } from './db.js';
+import { db, now, parse, countingOf } from './db.js';
 import { namePattern, leftOut } from './text.js';
 import { funnelOf, stepsFor } from './funnel.js';
 
@@ -659,13 +659,52 @@ export async function listAudits(env, brandId) {
 
 // until: only audits run by then (an ISO time), for a page showing an earlier date.
 export async function latestAudit(env, brandId, until = '9999') {
-  const r = await db(env).prepare(`SELECT id, start_date, end_date, data, created_at FROM audits WHERE brand_id = ? AND created_at <= ? ORDER BY created_at DESC, id DESC LIMIT 1`).bind(brandId, until).first();
-  return r ? { ...r, data: parse(r.data, {}) } : null;
+  const r = await db(env).prepare(`SELECT a.id, a.start_date, a.end_date, a.data, a.created_at, b.counting_change FROM audits a JOIN brands b ON b.id = a.brand_id WHERE a.brand_id = ? AND a.created_at <= ? ORDER BY a.created_at DESC, a.id DESC LIMIT 1`).bind(brandId, until).first();
+  return r ? auditRow(r) : null;
 }
 
 export async function getAudit(env, brandId, id) {
-  const r = await db(env).prepare(`SELECT id, start_date, end_date, data, created_at FROM audits WHERE id = ? AND brand_id = ?`).bind(id, brandId).first();
-  return r ? { ...r, data: parse(r.data, {}) } : null;
+  const r = await db(env).prepare(`SELECT a.id, a.start_date, a.end_date, a.data, a.created_at, b.counting_change FROM audits a JOIN brands b ON b.id = a.brand_id WHERE a.id = ? AND a.brand_id = ?`).bind(id, brandId).first();
+  return r ? auditRow(r) : null;
+}
+
+function auditRow({ counting_change, ...r }) {
+  return { ...r, data: countingView(parse(r.data, {}), countingOf(parse(counting_change, null))) };
+}
+
+// GA4 counts differently from a day (a new site, consent, a new tag): a comparison across that day
+// compares two ways of counting, not two periods. So when the day falls between the start of the
+// period before and the end of this one, every GA4 "before" figure is dropped, and with it every
+// GA4 change, everywhere it shows. Search Console is not affected and keeps its comparison.
+// data.counting = { on, what, split } says what was done, for the notes beside the numbers.
+export function countingView(data, counting) {
+  if (!data || !counting?.on || !data.period) return data;
+  const start = data.compare?.start || data.period.start;
+  const split = !!data.compare && counting.on > start && counting.on <= data.period.end;
+  const inside = counting.on > data.period.start && counting.on <= data.period.end;
+  if (!split && !inside) return data;
+  const strip = (v) => {
+    if (Array.isArray(v)) return v.map(strip);
+    if (!v || typeof v !== 'object') return v;
+    const out = {};
+    for (const [k, x] of Object.entries(v)) if (k !== 'before') out[k] = strip(x);
+    return out;
+  };
+  const out = split ? { ...strip({ ...data, search: undefined }), search: data.search, compare: data.compare, movers: [] } : { ...data };
+  if (!data.search) delete out.search;
+  out.counting = { ...counting, split };
+  return out;
+}
+
+// The note beside GA4 numbers when the counting changed: '' when it didn't, in this period.
+export function countingNote(x) {
+  const c = x?.counting;
+  if (!c) return '';
+  const day = new Date(`${c.on}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const why = c.what ? ` ${c.what.replace(/[.\s]+$/, '')}.` : '';
+  return c.split
+    ? `Google Analytics counts differently from ${day}.${why} So visits and ${x.goal?.shop ? 'orders' : 'enquiries'} aren't compared with the period before, because the two periods were counted in different ways. Search Console figures are not affected.`
+    : `Google Analytics counts differently from ${day}, partway through this period.${why} The weeks before and after that day were counted in different ways.`;
 }
 
 // The bit of an audit an AI visibility report carries: visits from AI and from Google search.

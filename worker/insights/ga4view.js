@@ -7,7 +7,7 @@ import { esc, fmtDate, fmtDateTime, masthead, eyebrow, legalFooter, shell, topBa
 import { tabHero, splitLead } from './hero.js';
 import { info } from './info.js';
 import { stat, heading as headingOf } from './parts.js';
-import { RATINGS, THRESHOLDS, numberLabels } from './audit.js';
+import { RATINGS, THRESHOLDS, numberLabels, countingNote } from './audit.js';
 import { ARROWS, tag, bigArrow, words as chgWords, badge } from './tone.js';
 import { FUNNEL_RULES, stepRate, biggestDrop } from './funnel.js';
 
@@ -219,7 +219,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
     const lead = splitLead(headline(x), x.goal.shop ? 'Visits and orders' : 'Visits and enquiries');
     // The dates sit top right (dates.js); the data check is one small line with its About panel.
     const days = Math.round((Date.parse(x.period.end) - Date.parse(x.period.start)) / 86400000) + 1;
-    const check = `<p class="ga-period"><b>${days} days</b>Visits from ${esc(periodWords(x))}.</p><p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>`;
+    const check = `<p class="ga-period"><b>${days} days</b>Visits from ${esc(periodWords(x))}.</p><p class="ov-small ga-check">Data check: ${esc(RATINGS[r]).toLowerCase()}${info('datacheck')}</p>${countingNote(x) ? `<p class="ov-small ga-counting">${esc(countingNote(x))}</p>` : ''}`;
     return `${tabHero({ eyebrow: x.goal.shop ? 'What visits turned into orders' : 'What visits turned into enquiries', title: lead.title, copy: esc(lead.copy), under: check })}
   <section class="summary ga2" aria-label="Summary">
     <div class="ga-cards">${cards.join('')}</div>
@@ -229,7 +229,7 @@ function summary(x, { report = false, checkHref = '#check', value = 0 } = {}) {
     <div class="ga-head">
       <div><p class="ga-when">${rangeShort(x.period.start, x.period.end)}</p>${vs}</div>
       ${checkBadge}
-    </div>
+    </div>${countingNote(x) ? `<p class="ga-counting">${esc(countingNote(x))}</p>` : ''}
     <p class="ga-headline">${esc(headline(x))}</p>
     <div class="ga-cards">${cards.join('')}</div>
   </section>`;
@@ -476,15 +476,16 @@ export function checkSection(x, report) {
   const fnRow = fc ? `<tr><td>${x.goal.shop ? 'Shop steps' : 'Enquiry steps'}${fc.lines.length ? `<ul class="lines">${fc.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}<span class="rule">Affects "Where people drop out" only. Each step needs its GA4 event (${x.goal.shop ? 'view_item, add_to_cart, begin_checkout, purchase' : 'the enquiry\'s key event'}), and no step can be reached by more visits than the one before it.</span></td><td>${fc.lines.length ? `${fc.lines.length} to fix` : 'All tracked'}</td><td class="r"><span class="lvl ${LEVEL[fc.level][1]}">${LEVEL[fc.level][0]}</span></td></tr>` : '';
   const how = x.goal.reason ? `<p class="sec-note">${esc(x.goal.reason)}</p>` : '';
   const also = x.check.also.length ? `<h3 class="sub-h">Also seen, below the line</h3><ul class="lines">${x.check.also.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '';
+  const counting = countingNote(x) ? `<p class="sec-note"><b>Counting changed.</b> ${esc(countingNote(x))}</p>` : '';
   return `<section class="sec full" id="check"><h2>Data check</h2>
-    ${how}${tbl(report, '<th>Check</th><th>Found</th><th class="r">Result</th>', rows + nsRow + fnRow, '', 3)}${also}</section>`;
+    ${how}${counting}${tbl(report, '<th>Check</th><th>Found</th><th class="r">Result</th>', rows + nsRow + fnRow, '', 3)}${also}</section>`;
 }
 
 function aiSection(x, report) {
   const shop = x.goal.shop;
   const ai = x.ai;
   const rows = ai.list
-    .map((e) => `<tr><td>${esc(e.name)}</td><td class="r">${num(e.now.sessions)}${chip(change(e.now.sessions, x.compare ? e.before.sessions : null))}</td><td class="r">${num(e.now.conv)}${chip(change(e.now.conv, x.compare ? e.before.conv : null))}</td>${shop ? `<td class="r">${money(e.now.revenue, x.currency)}</td>` : ''}</tr>`)
+    .map((e) => `<tr><td>${esc(e.name)}</td><td class="r">${num(e.now.sessions)}${chip(change(e.now.sessions, x.compare ? e.before?.sessions : null))}</td><td class="r">${num(e.now.conv)}${chip(change(e.now.conv, x.compare ? e.before?.conv : null))}</td>${shop ? `<td class="r">${money(e.now.revenue, x.currency)}</td>` : ''}</tr>`)
     .join('');
   const total = ai.list.length > 1 ? `<tr class="tot"><td>All AI assistants</td><td class="r">${num(ai.now.sessions)}</td><td class="r">${num(ai.now.conv)}</td>${shop ? `<td class="r">${money(ai.now.revenue, x.currency)}</td>` : ''}</tr>` : '';
   const share = x.totals.now.sessions ? ((ai.now.sessions / x.totals.now.sessions) * 100).toFixed(1) : '0';
@@ -553,7 +554,7 @@ function landingSection(x, report) {
 function methodSection(x) {
   const goal = x.goal.shop ? 'Purchasers and transactions are exact counts from GA4, not rounded.' : x.goal.event ? `Enquiries are the GA4 key event "${esc(x.goal.event)}".` : 'No enquiry event is tracked yet.';
   return `<section class="fine rmethod"><h2>Method</h2>
-    <p>${esc(compareText(x))} GA4 property ${esc(x.property)}${x.uk_only ? ', UK visitors only' : ''}. ${goal} Only totals and top-ten lists are kept; no visitor-level data.</p>
+    <p>${esc(compareText(x))}${countingNote(x) ? ` ${esc(countingNote(x))}` : ''} GA4 property ${esc(x.property)}${x.uk_only ? ', UK visitors only' : ''}. ${goal} Only totals and top-ten lists are kept; no visitor-level data.</p>
     <p>The data check runs before any numbers are read: bot traffic, internal links with UTM tags, duplicate transactions, ${x.goal.shop ? 'purchase' : 'lead'} tracking, and "(not set)" landing pages. Each says what it found and the line it was judged against.</p>
   </section>`;
 }

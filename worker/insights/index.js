@@ -26,7 +26,7 @@ import { esc, fmtDate, fmtDateTime, masthead, eyebrow, COMPANY } from '../docs/s
 import { seal, unseal, hmac, newCode, newToken, getCookie, cookie, same } from '../docs/auth.js';
 import { page as html, headers, allowed, codeAllowed } from '../docs/security.js';
 import { resend } from '../docs/mail.js';
-import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf, parse, buyersOf } from './db.js';
+import { ensureSchema, db, getBrand, listBrands, getPrompts, now, brandOf, parse, buyersOf, countingOf } from './db.js';
 import { parsePromptList, savePromptList } from './prompts.js';
 import { ENGINES, engineName, enginesOn } from './engine.js';
 import { startRuns, processBatch, runProgress, stopRun, rescoreRun, cron, ukClock, RunError, internalOk, engineBatch } from './runner.js';
@@ -1085,6 +1085,8 @@ function brandFields(f, { isNew }) {
     // How often: 1, 2 or 4 weeks, or 0 for only when Anthony presses Run (a baseline). A new client
     // starts on 0, so nothing runs again until he chooses. Older forms send the active switch.
     ...runEvery(f, isNew),
+    // When GA4 started counting differently, and why. A save that doesn't send it leaves it as it is.
+    counting_change: f.counting_on === undefined ? null : (countingOf({ on: f.counting_on, what: f.counting_what }) ? JSON.stringify(countingOf({ on: f.counting_on, what: f.counting_what })) : ''),
     // Who buys, in priority order (one a line). A save that doesn't send it leaves it as it is.
     buyers: f.buyers === undefined ? null : JSON.stringify(buyersOf(f.buyers)),
     // Tabs switched off for the client view (the Settings form sends each switch as true or false;
@@ -1111,9 +1113,9 @@ async function act(env, body, ctx, request, base) {
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
     await d
-      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, shopify_domain, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, run_every, buyers, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.buyers || '[]', at, at)
+      .prepare(`INSERT INTO brands (slug, name, match_names, match_domains, facts, flags, launch_date, ga4_property, gsc_site, ga4_goal, enquiry_value, clarity_project, shopify_domain, cover_url, ignore_list, uk_only, asks_per_week, run_weekday, active, run_every, buyers, counting_change, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.buyers || '[]', v.counting_change || '', at, at)
       .run();
     return json({ ok: true, message: 'Brand added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
   }
@@ -1308,8 +1310,8 @@ async function act(env, body, ctx, request, base) {
       const v = brandFields(f, { isNew: false });
       if (v.error) return json({ ok: false, error: v.error }, 400);
       await d
-        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, shopify_domain = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, run_every = ?, buyers = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
-        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.buyers ?? JSON.stringify(brand.buyers || []), v.client_hidden, now(), brand.id)
+        .prepare(`UPDATE brands SET name = ?, match_names = ?, match_domains = ?, facts = ?, flags = ?, launch_date = ?, ga4_property = ?, gsc_site = ?, ga4_goal = ?, enquiry_value = ?, clarity_project = ?, shopify_domain = ?, cover_url = ?, ignore_list = ?, uk_only = ?, asks_per_week = ?, run_weekday = ?, active = ?, run_every = ?, buyers = ?, counting_change = ?, client_hidden = ?, updated_at = ? WHERE id = ?`)
+        .bind(v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.buyers ?? JSON.stringify(brand.buyers || []), v.counting_change ?? (brand.counting ? JSON.stringify(brand.counting) : ''), v.client_hidden, now(), brand.id)
         .run();
       // A new cover image address is fetched straight away, so a bad one shows here.
       if (v.cover_url && v.cover_url !== brand.cover_url) {

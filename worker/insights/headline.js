@@ -10,6 +10,7 @@
 import { openaiCall } from './engine.js';
 import { DEFAULT_SCORER_MODEL } from './score.js';
 import { db, now } from './db.js';
+import { countingNote } from './audit.js';
 import { coverTitle, overviewHeadline } from './overview.js';
 
 export const headlineKey = (o) => `${o.run?.id || 0}:${o.audit?.id || 0}`;
@@ -53,6 +54,7 @@ export function headlineFacts(o) {
     const a = o.x.ai?.now?.conv || 0;
     if (t.now?.conv != null) f.push(`Website: ${t.now.conv} ${noun} in total${t.before?.conv != null ? ` (the period before: ${t.before.conv})` : ''}; ${g + a} came from Google search and AI assistants${o.google?.before?.conv != null || o.x.ai?.before?.conv != null ? ` (the period before: ${(o.google?.before?.conv || 0) + (o.x.ai?.before?.conv || 0)})` : ''}.`);
     if (t.now?.sessions != null) f.push(`Website: ${t.now.sessions} visits${t.before?.sessions != null ? ` (the period before: ${t.before.sessions})` : ''}.`);
+    if (o.x.counting) f.push(`${countingNote(o.x)} Do not say visits or ${noun} rose or fell against the period before.`);
     if (o.x.check?.rating === 'unreliable') f.push('Warning: the analytics data has serious problems, so treat visits and sales as rough.');
   }
   return f;

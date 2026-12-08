@@ -384,6 +384,9 @@ export const STEPS = [
   // 33: who buys from the client: up to five customer groups in priority order, a JSON list. The
   // prompt finder words questions for them and Pick the best takes their topics first.
   [`ALTER TABLE brands ADD COLUMN buyers TEXT NOT NULL DEFAULT '[]'`],
+  // 34: the day Google Analytics started counting differently (a new site, consent, a new tag), and
+  // why, as JSON { on, what }. GA4 changes across that day are not shown (audit.js countingView).
+  [`ALTER TABLE brands ADD COLUMN counting_change TEXT NOT NULL DEFAULT ''`],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;
@@ -446,6 +449,13 @@ export function buyersOf(list) {
   return out;
 }
 
+// When GA4 started counting differently: { on: 'YYYY-MM-DD', what } or null.
+export function countingOf(v) {
+  const on = String(v?.on || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return null;
+  return { on, what: String(v?.what || '').replace(/\s+/g, ' ').trim().slice(0, 300) };
+}
+
 export function brandOf(row) {
   if (!row) return null;
   return {
@@ -455,6 +465,7 @@ export function brandOf(row) {
     flags: parse(row.flags, []),
     groups: parse(row.groups, {}),
     buyers: buyersOf(parse(row.buyers, [])),
+    counting: countingOf(parse(row.counting_change, null)),
   };
 }
 
