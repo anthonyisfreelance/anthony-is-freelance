@@ -10,12 +10,13 @@ import fuzzball from '../assets/brands/fuzzball/card.jpg';
 import thameen from '../assets/brands/thameen/bottles.jpg';
 // Situation guide photos: none of them appears anywhere else on the hub (Anthony, 8 December 2026).
 import hartnackCard from '../assets/brands/hartnack-and-co/card.jpg';
-import drinkFinderCard from '../assets/brands/drink-finder/card.jpg';
+// Anthony's pick (8 December 2026), cropped in a little from his original (80% of its width, 16:9).
+import drinkFinderGin from '../assets/brands/drink-finder/gin.jpg';
 import whistlefishPrint from '../assets/brands/whistlefish/showcase-photo.jpg';
-import eastAtHomeCard from '../assets/brands/east-at-home/card.jpg';
+// Anthony's pick (8 December 2026): the tikka masala photo already in the East at Home case study.
+import eastAtHomeCurry from '../assets/brands/east-at-home/curry.jpg';
 import vineyard from '../assets/brands/drink-finder/vineyard.jpg';
-// Not the floral apron photo: that one is Whistlefish's, and Whistlefish is the redesign card's proof.
-import firstStore from '../assets/site/services-section.jpg';
+import subscriptionsPhoto from '../assets/brands/fuzzball/split-1-photo.jpg';
 
 export const HUB_META = {
   title: 'Shopify Website Design Services UK | Anthony is Freelance',
@@ -143,7 +144,7 @@ export const SERVICES_GRID = {
 
 // Situation guide. `links` are woven into the paragraph where the service is named.
 // `proof` is one short line under the paragraph: the client, linked to its case study, then the fact
-// as that case study states it (figure, window and source). The first-store row has none on purpose.
+// as that case study states it (figure, window and source).
 export const SITUATIONS = {
   eyebrow: 'Shopify store design services',
   heading: 'Which service is right for your store?',
@@ -156,9 +157,8 @@ export const SITUATIONS = {
       // Both routes described by who they suit, bespoke first. Never one as the cheaper stand-in for the
       // other (Anthony, 8 December 2026: the old copy put bespoke down and celebrated themes).
       body: [
-        { text: "It depends on your business and where it's heading. " },
-        { text: 'Bespoke store design', href: URLS.bespoke },
-        { text: ' is for a range, product or brand that needs a shopping journey no theme has, designed from scratch around how your customers buy. A ' },
+        { text: 'A ' }, { text: 'bespoke Shopify store', href: URLS.bespoke },
+        { text: ' is for a range, product or brand that needs a shopping journey no theme has. I design it from scratch around how your customers buy and where the business is heading. A ' },
         { text: 'theme customisation', href: URLS.theme }, { text: ' suits a tighter budget, and a premium theme is often a great starting point.' },
       ],
       proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
@@ -166,10 +166,11 @@ export const SITUATIONS = {
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
-      photo: drinkFinderCard,
+      photo: drinkFinderGin,
       body: [
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
-        { text: 'Shopify UX design', href: URLS.ux }, { text: ' sorts the navigation and collections first, and the look follows.' },
+        { text: 'Shopify UX design', href: URLS.ux },
+        { text: ' starts with a UX review of your live store, sometimes called a UX audit, then sorts the navigation and collections so the range is easy to shop.' },
       ],
       proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'card', number: '32%', label: 'More Drink Finder customers', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.ux,
@@ -177,10 +178,11 @@ export const SITUATIONS = {
     {
       quote: 'Does my store need a full Shopify redesign?',
       photo: whistlefishPrint,
+      photoPosition: 'center 12%',
       body: [
         // The case for a redesign is the data (Anthony, 8 December 2026): it decides the journeys and UX
         // decisions that will mean the most to the customer.
-        { text: 'If you have the data, yes. Your analytics show where customers get stuck, so the journeys and UX decisions in a redesign are made where they will mean the most to your customers. I start with your numbers and what the business needs, then design it as a ' },
+        { text: 'A full Shopify redesign is worth it when you have the data to guide it. Your analytics show where customers get stuck, so every journey and UX decision is made where it will mean the most to them. I start with your numbers and what the business needs, then design a ' },
         { text: 'bespoke store', href: URLS.bespoke }, { text: ' or a ' },
         { text: 'theme customisation', href: URLS.theme }, { text: '.' },
       ],
@@ -190,36 +192,38 @@ export const SITUATIONS = {
     },
     {
       quote: 'Why is my Shopify conversion rate low?',
-      photo: eastAtHomeCard,
+      photo: eastAtHomeCurry,
       body: [
-        { text: 'Something in the journey is stopping people buying. Your data shows where, and ' },
+        { text: 'A low Shopify conversion rate means something in the journey is stopping people buying. Your data shows where, and ' },
         { text: 'Shopify CRO', href: URLS.cro },
         { text: ' finds out why and fixes those steps, without countdown timers or pressure tactics.' },
       ],
-      proof: { client: 'East at Home', href: URLS.caseStudies.eastAtHome, brand: 'east-at-home', image: 'card', number: '82%', label: 'More East at Home revenue', caption: 'October to June against the year before. GA4, UK sessions.' },
+      proof: { client: 'East at Home', href: URLS.caseStudies.eastAtHome, brand: 'east-at-home', image: 'card', number: '82%', label: 'More East at Home revenue, and a 14% higher conversion rate', caption: 'October to June against the year before. GA4, UK sessions.' },
       href: URLS.cro,
     },
     {
       quote: 'Is a Shopify migration right for my store?',
       photo: vineyard,
       body: [
-        { text: 'If the checkout, speed or day-to-day running is the problem, a ' },
-        { text: 'Shopify migration', href: URLS.migrations },
+        { text: 'A ' }, { text: 'Shopify migration', href: URLS.migrations },
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
-        { text: ' fixes it, and the migration is the time to redesign.' },
+        { text: " is right when your platform, such as Magento, WooCommerce, BigCommerce or Wix, is what holds the business back. I design the new store, so the migration fixes what the old platform couldn't, and your old store trades until launch." },
       ],
       proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'champagne', position: 'center 22%', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.migrations,
     },
+    // Subscriptions replaces the first-store card (8 December 2026): the hub FAQ "Is Shopify's AI store
+    // builder good enough?" already answers that one, and nothing linked to #first-store.
     {
-      id: 'first-store',
-      quote: "Should I use Shopify's AI store builder for my first store?",
-      photo: firstStore,
-      photoPosition: 'center 30%',
+      quote: 'How do I get more subscribers on my Shopify store?',
+      photo: subscriptionsPhoto,
+      photoPosition: 'center 35%',
       body: [
-        { text: "Yes. Start with Shopify's AI store builder or a free theme. Either will get you selling quickly, on the same checkout as every other Shopify store. Come back when your sales show what the store needs, and a UX review will tell you where to start." },
+        { text: 'Shopify subscription design', href: URLS.subscriptions },
+        { text: ' covers the pages and flows customers use to subscribe: product pages, quizzes, build-a-box journeys and the account pages for pausing or changing an order. I design them so every choice is clear, and it is priced with your CRO, theme or bespoke project.' },
       ],
-      href: URLS.theme,
+      proof: { client: 'Fuzzball', href: '/work/fuzzball/', brand: 'fuzzball', image: 'card', number: '63%', label: 'Higher Fuzzball conversion rate', caption: 'August 2025 to August 2026 against the same months a year earlier. GA4.' },
+      href: URLS.subscriptions,
     },
   ],
 };

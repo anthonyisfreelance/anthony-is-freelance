@@ -42,6 +42,7 @@ export const ALT_TEXT: Record<string, string> = {
 
   // Case study cards: the photo
   'brands/dr-lipp/card.jpg': 'Black and white Dr Lipp campaign photo of four women sitting side by side, seen from behind',
+  'brands/drink-finder/gin.jpg': "A bottle of Langley's Old Tom gin beside a red cocktail, from Drink Finder",
   'brands/drink-finder/card.jpg': 'Blood orange cocktails and gin bottles on a green tablecloth, from Drink Finder',
   'brands/east-at-home/card.jpg': 'A bowl of East at Home curry with a knife and fork on a grey cloth',
   'brands/east-west-apparel/card.jpg': 'East West Apparel jeans and black leather boots, worn with a bandana',
