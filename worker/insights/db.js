@@ -387,6 +387,41 @@ export const STEPS = [
   // 34: the day Google Analytics started counting differently (a new site, consent, a new tag), and
   // why, as JSON { on, what }. GA4 changes across that day are not shown (audit.js countingView).
   [`ALTER TABLE brands ADD COLUMN counting_change TEXT NOT NULL DEFAULT ''`],
+  // 35: content gaps (gaps.js), Anthony's own page. A scan reads the questions and saves its report;
+  // a gap is kept across scans by its title (key) with its status (new, picked, done, dismissed);
+  // replies he posts are logged so he can see which stay up. His notes live in meta (gaps_work).
+  [
+    `CREATE TABLE IF NOT EXISTS gap_scans (
+      id INTEGER PRIMARY KEY,
+      status TEXT NOT NULL,
+      why TEXT NOT NULL,
+      week TEXT,
+      data TEXT NOT NULL DEFAULT '{}',
+      error TEXT,
+      started_at TEXT NOT NULL,
+      finished_at TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS gaps (
+      id INTEGER PRIMARY KEY,
+      key TEXT NOT NULL UNIQUE,
+      title TEXT NOT NULL,
+      scan_id INTEGER NOT NULL,
+      total INTEGER NOT NULL DEFAULT 0,
+      data TEXT NOT NULL DEFAULT '{}',
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS gap_replies (
+      id INTEGER PRIMARY KEY,
+      url TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      posted_on TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'up',
+      checked_on TEXT,
+      created_at TEXT NOT NULL
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

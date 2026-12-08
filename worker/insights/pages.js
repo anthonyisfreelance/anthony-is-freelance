@@ -20,6 +20,7 @@ import { INFO_CSS, infoPanels } from './info.js';
 import { sections, navParts, pageKey, NAV_CSS } from './nav.js';
 import { workSettings } from './work.js';
 import { DESCRIBED_CSS } from './described.js';
+import { GAPS_CSS } from './gaps.js';
 import { CLARITY_CSS, claritySecret } from './clarity.js';
 import { shopifySecrets } from './shopify.js';
 import { engineName } from './engine.js';
@@ -326,17 +327,17 @@ export const INSIGHTS_SCRIPT = `
 })();
 `;
 
-const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DATES_CSS + RUNS_CSS + DESCRIBED_CSS + NAV_CSS;
+const CSS = ADMIN_CSS + DASH_CSS + DASH_STYLES + PAGE_CSS + GA4_CSS + COMPETITOR_CSS + CLARITY_CSS + SITE_CSS + FUNNEL_CSS + TONE_CSS + QA_CSS + CLIENT_CSS + WALK_CSS + ASK_CSS + INFO_CSS + DATES_CSS + RUNS_CSS + DESCRIBED_CSS + NAV_CSS + GAPS_CSS;
 
 // The QA tool is added on the way out to every page Anthony opens (index.js withQa).
 // Every page uses the site look at full width. The brand pages lay out their own sections; the
 // rest (clients, all runs, settings, samples, sign in) are plain pages with the page margin.
-export function insightsShell({ base, title, body, bar = '', bodyClass = 'site plain' }) {
-  return shell({ title, base, body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT, bar, bodyClass });
+export function insightsShell({ base, title, body, bar = '', bodyClass = 'site plain', script = '' }) {
+  return shell({ title, base, body, css: CSS, script: ADMIN_SCRIPT + INSIGHTS_SCRIPT + script, bar, bodyClass });
 }
 
 const tools = (extra = '') => `<div class="tools">
-    <div><a class="ghost" href="/admin/runs/">Runs</a><a class="ghost" href="/admin/samples/">Samples</a><a class="ghost" href="/admin/qa/">QA notes</a>${extra}</div>
+    <div><a class="ghost" href="/admin/runs/">Runs</a><a class="ghost" href="/admin/samples/">Samples</a><a class="ghost" href="/admin/qa/">QA notes</a><a class="ghost" href="/admin/gaps/">Content gaps</a>${extra}</div>
     <button type="button" class="ghost" id="logout">Log out</button>
   </div>`;
 
