@@ -467,10 +467,10 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   ${isNew || sample ? '' : workSettings(b, work, today)}
   ${isNew || sample ? '' : `<section class="sec full" id="client-link"><h2>Client link</h2>
     ${b.client_token
-      ? `<p class="sec-note">${esc(b.name)} opens this to see their report: the tabs as View as client shows them, read-only, with no login. Anyone with the link can open it, so send it only to them.</p>
+      ? `<p class="sec-note">${esc(b.name)} opens this to see their report: the same pages you see, read-only, with no login. Anyone with the link can open it, so send it only to them.</p>
         <p><input class="link-box" readonly value="${esc(`${base}/c/${b.client_token}/`)}" aria-label="The client link"></p>
         <p class="btn-row"><a class="ghost" href="/c/${esc(b.client_token)}/" target="_blank" rel="noopener">Open it</a><button type="button" class="ghost" data-action="client-link" data-token="${esc(b.slug)}" data-label="Make a new link" data-confirm="Make a new link? The old one stops working straight away." data-wait="Making it…">Make a new link</button><button type="button" class="ghost" data-action="client-link-off" data-token="${esc(b.slug)}" data-label="Switch it off" data-confirm="Switch the link off? It stops working straight away." data-wait="Switching off…">Switch it off</button></p>`
-      : `<p class="sec-note">A private link that opens ${esc(b.name)}'s report with no login: the tabs as View as client shows them, read-only. Make it when the report is ready to share.</p>
+      : `<p class="sec-note">A private link that opens ${esc(b.name)}'s report with no login: the same pages you see, read-only. Make it when the report is ready to share.</p>
         <p><button type="button" class="ghost primary" data-action="client-link" data-token="${esc(b.slug)}" data-label="Make the client link" data-wait="Making it…">Make the client link</button></p>`}
   </section>
   ${questions ? `<section class="sec full" id="questions"><h2>Client questions</h2>
