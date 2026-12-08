@@ -143,17 +143,17 @@ export const SITUATIONS = {
     "Most Shopify brands come to me with one of these problems, and each one points to a different service. If the smaller job is the right one, I'll say so.",
   items: [
     {
-      quote: "We can't build the pages we want.",
+      quote: 'Do I need a bespoke Shopify store, or will a theme do?',
       body: [
         { text: 'A ' }, { text: 'theme customisation', href: URLS.theme },
-        { text: " often fixes this for far less than a rebuild. If every new idea still needs a workaround, that's when " },
+        { text: " usually does the job for far less than a rebuild. If every new idea still needs a workaround, that's when " },
         { text: 'bespoke store design', href: URLS.bespoke }, { text: ' pays for itself.' },
       ],
       proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
       href: URLS.theme,
     },
     {
-      quote: "Customers can't find what they're looking for.",
+      quote: "Why can't customers find what they're looking for on my store?",
       body: [
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'UX design', href: URLS.ux }, { text: ' sorts the navigation and collections first, and the look follows.' },
@@ -162,7 +162,7 @@ export const SITUATIONS = {
       href: URLS.ux,
     },
     {
-      quote: 'The store looks dated.',
+      quote: 'Does my Shopify store need a redesign?',
       body: [
         { text: "A dated store doesn't always need rebuilding. A premium " },
         { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
@@ -172,7 +172,7 @@ export const SITUATIONS = {
       href: URLS.theme,
     },
     {
-      quote: 'People visit, but not enough of them buy.',
+      quote: 'Why do people visit my Shopify store but not buy?',
       body: [
         { text: 'Something in the journey is stopping them. Your data shows where, and ' },
         { text: 'Shopify CRO', href: URLS.cro },
@@ -182,21 +182,21 @@ export const SITUATIONS = {
       href: URLS.cro,
     },
     {
-      quote: 'Our platform is holding us back.',
+      quote: 'Should I migrate my store to Shopify?',
       body: [
         { text: 'If the checkout, speed or day-to-day running is the problem, ' },
-        { text: 'moving to Shopify', href: URLS.migrations },
+        { text: 'migrating to Shopify', href: URLS.migrations },
         // "Brands growing fast should look at Shopify Plus" comes back when the Plus page goes live.
-        { text: ' fixes it, and the move is the time to redesign.' },
+        { text: ' fixes it, and the migration is the time to redesign.' },
       ],
       proof: { client: 'Drink Finder', href: URLS.caseStudies.drinkFinder, brand: 'drink-finder', image: 'champagne', position: 'center 22%', number: '34%', label: 'More Drink Finder website sales after moving to Shopify', caption: 'September to February against the year before. EPoS till data, marketplaces excluded.' },
       href: URLS.migrations,
     },
     {
       id: 'first-store',
-      quote: "We're launching our first store.",
+      quote: 'Do I need a Shopify designer for my first store?',
       body: [
-        { text: "Start with Shopify's AI store builder or a free theme. Either will get you selling quickly, on the same checkout as every other Shopify store. Come back when your sales show what the store needs, and a UX review will tell you where to start." },
+        { text: "Not yet. Start with Shopify's AI store builder or a free theme. Either will get you selling quickly, on the same checkout as every other Shopify store. Come back when your sales show what the store needs, and a UX review will tell you where to start." },
       ],
       href: URLS.theme,
     },
