@@ -125,8 +125,8 @@ const catalog = {
           {SITUATIONS.items.map((it) => (
             <li id={'id' in it ? it.id : undefined} class="scroll-mt-6">
               <article class="hover-card relative">
-                <a href={it.href} tabindex="-1" aria-hidden="true" class="relative block aspect-[4/3] overflow-hidden bg-line">
-                  <Image src={it.photo} alt={altFor(it.photo)} widths={coverWidths([400, 600, 900, 1200], it.photo, 4 / 3)} width={Math.min(1200, it.photo.width)} sizes={coverSizes('(min-width: 1024px) 31vw, (min-width: 640px) 48vw, calc(100vw - 32px)', it.photo, 4 / 3)} quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'photoPosition' in it ? `object-position: ${it.photoPosition}` : undefined} />
+                <a href={it.href} tabindex="-1" aria-hidden="true" class="relative block aspect-video overflow-hidden bg-line">
+                  <Image src={it.photo} alt={altFor(it.photo)} widths={coverWidths([400, 600, 900, 1200], it.photo, 16 / 9)} width={Math.min(1200, it.photo.width)} sizes={coverSizes('(min-width: 1024px) 31vw, (min-width: 640px) 48vw, calc(100vw - 32px)', it.photo, 16 / 9)} quality={75} class="zoom-img absolute inset-0 size-full object-cover" style={'photoPosition' in it ? `object-position: ${it.photoPosition}` : undefined} />
                 </a>
                 <div class="card-body">
                   <h3 class="t-h3 mt-loose flex items-start justify-between gap-4 text-ink">

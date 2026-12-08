@@ -10,9 +10,11 @@ import fuzzball from '../assets/brands/fuzzball/card.jpg';
 import thameen from '../assets/brands/thameen/bottles.jpg';
 // Situation guide photos: none of them appears anywhere else on the hub (Anthony, 8 December 2026).
 import hartnackCard from '../assets/brands/hartnack-and-co/card.jpg';
-import drinkFinderCard from '../assets/brands/drink-finder/card.jpg';
+// Anthony's pick (8 December 2026), cropped in a little from his original (80% of its width, 16:9).
+import drinkFinderGin from '../assets/brands/drink-finder/gin.jpg';
 import whistlefishPrint from '../assets/brands/whistlefish/showcase-photo.jpg';
-import eastAtHomeCard from '../assets/brands/east-at-home/card.jpg';
+// Anthony's pick (8 December 2026): the tikka masala photo already in the East at Home case study.
+import eastAtHomeCurry from '../assets/brands/east-at-home/curry.jpg';
 import vineyard from '../assets/brands/drink-finder/vineyard.jpg';
 import subscriptionsPhoto from '../assets/brands/fuzzball/split-1-photo.jpg';
 
@@ -164,7 +166,7 @@ export const SITUATIONS = {
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
-      photo: drinkFinderCard,
+      photo: drinkFinderGin,
       body: [
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'Shopify UX design', href: URLS.ux },
@@ -176,6 +178,7 @@ export const SITUATIONS = {
     {
       quote: 'Does my store need a full Shopify redesign?',
       photo: whistlefishPrint,
+      photoPosition: 'center 12%',
       body: [
         // The case for a redesign is the data (Anthony, 8 December 2026): it decides the journeys and UX
         // decisions that will mean the most to the customer.
@@ -189,7 +192,7 @@ export const SITUATIONS = {
     },
     {
       quote: 'Why is my Shopify conversion rate low?',
-      photo: eastAtHomeCard,
+      photo: eastAtHomeCurry,
       body: [
         { text: 'A low Shopify conversion rate means something in the journey is stopping people buying. Your data shows where, and ' },
         { text: 'Shopify CRO', href: URLS.cro },
