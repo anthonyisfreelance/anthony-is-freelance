@@ -8,6 +8,13 @@ import { SERVICE_HEROES } from './service-heroes';
 import projektityyny from '../assets/brands/projektityyny/card.jpg';
 import fuzzball from '../assets/brands/fuzzball/card.jpg';
 import thameen from '../assets/brands/thameen/bottles.jpg';
+// Situation guide photos: none of them appears anywhere else on the hub (Anthony, 8 December 2026).
+import hartnackCard from '../assets/brands/hartnack-and-co/card.jpg';
+import drinkFinderCard from '../assets/brands/drink-finder/card.jpg';
+import thameenFlowers from '../assets/brands/thameen/showcase-photo.jpg';
+import eastAtHomeCard from '../assets/brands/east-at-home/card.jpg';
+import vineyard from '../assets/brands/drink-finder/vineyard.jpg';
+import firstStore from '../assets/site/success-stories.jpg';
 
 export const HUB_META = {
   title: 'Shopify Website Design Services UK | Anthony is Freelance',
@@ -144,6 +151,7 @@ export const SITUATIONS = {
   items: [
     {
       quote: 'Do I need a bespoke Shopify store or a theme customisation?',
+      photo: hartnackCard,
       body: [
         { text: 'A ' }, { text: 'theme customisation', href: URLS.theme },
         { text: " usually does the job for far less than a rebuild. If every new idea still needs a workaround, that's when " },
@@ -154,6 +162,7 @@ export const SITUATIONS = {
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
+      photo: drinkFinderCard,
       body: [
         { text: "When a range outgrows its navigation, it's a structure problem, not a styling one. " },
         { text: 'Shopify UX design', href: URLS.ux }, { text: ' sorts the navigation and collections first, and the look follows.' },
@@ -163,6 +172,7 @@ export const SITUATIONS = {
     },
     {
       quote: 'Does my store need a full Shopify redesign?',
+      photo: thameenFlowers,
       body: [
         { text: "A dated store doesn't always need rebuilding. A premium " },
         { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
@@ -173,6 +183,7 @@ export const SITUATIONS = {
     },
     {
       quote: 'Why is my Shopify conversion rate low?',
+      photo: eastAtHomeCard,
       body: [
         { text: 'Something in the journey is stopping people buying. Your data shows where, and ' },
         { text: 'Shopify CRO', href: URLS.cro },
@@ -183,6 +194,7 @@ export const SITUATIONS = {
     },
     {
       quote: 'Is a Shopify migration right for my store?',
+      photo: vineyard,
       body: [
         { text: 'If the checkout, speed or day-to-day running is the problem, a ' },
         { text: 'Shopify migration', href: URLS.migrations },
@@ -195,6 +207,8 @@ export const SITUATIONS = {
     {
       id: 'first-store',
       quote: "Should I use Shopify's AI store builder for my first store?",
+      photo: firstStore,
+      photoPosition: 'center 30%',
       body: [
         { text: "Yes. Start with Shopify's AI store builder or a free theme. Either will get you selling quickly, on the same checkout as every other Shopify store. Come back when your sales show what the store needs, and a UX review will tell you where to start." },
       ],
