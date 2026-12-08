@@ -30,6 +30,7 @@ import { dataCheck, periodFrom, ga4Requests, runAudit, goalOf, trafficOf } from 
 import { signedAssertion, readReport, readKey } from './google.js';
 import { ga4ReportPage, ga4Tab, trafficSection } from './ga4view.js';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
+import { readDiscourse, cleanReport, costOf, scanInput, gapsPage, briefOf, gapKey, fakeReport } from './gaps.js';
 
 let passed = 0;
 let failed = 0;
@@ -1275,6 +1276,80 @@ await test('ISO weeks and UK time', () => {
 });
 
 /* ---------- The whole flow, against a local worker ---------- */
+
+await test('content gaps: Community topics and search results read as questions', () => {
+  const list = readDiscourse({
+    topic_list: { topics: [
+      { id: 1, title: 'About the Store Design category', slug: 'about', reply_count: 2, last_posted_at: '2026-12-01T00:00:00Z' },
+      { id: 2, title: 'Sales dropped after a new theme', slug: 'sales-dropped', reply_count: 6, views: 90, created_at: '2026-11-20T09:00:00Z', last_posted_at: '2026-12-05T09:00:00Z', excerpt: 'We moved theme and   sales fell.' },
+      { id: 3, title: 'Old one', slug: 'old', posts_count: 4, last_posted_at: '2025-01-01T00:00:00Z' },
+      { id: 4, title: 'Pinned', pinned: true },
+    ] },
+  }, { since: '2026-10-01' });
+  assert.equal(list.length, 1, 'the category intro, old and pinned topics are dropped');
+  assert.deepEqual(list[0], { id: 'c2', source: 'community', title: 'Sales dropped after a new theme', url: 'https://community.shopify.com/t/sales-dropped/2', excerpt: 'We moved theme and sales fell.', replies: 6, views: 90, created: '2026-11-20', last: '2026-12-05' });
+  const search = readDiscourse({ topics: [{ id: 9, title: 'Filters', slug: 'filters', posts_count: 3, last_posted_at: '2026-12-02T00:00:00Z' }], posts: [{ topic_id: 9, blurb: 'Sidebar or drawer?' }] });
+  assert.equal(search[0].excerpt, 'Sidebar or drawer?', 'a search result takes its excerpt from the post blurb');
+  assert.equal(search[0].replies, 2, 'replies from the post count when no reply count');
+});
+
+await test('content gaps: the report keeps known questions, marks in range and two live threads at most', () => {
+  const questions = [
+    { id: 'c1', source: 'community', title: 'A', live: true, replies: 1, views: 1, last: '2026-12-05' },
+    { id: 'c2', source: 'community', title: 'B', live: true, replies: 1, views: 1, last: '2026-12-05' },
+    { id: 'c3', source: 'community', title: 'C', live: false, replies: 1, views: 1, last: '2026-09-05' },
+    { id: 'g1', source: 'google', title: 'D', impressions: 10, position: 13 },
+  ];
+  const r = cleanReport({
+    gaps: [
+      { title: 'Low', questions: ['g1'], outcome: 'update', demand: 1, buyer: 1, answer_gap: 0, insights_gap: 0, balance: 0, project: 'p', page: '/articles/x/', why: 'w', threads: [] },
+      { title: 'High one?', questions: ['c1', 'c3', 'nope'], outcome: 'article', demand: 5, buyer: 2, answer_gap: 2, insights_gap: -1, balance: 1.6, project: 'p', page: '', why: 'w', threads: ['c1', 'c3', 'c2'] },
+      { title: 'Second', questions: ['c2'], outcome: 'answer', demand: 1, buyer: 1, answer_gap: 1, insights_gap: 1, balance: 1, project: 'p', page: '', why: 'w', threads: ['c2'] },
+      { title: 'Bad outcome', questions: ['c1'], outcome: 'blog', demand: 2 },
+      { title: 'No questions', questions: ['zz'], outcome: 'answer' },
+    ],
+    rejected: [{ title: 'Not selling', questions: ['c3'], reason: 'Buyer fit' }],
+  }, questions);
+  assert.deepEqual(r.gaps.map((g) => g.title), ['High one?', 'Second', 'Low'], 'sorted by total, bad rows dropped');
+  assert.deepEqual(r.gaps[0].questions, ['c1', 'c3'], 'unknown ids dropped');
+  assert.deepEqual(r.gaps[0].marks, { demand: 2, buyer: 2, answer_gap: 2, insights_gap: 0, balance: 2 });
+  assert.equal(r.gaps[0].total, 8);
+  assert.deepEqual(r.gaps[0].threads, ['c1', 'c2'], 'only live Community threads');
+  assert.deepEqual(r.gaps[1].threads, [], 'two threads across all gaps at most');
+  assert.equal(r.gaps[0].key, 'high one');
+  assert.equal(r.rejected[0].reason, 'Buyer fit');
+});
+
+await test('content gaps: cost from tokens, and what the scorer reads', () => {
+  assert.equal(costOf({ input: 20000, output: 4000 }), 0.08);
+  assert.equal(costOf({ input: 1000000, output: 0 }, { INSIGHTS_GAPS_PRICE: '3,15' }), 3);
+  const input = scanInput({ work: 'Drink Finder: menus', pages: { articles: ['Shopify Product Quiz Design (/articles/shopify-product-quiz-design/)'], paths: ['/', '/articles/x/', '/shopify-website-design/'] }, questions: [{ id: 'c1', source: 'community', title: 'Q', excerpt: '', replies: 2, views: 5, last: '2026-12-01' }, { id: 'a1', source: 'insights', title: 'Who does UX audits?', named: 0, answers: 15 }], today: '2026-12-08' });
+  assert.match(input, /c1 \| Shopify Community \| Q \| 2 replies/);
+  assert.match(input, /a1 \| Insights prompt where AI assistants leave him out \| Who does UX audits\? \| named in 0 of 15/);
+  assert.match(input, /\/shopify-website-design\//);
+  assert.doesNotMatch(input.split('His other pages:')[1], /\/articles\/x\//, 'articles are listed once, by title');
+});
+
+await test('content gaps: the page shows gaps, threads, replies and the brief, with no client data', () => {
+  const g = (id, status, extra = {}) => ({ id, status, title: `Gap ${id} <b>`, total: 7, updated_at: '2026-12-08T09:00:00Z', scan_id: 1, data: { outcome: 'article', marks: { demand: 2, buyer: 2, answer_gap: 2, insights_gap: 1, balance: 0 }, project: 'UX review', page: '', why: 'Asked a lot.', questions: [{ source: 'community', title: 'Sales dropped', url: 'https://community.shopify.com/t/x/1', note: '6 replies, last post 2026-12-05', live: true }], threads: [{ source: 'community', title: 'Sales dropped', url: 'https://community.shopify.com/t/x/1', note: '6 replies', live: true }], ...extra } });
+  const shell = ({ body }) => body;
+  const html = gapsPage({ base: '', shell, data: { scan: { status: 'done', started_at: '2026-12-08T06:04:00Z' }, done: { id: 1, status: 'done', started_at: '2026-12-08T06:04:00Z', finished_at: '2026-12-08T06:06:00Z', data: { counts: { community: 40, google: 20, insights: 9 }, cost: 0.08, notes: [], rejected: [{ title: 'Not selling', reason: 'Buyer fit' }] } }, work: 'notes', current: [g(1, 'new'), g(2, 'picked')], finished: [], dismissed: [g(3, 'dismissed')], replies: [{ id: 4, url: 'https://community.shopify.com/t/x/1/5', note: '', posted_on: '2026-12-08', status: 'removed' }], month: 0.08 } });
+  assert.match(html, /Content gaps/);
+  assert.match(html, /40 Community questions, 20 Google searches, 9 insights prompts\. Cost about \$0\.08/);
+  assert.match(html, /Gap 1 &lt;b&gt;/, 'titles are escaped');
+  assert.match(html, /data-action="gap-set" data-token="1" data-value="picked"/);
+  assert.match(html, /Copy brief for Claude/, 'a picked gap has its brief');
+  assert.match(html, /Worth a reply this week/);
+  assert.match(html, /1 removed so far/);
+  assert.match(html, /Rejected by the filter · 1/);
+  assert.match(html, /Dismissed 1/);
+  const brief = briefOf(g(2, 'picked'));
+  assert.match(brief, /Outcome: Article/);
+  assert.match(brief, /Score: 7 of 10/);
+  assert.match(brief, /Nothing goes live without my go\./);
+  assert.equal(gapKey('Why did my sales drop?'), 'why did my sales drop');
+  assert.equal(fakeReport('c900001 | x').gaps.length, 1);
+});
 
 const BASE = process.env.BASE;
 if (BASE) {
@@ -2554,6 +2629,40 @@ if (BASE) {
     const printed = await get(`/admin/brands/${slug}/client/report.pdf?html=1`).then((x) => x.text());
     assert.doesNotMatch(printed, /class="ask"/, 'no question box in the PDF');
     await act('client-link-off', slug);
+  });
+
+  await test('content gaps: only for the admin, scanned from the queue by the cron, picked and dismissed', async () => {
+    const page = await get('/admin/gaps/').then((x) => x.text());
+    assert.match(page, /Content gaps/);
+    assert.match(await get('/admin/').then((x) => x.text()), /href="\/admin\/gaps\/"/, 'linked from the start screen');
+    assert.equal((await act('gaps-work-save', 'gaps', { work: 'Test notes: large catalogue navigation, UX reviews.' })).ok, true);
+    // The local database keeps gaps from earlier test runs: put any picked ones back in the list.
+    for (const [, t] of page.matchAll(/data-action="gap-set" data-token="(\d+)" data-value="new"/g)) await post('/admin/action', { action: 'gap-set', token: t, value: 'new' });
+    const q = await act('gaps-scan', 'gaps');
+    assert.equal(q.ok, true, q.error);
+    assert.equal((await act('gaps-scan', 'gaps')).ok, false, 'one scan at a time');
+    await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`);
+    let after = '';
+    for (let i = 0; i < 20 && (!/Last scan/.test(after) || /Scan queued|Scanning now/.test(after)); i++) {
+      await new Promise((r) => setTimeout(r, 500));
+      after = await get('/admin/gaps/').then((x) => x.text());
+    }
+    assert.match(after, /Why did my sales drop after a theme change\?/);
+    assert.match(after, /Worth a reply this week/);
+    assert.match(after, /Rejected by the filter/);
+    const id = after.match(/data-action="gap-set" data-token="(\d+)" data-value="picked"/)[1];
+    assert.equal((await act('gap-set', id, undefined)).ok, false, 'needs a status');
+    const pick = await post('/admin/action', { action: 'gap-set', token: id, value: 'picked' }).then((r) => r.json());
+    assert.equal(pick.ok, true);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /Copy brief for Claude/);
+    assert.equal((await act('reply-add', '', { url: 'not a link' })).ok, false);
+    assert.equal((await act('reply-add', '', { url: 'https://community.shopify.com/t/x/1/5', note: 'Filters' })).ok, true);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /Filters/);
+  });
+
+  await test('content gaps: never on a client page or the private link', async () => {
+    const own = await get(`/admin/brands/${slug}/overview/`).then((x) => x.text());
+    assert.doesNotMatch(own, /Content gaps|\/admin\/gaps\//);
   });
 
   await test('log out ends the session', async () => {

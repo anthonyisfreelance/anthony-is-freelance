@@ -14,6 +14,7 @@
 //   /admin/brands/<slug>/reports/<id>/   a report's settings: approve, send, withdraw (phase 2)
 //   /report/<token>/ and report.pdf      a report: the A4 sheet and its PDF (reports.js)
 //   /admin/samples/                      a made-up brand with a canned run, for checking the design
+//   /admin/gaps/                         content gaps: Anthony's own, never a client's (gaps.js)
 //   POST /admin/code, /admin/verify, /admin/logout, /admin/action   (JSON, from this site only)
 //
 // The cron (worker/index.js `scheduled`) calls `insightsCron` every minute.
@@ -64,6 +65,8 @@ import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
 import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
+import { gapsData, gapsPage, gapsAct, gapsTick } from './gaps.js';
+import { COPY_SCRIPT } from '../docs/shared.js';
 import { shopDomain, shopifyReady, shopifyConnected, shopifyConnect, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
 import { goalFor } from './audit.js';
@@ -200,6 +203,7 @@ async function admin(request, env, url, parts, ctx) {
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env), notes: await creditBlock(env) }));
     if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
+    if (action === 'gaps' && parts.length === 1) return html(gapsPage({ base, data: await gapsData(env), shell: (o) => insightsShell({ ...o, script: COPY_SCRIPT }) }));
     if (action === 'runs' && parts.length === 1) {
       const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
       const blocks = await Promise.all(brands.map((b) => runsOf(env, b)));
@@ -1176,6 +1180,12 @@ async function act(env, body, ctx, request, base) {
     return json({ ok: true, message: 'Walkthrough saved.', go: `/admin/brands/${brand.slug}/edit/?w=${id}#site-checks` });
   }
 
+  // Content gaps (gaps.js): scan, his notes, pick or dismiss a gap, the reply log.
+  if (['gaps-scan', 'gaps-work-save', 'gap-set', 'reply-add', 'reply-set'].includes(body.action)) {
+    const r = await gapsAct(env, body);
+    return json(r, r.ok ? 200 : 400);
+  }
+
   if (body.action === 'qa-done' || body.action === 'qa-reopen') {
     await qaSet(env, Number(token) || 0, body.action === 'qa-done' ? 'done' : 'open');
     return json({ ok: true, message: body.action === 'qa-done' ? 'Done.' : 'Reopened.', go: '/admin/qa/' });
@@ -1435,7 +1445,9 @@ export async function insightsCron(env, when) {
   out.finds = await findsTick(env, (brandId) => finderCtx(env, brandId)).catch((e) => (console.error('[insights] prompt finds', e.message), null));
   // Cited sites nobody has sorted, a few minutes after a run.
   if (when.getUTCMinutes() % 5 === 3 || env.INSIGHTS_FAKE_AI === '1') out.sources = await sourcesSweep(env).catch((e) => (console.error('[insights] sources sweep', e.message), null));
+  // Content gaps (gaps.js): a scan queued by Scan now, and the weekly one on Monday mornings.
+  out.gaps = await gapsTick(env, when).catch((e) => (console.error('[insights] content gaps', e.message), null));
   // And each client's Shopify orders, once a day.
   if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds) console.log('[insights] cron', JSON.stringify(out));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds || out.gaps) console.log('[insights] cron', JSON.stringify(out));
 }
