@@ -211,6 +211,19 @@ await test('scorer output: a wrong-facts flag stands only with the note line it 
   assert.ok(scorerSchema(b).properties.flags.items.required.includes('note_line'));
 });
 
+await test('GA4 data check: internal UTM tags counted from the landing address, not inherited campaigns', async () => {
+  const { internalOf } = await import('./audit.js');
+  const r = internalOf([
+    { pageLocation: 'https://shop.example/p?ref=judge.me&utm_campaign=review&utm_medium=referral&utm_source=judgeme', eventCount: 80 },
+    { pageLocation: 'https://shop.example/c?utm_source=judgeme&utm_medium=referral', eventCount: 20 },
+    { pageLocation: 'https://shop.example/c?utm_medium=cpc&utm_source=google&gclid=abc', eventCount: 8 },
+    { pageLocation: 'https://shop.example/account/login?checkout_url=%2Fx%26utm_source%3DKlaviyo', eventCount: 5 },
+    { pageLocation: 'https://shop.example/testimonials/?utm_source=chatgpt.com', eventCount: 3 },
+  ]);
+  assert.equal(r.internal, 103);
+  assert.deepEqual(r.internalTags, [{ source: 'judgeme', sessions: 100 }, { source: 'chatgpt.com', sessions: 3 }]);
+});
+
 await test('GA4 counting change: no GA4 comparison across it, Search Console kept, and a note', async () => {
   const { countingView, countingNote } = await import('./audit.js');
   const d = { period: { start: '2026-09-08', end: '2026-12-06' }, compare: { start: '2026-06-10', end: '2026-09-07', kind: 'previous' }, goal: { shop: false }, totals: { now: { sessions: 10 }, before: { sessions: 20 } }, sources: [{ name: 'Google', now: { sessions: 1 }, before: { sessions: 2 } }], trend: { now: [1], before: [2] }, movers: [{ x: 1 }], search: { now: { clicks: 5 }, before: { clicks: 7 } } };

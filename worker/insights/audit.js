@@ -128,8 +128,8 @@ export function dataCheck(x) {
       title: 'Internal links with UTM tags',
       level: s > T.internal.bad ? 'bad' : s > T.internal.care ? 'care' : 'ok',
       value: `${pctText(s)} of sessions`,
-      lines: [],
-      rule: `Sessions started from the brand's own pages with a campaign tag. Over ${pctText(T.internal.care, 0)} is use with care, over ${pctText(T.internal.bad, 0)} not reliable.`,
+      lines: (x.internalTags || []).map((t) => `utm_source=${t.source}: ${t.sessions.toLocaleString('en-GB')} ${t.sessions === 1 ? 'session' : 'sessions'}`),
+      rule: `Sessions started by a link on the brand's own pages whose address carries a campaign tag (utm_), which hands the visit to that campaign. Over ${pctText(T.internal.care, 0)} is use with care, over ${pctText(T.internal.bad, 0)} not reliable.`,
       affects: ['sources'],
     });
   }
@@ -250,7 +250,27 @@ const and = (...list) => {
   return ex.length === 0 ? undefined : ex.length === 1 ? ex[0] : { andGroup: { expressions: ex } };
 };
 export const AI_SOURCES = ['gpt', 'perplexity', 'gemini', 'claude', 'copilot', 'openai'];
-const DEFAULT_CAMPAIGNS = new Set(['(direct)', '(organic)', '(referral)', '(not set)', '(none)', '(cross-network)', '(data not available)']);
+// Sessions started by a tagged link on the site's own pages: the landing address itself carries
+// utm_ and the page before it was the site's own. Counted from the address, not the session's
+// campaign: GA4 hands a new session the campaign of an earlier visit (last non-direct click), so
+// counting campaigns flagged ordinary ad and email visits as internal tags. Ad landings reloaded
+// with their click ID (gclid and the like) aren't links on the site, so they're left out.
+const CLICK_IDS = /[?&](gclid|gbraid|wbraid|gad_source|fbclid|msclkid|ttclid|_kx)=/i;
+export function internalOf(rows = []) {
+  const by = new Map();
+  let total = 0;
+  for (const r of rows) {
+    const url = String(r.pageLocation || '');
+    if (!/[?&]utm_/i.test(url) || CLICK_IDS.test(url) || /checkout_url=/i.test(url)) continue;
+    const n = Number(r.eventCount) || 0;
+    total += n;
+    const src = (url.match(/[?&]utm_source=([^&#]*)/i) || [])[1];
+    const k = src ? decodeURIComponent(src.replace(/\+/g, ' ')).slice(0, 60) : '(none)';
+    by.set(k, (by.get(k) || 0) + n);
+  }
+  return { internal: total, internalTags: [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([source, sessions]) => ({ source, sessions })) };
+}
+
 
 // The goal as Settings has it: a lead event set there, else a shop. The audit works it out from
 // GA4 (detectGoal) and saves it, so read an audit's own goal where there is one (goalFor).
@@ -333,7 +353,7 @@ export function ga4Requests(brand, p, detected = null) {
       ? { dateRanges: nowOnly, dimensions: d('transactionId'), metrics: m('eventCount'), dimensionFilter: and(uk, str('eventName', 'purchase')), metricFilter: { filter: { fieldName: 'eventCount', numericFilter: { operation: 'GREATER_THAN', value: { int64Value: '1' } } } }, limit: 1000 }
       : null,
     domain
-      ? { dateRanges: nowOnly, dimensions: d('sessionCampaignName'), metrics: m('eventCount'), dimensionFilter: and(uk, str('eventName', 'session_start'), str('pageReferrer', domain, 'CONTAINS')), limit: 100 }
+      ? { dateRanges: nowOnly, dimensions: d('pageLocation'), metrics: m('eventCount'), dimensionFilter: and(uk, str('eventName', 'session_start'), str('pageReferrer', domain, 'CONTAINS'), str('pageLocation', 'utm_', 'CONTAINS')), limit: 1000 }
       : null,
   ];
   // Leave out the reports that don't apply, remembering where each one sits.
@@ -520,7 +540,7 @@ export async function runAudit(env, brand, p) {
     daily: dailyRows.map((r) => ({ date: r.date, sessions: r.sessions, engagedSessions: r.engagedSessions, conv: r[conv] || 0 })),
     notSet: sum(notSetRows, 'sessions'),
     dups: dupRows.map((r) => ({ id: r.transactionId, eventCount: r.eventCount })),
-    internal: sum(internalRows.filter((r) => !DEFAULT_CAMPAIGNS.has(r.sessionCampaignName)), 'eventCount'),
+    ...internalOf(internalRows),
   });
 
   // The funnel, and its tracking check: a step that isn't recorded makes the steps "use with care",

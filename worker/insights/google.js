@@ -226,7 +226,7 @@ export function fakeGoogle(url, body) {
         return row([d], { sessions: Math.round((130 + (i % 7) * 4 + i * 0.6) * (before ? 0.85 : 1)), engagedSessions: 78, transactions: 3 + (i % 3) - (before && i % 4 === 0 ? 1 : 0), purchaseRevenue: Math.round((250 + (i % 5) * 20 + i * 0.8) * (before ? 0.8 : 1)), eventCount: 1 });
       });
     } else if (first === 'transactionId') rows = [row(['T-1001'], { eventCount: 2 })];
-    else if (first === 'sessionCampaignName') rows = [row(['(organic)'], { eventCount: 9 }), row(['footer_banner'], { eventCount: 40 })];
+    else if (first === 'pageLocation') rows = [row(['https://example.com/?utm_source=footer_banner'], { eventCount: 40 }), row(['https://example.com/?utm_source=google&gclid=x'], { eventCount: 9 })];
     else rows = [];
     return { ...headers, rows, rowCount: rows.length };
   });
