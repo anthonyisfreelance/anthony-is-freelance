@@ -147,18 +147,20 @@ export const SITUATIONS = {
   eyebrow: 'Shopify store design services',
   heading: 'Which service is right for your store?',
   intro:
-    "Most Shopify brands come to me with one of these questions, and each one points to a different service. If the smaller job is the right one, I'll say so.",
+    "Most Shopify brands come to me with one of these questions, and each one points to a different service. I'll tell you which one fits your store.",
   items: [
     {
       quote: 'Do I need a bespoke Shopify store or a theme customisation?',
       photo: hartnackCard,
+      // Both routes described by who they suit, bespoke first. Never one as the cheaper stand-in for the
+      // other (Anthony, 8 December 2026: the old copy put bespoke down and celebrated themes).
       body: [
-        { text: 'A ' }, { text: 'theme customisation', href: URLS.theme },
-        { text: " usually does the job for far less than a rebuild. If every new idea still needs a workaround, that's when " },
-        { text: 'bespoke store design', href: URLS.bespoke }, { text: ' pays for itself.' },
+        { text: 'Bespoke store design', href: URLS.bespoke },
+        { text: ' is for a range, product or brand that needs a shopping journey no theme has, designed from scratch around how your customers buy. A ' },
+        { text: 'theme customisation', href: URLS.theme }, { text: ' is for a store that fits a premium theme and wants it made its own.' },
       ],
       proof: { client: 'Hartnack & Co', href: '/work/hartnack-and-co/', brand: 'hartnack-and-co', image: 'card', number: undefined, label: 'Hartnack & Co', caption: 'A bespoke store with a product configurator covering hundreds of option combinations.' },
-      href: URLS.theme,
+      href: URLS.bespoke,
     },
     {
       quote: "Why can't customers find products on my Shopify store?",
@@ -174,12 +176,14 @@ export const SITUATIONS = {
       quote: 'Does my store need a full Shopify redesign?',
       photo: thameenFlowers,
       body: [
-        { text: "A dated store doesn't always need rebuilding. A premium " },
-        { text: 'theme pushed hard', href: URLS.theme }, { text: ', with the ' },
-        { text: 'brand refined', href: URLS.branding }, { text: ', is usually the quicker win.' },
+        { text: 'If the store no longer matches the brand, or its structure is holding sales back, yes. ' },
+        { text: 'Bespoke store design', href: URLS.bespoke },
+        { text: ' fixes both at once. If the structure works and only the look has dated, a ' },
+        { text: 'theme customisation', href: URLS.theme }, { text: ' with the ' },
+        { text: 'brand refined', href: URLS.branding }, { text: ' is the right job.' },
       ],
       proof: { client: 'Thameen London', href: '/work/thameen-london/', brand: 'thameen', image: 'card', number: undefined, label: 'Thameen London', caption: 'A premium theme, pushed hard, that the team runs themselves. Live March 2026.' },
-      href: URLS.theme,
+      href: URLS.bespoke,
     },
     {
       quote: 'Why is my Shopify conversion rate low?',
