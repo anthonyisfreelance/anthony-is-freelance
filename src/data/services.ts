@@ -148,7 +148,7 @@ export const SITUATIONS = {
   eyebrow: 'Shopify store design services',
   heading: 'Which service is right for your store?',
   intro:
-    "Most founders come to me with one of these questions about their Shopify store. Each one points to a different service, and the right one depends on your business, so that's where I start.",
+    "Most Shopify brand owners come to me with one of these questions about their store. Each one points to a different service, and the right one depends on your business, so that's where I start.",
   items: [
     {
       quote: 'Do I need a bespoke Shopify store or a theme customisation?',
