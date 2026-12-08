@@ -721,3 +721,7 @@ the assistants link to it, every page of it they link (subdomains included), ass
 assistant, and the questions behind them. The "Look up a site" box on Found in AI goes there, as do
 the domains under Where to get listed and Linked alongside it. When a question in the questions box
 names a site (`sitesIn`, chat.js), the same facts are added for the answer (`siteFacts`).
+
+**GA4 counting changes** (`brands.counting_change`, Settings: "GA4 started counting differently on" and "What changed"). A new site, a cookie banner or a new tag changes what Google Analytics counts, so a comparison across that day compares two ways of counting, not two periods. When the day falls between the start of the period before and the end of this one, `countingView` (audit.js, applied in `latestAudit` and `getAudit`) drops every GA4 "before" figure, so no GA4 change shows anywhere (cards, tables, the headline facts, the questions box). Search Console keeps its comparison. `countingNote` says why, beside the numbers on Visits, the Overview journey and the data check.
+
+**Wrong facts needs proof.** For a flag whose description mentions the facts note, the scorer must copy the facts note sentence the answer contradicts (`note_line`); `cleanModelOutput` drops the flag unless that sentence is really in the note. Before this (scorer version 2) it flagged correct statements, such as the award wins.

@@ -14,7 +14,7 @@ import { openaiCall, EngineError } from './engine.js';
 import { mentions, domainOf, isOwnDomain, nameKey, namePattern, hash } from './text.js';
 
 // 2: each recommended business also gets a short description and its website, for the competitors tab.
-export const SCORER_VERSION = '2';
+export const SCORER_VERSION = '3';
 // The cheapest current model with structured outputs (checked 27 Nov 2026). Set INSIGHTS_SCORER_MODEL to change it.
 export const DEFAULT_SCORER_MODEL = 'gpt-6-luna';
 
@@ -61,7 +61,12 @@ Return JSON with two lists.
 
 recommended: every business, agency, freelancer or person the answer recommends or puts forward as an option for the user, in the order each first appears. Use the name as written in the answer. Leave out directories, review sites, publications, platforms and tools (for example Shopify itself) unless the answer puts them forward as a provider to hire. Set is_brand to true for the tracked brand, under any of its names. For each one, description: how the answer describes them in under 15 words, in the answer's own terms (what they do, who for, size, strengths, price), or an empty string if it says nothing; and website: their own website's domain (for example example.co.uk) if the answer names or links it, otherwise an empty string.
 
-flags: one entry for each framing flag below that the answer clearly shows, with the flag's key and a short quote from the answer (under 20 words) as evidence. Leave a flag out when it is not clearly present. For a flag about wrong facts, compare the answer with the facts note. If there are no flags to check, return an empty list.`;
+flags: one entry for each framing flag below that the answer clearly shows, with the flag's key and a short quote from the answer (under 20 words) as evidence. Leave a flag out when it is not clearly present. If there are no flags to check, return an empty list. note_line is for wrong facts only; for every other flag it is an empty string.
+
+Wrong facts (a flag whose description mentions the facts note) needs proof. It applies only when the answer states something about the tracked brand that a line of the facts note says is not so. Quote the false statement as evidence, and copy the facts note sentence it contradicts into note_line, word for word. Before you flag, check the quote against the whole note:
+- A statement the note supports is never a wrong fact, however it is worded: an award, price, service, place, partner or length of experience the note gives is correct.
+- A statement the note doesn't mention is not a wrong fact either. Leave it out.
+- If you can't copy a sentence of the note that the quote contradicts, leave the flag out.`;
 
 export function scorerInput(answer, brand) {
   const flags = brand.flags || [];
@@ -99,8 +104,8 @@ export function scorerSchema(brand) {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['key', 'evidence'],
-          properties: { key: { type: 'string', enum: keys.length ? keys : ['none'] }, evidence: { type: 'string' } },
+          required: ['key', 'evidence', 'note_line'],
+          properties: { key: { type: 'string', enum: keys.length ? keys : ['none'] }, evidence: { type: 'string' }, note_line: { type: 'string' } },
         },
       },
     },
@@ -143,9 +148,18 @@ export function cleanModelOutput(raw, brand) {
     .filter((r) => r && typeof r.name === 'string' && r.name.trim())
     .slice(0, 30)
     .map((r) => ({ name: r.name.trim().slice(0, 120), is_brand: r.is_brand === true, description: String(r.description || '').trim().slice(0, 140), website: cleanSite(r.website) }));
+  // A wrong-facts flag stands only with the facts note line it contradicts, found in the note
+  // itself: without it, the scorer was guessing (it used to flag the award wins, stated correctly).
+  const factual = new Set((brand.flags || []).filter((f) => /facts note/i.test(`${f.label} ${f.description || ''}`) || f.key === 'wrong_facts').map((f) => f.key));
+  const flat = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9£%]+/g, ' ').trim();
+  const note = flat(brand.facts);
   const flags = [];
   for (const f of Array.isArray(data?.flags) ? data.flags : []) {
     if (!f || !keys.has(f.key) || flags.some((x) => x.key === f.key)) continue;
+    if (factual.has(f.key)) {
+      const line = flat(f.note_line);
+      if (line.length < 12 || !note.includes(line)) continue;
+    }
     flags.push({ key: f.key, evidence: String(f.evidence || '').trim().slice(0, 240) });
   }
   return { recommended, flags };

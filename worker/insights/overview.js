@@ -11,7 +11,7 @@ import { leftOut } from './text.js';
 import { rangeCaps, changeWords, num, money, funnelBlock, worthOf, spanText, periodWords } from './ga4view.js';
 import { stepRate, FUNNEL_RULES } from './funnel.js';
 import { bigArrow, words, badge } from './tone.js';
-import { RATINGS } from './audit.js';
+import { RATINGS, countingNote } from './audit.js';
 import { phoneFrame, namesText, likeChange, likeNote } from './dashboard.js';
 import { ARROW, link, heading, stat, phoneTile } from './parts.js';
 import { behaviourOf, behaviourHeadline, pageLine } from './clarity.js';
@@ -417,6 +417,7 @@ function journeyBlock(o) {
         <tr><th>Google</th>${row(uk ? cell(num(uk.now.impressions), 'Times in UK results', x.compare ? changeWords(uk.now.impressions, uk.before?.impressions, x) : null) : none(x ? 'Search Console not connected.' : noAudit), x ? cell(num(g?.sessions || 0), 'Visits from Google search', x.compare ? changeWords(g?.sessions || 0, g?.before?.sessions || 0, x) : null) : none(noAudit), x ? goal(g?.conv || 0, g?.before?.conv || 0, g?.revenue) : none(noAudit))}</tr>
         <tr><th>AI assistants</th>${row(o.ai ? cell(`${o.ai.me.rate}%`, 'Of ChatGPT answers name you', namedChange(o.ai)) : none('No AI visibility run yet.'), x ? cell(num(a.now.sessions), 'Visits from AI assistants', x.compare ? changeWords(a.now.sessions, a.before?.sessions, x) : null) : none(noAudit), x ? goal(a.now.conv, a.before?.conv ?? 0, a.now.revenue) : none(noAudit))}</tr>
       </tbody></table></div>
+    ${countingNote(x) ? `<p class="ga-counting">${esc(countingNote(x))}</p>` : ''}
   </section>`;
 }
 
@@ -928,6 +929,9 @@ body.site .fn .changed-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 body.site .sec > p + .table-wrap, body.site .sec > .sec-note + .table-wrap { margin-top: 24px; }
 body.site .ga-ai .ov-stats { margin-top: 48px; }
 body.site .ga-check { display: flex; align-items: center; }
+/* When GA4 started counting differently: said beside the numbers, in the muted small type. */
+body.site .ov-hero.tab .ga-counting { margin-top: 12px; max-width: 560px; }
+.ga-counting { margin: 12px 0 0; font: 400 14px/1.5 var(--serif); color: var(--muted); }
 body.site details.ga-more > summary { margin: 40px 0 0; padding: 32px 24px; background: var(--box); font-size: 26px; }
 body.site details.ga-more > summary::before { content: '+'; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--ink); font-size: 22px; }
 body.site details.ga-more[open] > summary::before { content: '−'; }

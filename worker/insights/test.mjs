@@ -201,6 +201,33 @@ await test('scorer output: unknown flags and junk dropped, repeats merged', () =
   assert.throws(() => cleanModelOutput('not json', BRAND));
 });
 
+await test('scorer output: a wrong-facts flag stands only with the note line it contradicts', () => {
+  const b = { ...BRAND, facts: 'Won UK eCommerce Website of the Year 2026. Does not build stores himself.', flags: [...BRAND.flags, { key: 'wrong_facts', label: 'Wrong facts', description: 'contradicts the facts note' }] };
+  const run = (f) => cleanModelOutput(JSON.stringify({ recommended: [], flags: [f] }), b).flags;
+  assert.deepEqual(run({ key: 'wrong_facts', evidence: 'He builds the stores himself', note_line: 'Does not build stores himself.' }), [{ key: 'wrong_facts', evidence: 'He builds the stores himself' }]);
+  assert.deepEqual(run({ key: 'wrong_facts', evidence: 'He won Website of the Year', note_line: '' }), [], 'no line from the note, no flag');
+  assert.deepEqual(run({ key: 'wrong_facts', evidence: 'He won Website of the Year', note_line: 'He never won an award at all.' }), [], 'a line that is not in the note');
+  assert.deepEqual(run({ key: 'price_steering', evidence: 'go cheaper', note_line: '' }), [{ key: 'price_steering', evidence: 'go cheaper' }], 'other flags need no line');
+  assert.ok(scorerSchema(b).properties.flags.items.required.includes('note_line'));
+});
+
+await test('GA4 counting change: no GA4 comparison across it, Search Console kept, and a note', async () => {
+  const { countingView, countingNote } = await import('./audit.js');
+  const d = { period: { start: '2026-09-08', end: '2026-12-06' }, compare: { start: '2026-06-10', end: '2026-09-07', kind: 'previous' }, goal: { shop: false }, totals: { now: { sessions: 10 }, before: { sessions: 20 } }, sources: [{ name: 'Google', now: { sessions: 1 }, before: { sessions: 2 } }], trend: { now: [1], before: [2] }, movers: [{ x: 1 }], search: { now: { clicks: 5 }, before: { clicks: 7 } } };
+  const v = countingView(d, { on: '2026-11-02', what: 'The new site went live.' });
+  assert.equal(v.totals.before, undefined);
+  assert.equal(v.sources[0].before, undefined);
+  assert.equal(v.trend.before, undefined);
+  assert.deepEqual(v.movers, []);
+  assert.deepEqual(v.search.before, { clicks: 7 }, 'Search Console keeps its comparison');
+  assert.deepEqual(v.compare, d.compare);
+  assert.match(countingNote(v), /^Google Analytics counts differently from 2 November 2026\. The new site went live\. So visits and enquiries aren't compared with the period before/);
+  assert.equal(countingView(d, { on: '2026-01-05', what: '' }), d, 'a change long before both periods changes nothing');
+  assert.equal(countingView(d, null), d);
+  const { changeWords } = await import('./ga4view.js');
+  assert.equal(changeWords(v.totals.now.sessions, v.totals.before?.sessions, v), null);
+});
+
 await test('flag keys from labels', () => {
   assert.equal(flagKey('Price steering towards cheaper options'), 'price_steering_towards_cheaper_options');
   assert.equal(flagKey('"Design only"'), 'design_only');
@@ -1643,7 +1670,7 @@ if (BASE) {
     const before = await get(`/admin/brands/${slug}/ga4/`).then((x) => x.text());
     assert.match(before, /No audit yet for this date/);
     const day = String(new Date().getDay());
-    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', ga4_goal: 'not a valid event!', buyers: '1. Trade buyers\nGift buyers\ntrade buyers' });
+    const save = await act('brand-save', slug, { name: 'Test Widget Studio', match_names: 'Test Widget Studio', match_domains: 'testwidget.example', flags: 'Price steering', asks_per_week: '1', run_weekday: day, active: true, ga4_property: '123456', gsc_site: 'sc-domain:testwidget.example', ga4_goal: 'not a valid event!', buyers: '1. Trade buyers\nGift buyers\ntrade buyers', counting_on: '2026-11-02', counting_what: 'New site, analytics behind the cookie banner' });
     assert.equal(save.ok, true, save.error);
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /value="sc-domain:testwidget\.example"/);
@@ -1707,6 +1734,7 @@ if (BASE) {
     assert.match(before, /<p class="sec-note pf-buyers"><b>Who buys from you:<\/b> 1\. Trade buyers; 2\. Gift buyers\. [^<]+<a href="\/admin\/brands\/[^/]+\/settings\/">Change in Settings<\/a>/, 'saved in order, the repeat left out, kept by saves that do not send it');
     assert.match(before, /id="info-questions" popover[\s\S]*?<div class="info-buyers"><h3>Who buys from you<\/h3><ol><li>Trade buyers<\/li><li>Gift buyers<\/li><\/ol><p>Your buyers shaped the list\./);
     assert.match(await get(`/admin/brands/${slug}/settings/`).then((x) => x.text()), /<textarea name="buyers" maxlength="500"[^>]*>Trade buyers\nGift buyers<\/textarea>/);
+    assert.match(await get(`/admin/brands/${slug}/settings/`).then((x) => x.text()), /name="counting_on" type="date" value="2026-11-02"[\s\S]*?name="counting_what" maxlength="300"[^>]*value="New site, analytics behind the cookie banner"/);
     const list = before.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
     const r = await act('prompts-find', slug);
     assert.equal(r.ok, true, r.error);
