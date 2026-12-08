@@ -7,7 +7,9 @@ interface Props { eyebrow: string; heading: string; intro?: string }
 const { eyebrow, heading, intro } = Astro.props;
 ---
 <section class="px-margin">
-  <div class="flex flex-col gap-large border-t border-line pt-large lg:pt-[40px]">
+  <!-- The H1 eyebrow starts the same distance under the header rule on every page: the stack-large token,
+       64px on desktop and 40px on phones, as the articles page (Anthony, 8 December 2026). -->
+  <div class="flex flex-col gap-large border-t border-line pt-large">
     <div class="flex flex-col gap-loose">
       <Heading level={1} eyebrow={eyebrow} class="lg:w-[70%]">{heading}</Heading>
       {intro && <p class="t-body text-muted lg:w-half">{intro}</p>}
