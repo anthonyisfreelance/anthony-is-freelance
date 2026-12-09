@@ -30,7 +30,7 @@ import { dataCheck, periodFrom, ga4Requests, runAudit, goalOf, trafficOf } from 
 import { signedAssertion, readReport, readKey } from './google.js';
 import { ga4ReportPage, ga4Tab, trafficSection } from './ga4view.js';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { readDiscourse, cleanReport, costOf, scanInput, gapsPage, briefOf, gapKey, fakeReport, gapsRequest, readGapsReport } from './gaps.js';
+import { readDiscourse, readTopic, readPeopleAlsoAsk, cleanSort, cleanSearches, dayShort, costOf, scanInput, writeInput, gapsPage, briefOf, kindOf, fakeWrite, gapsRequest, readGapsReport, SORT_SCHEMA, WRITE_SCHEMA, FEEDS } from './gaps.js';
 
 let passed = 0;
 let failed = 0;
@@ -1277,90 +1277,140 @@ await test('ISO weeks and UK time', () => {
 
 /* ---------- The whole flow, against a local worker ---------- */
 
-await test('content gaps: Community topics and search results read as questions', () => {
+await test('content gaps: Community lists, threads and "People also ask" read as plain data', () => {
   const list = readDiscourse({
     topic_list: { topics: [
       { id: 1, title: 'About the Store Design category', slug: 'about', reply_count: 2, last_posted_at: '2026-12-01T00:00:00Z' },
-      { id: 2, title: 'Sales dropped after a new theme', slug: 'sales-dropped', reply_count: 6, views: 90, created_at: '2026-11-20T09:00:00Z', last_posted_at: '2026-12-05T09:00:00Z', excerpt: 'We moved theme and   sales fell.' },
+      { id: 2, title: 'Sales dropped after a new theme', slug: 'sales-dropped', reply_count: 6, views: 90, last_posted_at: '2026-12-05T09:00:00Z', excerpt: 'We moved <b>theme</b> and   sales fell&hellip;' },
       { id: 3, title: 'Old one', slug: 'old', posts_count: 4, last_posted_at: '2025-01-01T00:00:00Z' },
       { id: 4, title: 'Pinned', pinned: true },
     ] },
   }, { since: '2026-10-01' });
   assert.equal(list.length, 1, 'the category intro, old and pinned topics are dropped');
-  assert.deepEqual(list[0], { id: 'c2', source: 'community', title: 'Sales dropped after a new theme', url: 'https://community.shopify.com/t/sales-dropped/2', excerpt: 'We moved theme and sales fell.', replies: 6, views: 90, created: '2026-11-20', last: '2026-12-05' });
-  const search = readDiscourse({ topics: [{ id: 9, title: 'Filters', slug: 'filters', posts_count: 3, last_posted_at: '2026-12-02T00:00:00Z' }], posts: [{ topic_id: 9, blurb: 'Sidebar or drawer?' }] });
-  assert.equal(search[0].excerpt, 'Sidebar or drawer?', 'a search result takes its excerpt from the post blurb');
-  assert.equal(search[0].replies, 2, 'replies from the post count when no reply count');
+  assert.deepEqual(list[0], { id: 'c2', source: 'community', title: 'Sales dropped after a new theme', url: 'https://community.shopify.com/t/sales-dropped/2', excerpt: 'We moved theme and sales fell&hellip;', replies: 6, views: 90, last: '2026-12-05' });
+  const topic = readTopic({ post_stream: { posts: [{ cooked: '<p>Sales fell <strong>30%</strong> &amp; visits too.</p><aside class="quote">quoted</aside>' }, { cooked: '<p>Try our app</p>' }, { cooked: '' }] } });
+  assert.deepEqual(topic, { post: 'Sales fell 30% & visits too.', replies: ['Try our app'] });
+  const paa = readPeopleAlsoAsk({ tasks: [{ status_code: 20000, result: [{ items: [{ type: 'organic', title: 'x' }, { type: 'people_also_ask', items: [{ title: 'Is a redesign worth it?', expanded_element: [{ domain: 'www.example.com' }] }, { title: '' }] }] }] }] });
+  assert.deepEqual(paa, [{ title: 'Is a redesign worth it?', domain: 'example.com' }]);
+  assert.throws(() => readPeopleAlsoAsk({ tasks: [{ status_code: 40501, status_message: 'Invalid Field.' }] }), /Invalid Field/);
+  assert.equal(dayShort('2026-12-05', '2026-12-09'), '5 Dec');
+  assert.equal(dayShort('2025-11-25', '2026-12-09'), '25 Nov 2025');
+  assert.deepEqual(cleanSearches(' Shopify Redesign \n\nab\nshopify redesign\nmigrate to shopify'), ['shopify redesign', 'migrate to shopify']);
+  assert.ok(FEEDS.every((f) => !f.path.includes('search')), 'the Community search is never read (robots.txt)');
 });
 
-await test('content gaps: the report keeps known questions, marks in range and two live threads at most', () => {
+await test('content gaps: the sort keeps known questions, gives every question a verdict and two live replies at most', () => {
   const questions = [
-    { id: 'c1', source: 'community', title: 'A', live: true, replies: 1, views: 1, last: '2026-12-05' },
-    { id: 'c2', source: 'community', title: 'B', live: true, replies: 1, views: 1, last: '2026-12-05' },
-    { id: 'c3', source: 'community', title: 'C', live: false, replies: 1, views: 1, last: '2026-09-05' },
-    { id: 'g1', source: 'google', title: 'D', impressions: 10, position: 13 },
+    { id: 'c1', source: 'community', title: 'A', live: true },
+    { id: 'c2', source: 'community', title: 'B', live: true },
+    { id: 'c3', source: 'community', title: 'C', live: false },
+    { id: 'c4', source: 'community', title: 'D', live: true },
+    { id: 'g1', source: 'google', title: 'E' },
+    { id: 'a1', source: 'insights', title: 'F' },
   ];
-  const r = cleanReport({
-    gaps: [
-      { title: 'Low', questions: ['g1'], outcome: 'update', demand: 1, buyer: 1, answer_gap: 0, insights_gap: 0, balance: 0, project: 'p', page: '/articles/x/', why: 'w', threads: [] },
-      { title: 'High one?', questions: ['c1', 'c3', 'nope'], outcome: 'article', demand: 5, buyer: 2, answer_gap: 2, insights_gap: -1, balance: 1.6, project: 'p', page: '', why: 'w', threads: ['c1', 'c3', 'c2'] },
-      { title: 'Second', questions: ['c2'], outcome: 'answer', demand: 1, buyer: 1, answer_gap: 1, insights_gap: 1, balance: 1, project: 'p', page: '', why: 'w', threads: ['c2'] },
-      { title: 'Bad outcome', questions: ['c1'], outcome: 'blog', demand: 2 },
-      { title: 'No questions', questions: ['zz'], outcome: 'answer' },
+  const r = cleanSort({
+    items: [
+      { kind: 'improve_article', title: 'Low', questions: ['g1'], page: '/articles/x/', project: 'p', why: 'w', demand: 1, buyer: 1, answer_gap: 0, insights_gap: 0, balance: 0 },
+      { kind: 'write_article', title: 'High one?', questions: ['c1', 'c3', 'nope'], page: '/ignored/', project: 'p', why: 'w', demand: 5, buyer: 2, answer_gap: 2, insights_gap: -1, balance: 1.6 },
+      { kind: 'write_answer', title: 'Takes a used question', questions: ['c1'], page: '', project: 'p', why: 'w', demand: 1, buyer: 1, answer_gap: 1, insights_gap: 1, balance: 1 },
+      { kind: 'reply', title: 'Not an item kind', questions: ['c2'] },
+      { kind: 'write_answer', title: 'No questions', questions: ['zz'] },
     ],
-    rejected: [{ title: 'Not selling', questions: ['c3'], reason: 'Buyer fit' }],
+    replies: [{ thread: 'c3', project: 'p', why: 'not live' }, { thread: 'c2', project: 'p', why: 'w' }, { thread: 'c2', project: 'p', why: 'twice' }, { thread: 'g1', project: 'p', why: 'not a thread' }, { thread: 'c4', project: 'p', why: 'w' }, { thread: 'c1', project: 'p', why: 'third' }],
+    left_out: [{ reason: 'service_terms', questions: ['a1', 'c1'] }, { reason: 'made_up', questions: ['c2'] }],
   }, questions);
-  assert.deepEqual(r.gaps.map((g) => g.title), ['High one?', 'Second', 'Low'], 'sorted by total, bad rows dropped');
-  assert.deepEqual(r.gaps[0].questions, ['c1', 'c3'], 'unknown ids dropped');
-  assert.deepEqual(r.gaps[0].marks, { demand: 2, buyer: 2, answer_gap: 2, insights_gap: 0, balance: 2 });
-  assert.equal(r.gaps[0].total, 8);
-  assert.deepEqual(r.gaps[0].threads, ['c1', 'c2'], 'only live Community threads');
-  assert.deepEqual(r.gaps[1].threads, [], 'two threads across all gaps at most');
-  assert.equal(r.gaps[0].key, 'high one');
-  assert.equal(r.rejected[0].reason, 'Buyer fit');
+  assert.deepEqual(r.items.map((g) => g.title), ['High one?', 'Low'], 'sorted by total; an item with no questions of its own is dropped');
+  assert.deepEqual(r.items[0].questions, ['c1', 'c3']);
+  assert.deepEqual(r.items[0].marks, { demand: 2, buyer: 2, answer_gap: 2, insights_gap: 0, balance: 2 });
+  assert.equal(r.items[0].total, 8);
+  assert.equal(r.items[0].page, '', 'only the improve kinds carry a page');
+  assert.equal(r.items[1].page, '/articles/x/');
+  assert.deepEqual(r.replies.map((x) => x.thread), ['c2', 'c4'], 'live Community threads only, once each, two at most');
+  assert.deepEqual(r.verdicts, { c1: { item: 'high one' }, c3: { item: 'high one' }, g1: { item: 'low' }, a1: { reason: 'service_terms' }, c2: { reply: true }, c4: { reply: true } });
 });
 
 await test('content gaps: the Claude request uses structured outputs, never a forced tool call', () => {
-  const r = gapsRequest('claude-sonnet-5-5', 'x');
+  const r = gapsRequest('claude-sonnet-5-5', 'system', 'x', SORT_SCHEMA);
   assert.equal(r.tool_choice, undefined);
   assert.equal(r.tools, undefined);
+  assert.equal(r.system, 'system');
   assert.equal(r.output_config.format.type, 'json_schema');
   assert.equal(r.output_config.format.schema.additionalProperties, false);
-  assert.deepEqual(r.output_config.format.schema.required, ['gaps', 'rejected']);
-  const report = { gaps: [], rejected: [{ title: 'T', questions: [], reason: 'R' }] };
+  assert.deepEqual(r.output_config.format.schema.required, ['items', 'replies', 'left_out']);
+  assert.deepEqual(WRITE_SCHEMA.required, ['entries']);
+  const report = { items: [], replies: [], left_out: [] };
   assert.deepEqual(readGapsReport({ content: [{ type: 'thinking', thinking: '...' }, { type: 'text', text: JSON.stringify(report) }] }), report, 'thinking blocks are skipped');
   assert.throws(() => readGapsReport({ content: [{ type: 'text', text: 'no json' }], stop_reason: 'max_tokens' }), /ran out of room/);
 });
 
-await test('content gaps: cost from tokens, and what the scorer reads', () => {
+await test('content gaps: cost from tokens, what the sorter reads and what the write-up reads', () => {
   assert.equal(costOf({ input: 20000, output: 4000 }), 0.08);
   assert.equal(costOf({ input: 1000000, output: 0 }, { INSIGHTS_GAPS_PRICE: '3,15' }), 3);
-  const input = scanInput({ work: 'Drink Finder: menus', pages: { articles: ['Shopify Product Quiz Design (/articles/shopify-product-quiz-design/)'], paths: ['/', '/articles/x/', '/shopify-website-design/'] }, questions: [{ id: 'c1', source: 'community', title: 'Q', excerpt: '', replies: 2, views: 5, last: '2026-12-01' }, { id: 'a1', source: 'insights', title: 'Who does UX audits?', named: 0, answers: 15 }], today: '2026-12-08' });
-  assert.match(input, /c1 \| Shopify Community \| Q \| 2 replies/);
-  assert.match(input, /a1 \| Insights prompt where AI assistants leave him out \| Who does UX audits\? \| named in 0 of 15/);
-  assert.match(input, /\/shopify-website-design\//);
+  const input = scanInput({ work: 'Drink Finder: menus', pages: { articles: ['Quiz (/articles/quiz/)'], paths: ['/', '/articles/x/', '/shopify-website-design/'] }, today: '2026-12-09', questions: [
+    { id: 'c1', source: 'community', title: 'Q', excerpt: '', replies: 2, views: 5, last: '2026-12-01', live: true },
+    { id: 'g1', source: 'google', title: 'is plus worth it', impressions: 28, position: 13.2 },
+    { id: 'p1', source: 'paa', title: 'Is a redesign worth it?', seed: 'shopify redesign', domain: 'example.com' },
+    { id: 'a1', source: 'insights', title: 'Who does UX audits?', named: 0, answers: 15 },
+  ] });
+  assert.match(input, /c1 \| Shopify Community thread \| Q \| 2 replies, 5 views, last post 2026-12-01, still active/);
+  assert.match(input, /g1 \| Typed into Google, and his site showed \| is plus worth it \| shown 28 times, his position 13\.2/);
+  assert.match(input, /p1 \| Google "People also ask" under the search "shopify redesign" \| Is a redesign worth it\? \| Google currently quotes example\.com/);
+  assert.match(input, /a1 \| Asked of AI assistants, who mostly leave him out \| Who does UX audits\? \| named in 0 of 15 answers/);
   assert.doesNotMatch(input.split('His other pages:')[1], /\/articles\/x\//, 'articles are listed once, by title');
+  const entries = [{ kind: 'write_article', title: 'T1', why: 'w', project: 'p', threads: [] }, { kind: 'reply', title: 'T2', why: 'w', project: 'p', threads: ['c9', 'c8'] }];
+  const text = writeInput(entries, { c9: { title: 'Filters', post: 'Sidebar or drawer?', replies: ['Use an app'] } });
+  assert.match(text, /^Entry 2\nKind: Reply to a live thread\nTitle: T2/, 'entries keep their number, and ones with no opened thread are left out');
+  assert.match(text, /Thread c9: Filters\nFirst post: Sidebar or drawer\?\nReply 1: Use an app/);
+  assert.doesNotMatch(text, /c8/);
+  assert.deepEqual(fakeWrite(text).entries.map((e) => [e.n, e.asked[0].id]), [[2, 'c9']]);
 });
 
-await test('content gaps: the page shows gaps, threads, replies and the brief, with no client data', () => {
-  const g = (id, status, extra = {}) => ({ id, status, title: `Gap ${id} <b>`, total: 7, updated_at: '2026-12-08T09:00:00Z', scan_id: 1, data: { outcome: 'article', marks: { demand: 2, buyer: 2, answer_gap: 2, insights_gap: 1, balance: 0 }, project: 'UX review', page: '', why: 'Asked a lot.', questions: [{ source: 'community', title: 'Sales dropped', url: 'https://community.shopify.com/t/x/1', note: '6 replies, last post 2026-12-05', live: true }], threads: [{ source: 'community', title: 'Sales dropped', url: 'https://community.shopify.com/t/x/1', note: '6 replies', live: true }], ...extra } });
-  const shell = ({ body }) => body;
-  const html = gapsPage({ base: '', shell, data: { scan: { status: 'done', started_at: '2026-12-08T06:04:00Z' }, done: { id: 1, status: 'done', started_at: '2026-12-08T06:04:00Z', finished_at: '2026-12-08T06:06:00Z', data: { counts: { community: 40, google: 20, insights: 9 }, cost: 0.08, notes: [], rejected: [{ title: 'Not selling', reason: 'Buyer fit' }] } }, work: 'notes', current: [g(1, 'new'), g(2, 'picked')], finished: [], dismissed: [g(3, 'dismissed')], replies: [{ id: 4, url: 'https://community.shopify.com/t/x/1/5', note: '', posted_on: '2026-12-08', status: 'removed' }], month: 0.08 } });
-  assert.match(html, /Content gaps/);
-  assert.match(html, /40 Community questions, 20 Google searches, 9 insights prompts\. Cost about \$0\.08/);
-  assert.match(html, /Gap 1 &lt;b&gt;/, 'titles are escaped');
-  assert.match(html, /data-action="gap-set" data-token="1" data-value="picked"/);
-  assert.match(html, /Copy brief for Claude/, 'a picked gap has its brief');
-  assert.match(html, /Worth a reply this week/);
-  assert.match(html, /1 removed so far/);
-  assert.match(html, /Rejected by the filter · 1/);
-  assert.match(html, /Dismissed 1/);
-  const brief = briefOf(g(2, 'picked'));
-  assert.match(brief, /Outcome: Article/);
-  assert.match(brief, /Score: 7 of 10/);
-  assert.match(brief, /Nothing goes live without my go\./);
-  assert.equal(gapKey('Why did my sales drop?'), 'why did my sales drop');
-  assert.equal(fakeReport('c900001 | x').gaps.length, 1);
+await test('content gaps: the page says what to do, links every source and lists what was left out', () => {
+  const q = (source, title, extra = {}) => ({ source, title, line: '', url: `https://example.com/${encodeURIComponent(title)}`, meta: `${source} meta`, ...extra });
+  const g = (id, kind, status, questions, extra = {}) => ({ id, kind, status, title: `Item ${id} <b>`, total: 7, updated_at: '2026-12-09T07:39:00Z', scan_id: 1, data: { kind, marks: {}, project: 'UX review', page: kind.startsWith('improve') ? '/articles/plus/' : '', why: 'Asked a lot.', questions, ...extra } });
+  const done = { id: 1, status: 'done', started_at: '2026-12-09T07:36:00Z', finished_at: '2026-12-09T07:39:00Z', data: { cost: 0.12, notes: ["1 of 6 Community boards couldn't be read this time. The rest were."], searched: [{ kind: 'community', label: 'Store Design board, newest threads', url: 'https://community.shopify.com/c/store-design/133', count: 30, ok: true }, { kind: 'paa', label: 'Google search: shopify redesign', url: 'https://www.google.co.uk/search?q=shopify%20redesign', count: 0, ok: false, note: 'DataForSEO said 500.' }], questions: [
+    { id: 'c1', source: 'community', title: 'Sales dropped', url: 'https://community.shopify.com/t/x/1', meta: 'Shopify Community · 5 Dec · 6 replies', v: { item: 'Item 1' } },
+    { id: 'c2', source: 'community', title: 'Not selling', url: 'https://community.shopify.com/t/x/2', meta: 'Shopify Community · 3 Dec · 16 replies', v: { reason: 'new_store' } },
+    { id: 'a1', source: 'insights', title: 'Who does UX audits?', url: '/admin/brands/me/?prompt=4#answers', meta: 'AI assistants · named you in 0 of 15 answers', v: { reason: 'service_terms' } },
+    { id: 'g9', source: 'google', title: 'odd one', url: '', meta: '', v: { reason: 'nonsense' } },
+  ] } };
+  const four = [q('community', 'One', { line: 'An olive oil seller lost 30% of sales after a new theme.' }), q('community', 'Two'), q('google', 'Three'), q('paa', 'Four')];
+  const data = { scan: { id: 1, status: 'done' }, done, work: 'notes', settings: { paa: true, searches: ['shopify redesign', 'migrate to shopify'] }, featured: [g(1, 'write_article', 'new', four), g(2, 'improve_article', 'new', [q('google', 'is plus worth it')]), g(3, 'reply', 'new', [q('community', 'Filters')])], more: [g(4, 'write_answer', 'new', [q('paa', 'x')])], picked: [g(5, 'write_article', 'picked', [q('community', 'y')])], finished: [], dismissed: [g(6, 'write_answer', 'dismissed', [])], replies: [{ id: 4, url: 'https://community.shopify.com/t/x/1/5', note: '', posted_on: '2026-12-08', status: 'removed' }], month: 0.23, google: true };
+  const html = gapsPage({ base: '', shell: ({ body }) => body, data });
+  assert.match(html, /Three things worth doing this week/);
+  assert.match(html, /Scanned Wednesday 9 December at 07:39\. It checked 4 questions from 2 places\./);
+  assert.match(html, /Write a new article[\s\S]*Improve an article you have[\s\S]*Reply to a live thread/, 'one of each kind, in that order');
+  assert.match(html, /Item 1 &lt;b&gt;/, 'titles are escaped');
+  assert.match(html, /<a class="src" href="https:\/\/example\.com\/One" rel="noopener" target="_blank"><span><b>An olive oil seller lost 30% of sales after a new theme\.<\/b>/, 'a source row links out and leads with the plain line');
+  assert.match(html, /<summary>1 more<\/summary>/, 'three sources shown, the rest behind a link');
+  assert.match(html, /href="https:\/\/anthonyis\.uk\/articles\/plus\/"[^>]*><span><b>Your page<\/b>/);
+  assert.match(html, /data-value="picked" data-label="Write this"/);
+  assert.match(html, /data-value="picked" data-label="Improve this"/);
+  assert.match(html, />Open the thread<\/a>[\s\S]*data-value="done" data-label="I replied"/);
+  assert.match(html, /On your list · 1[\s\S]*Copy the brief/);
+  assert.match(html, /More from this scan<small>1 other idea/);
+  assert.match(html, /Left out by the filter<small>3 questions, grouped by the reason/);
+  assert.match(html, /New stores with no sales yet · 1[\s\S]*Hire, agency and price questions \(your service pages own these\) · 1[\s\S]*Not sorted by the scan · 1/);
+  assert.match(html, /<a class="src" href="\/admin\/brands\/me\/\?prompt=4#answers"><span><b>Who does UX audits\?/, 'an insights question links to its answers, in the same tab');
+  assert.match(html, /Everything it checked<small>4 questions from 2 places/);
+  assert.match(html, /Store Design board, newest threads<\/b><small>30 threads/);
+  assert.match(html, /Google search: shopify redesign<\/b><small>couldn&#39;t be read \(DataForSEO said 500\.\)|Google search: shopify redesign<\/b><small>couldn't be read \(DataForSEO said 500\.\)/);
+  assert.match(html, /used for &quot;Item 1&quot;|used for "Item 1"/);
+  assert.match(html, /1 logged, 1 removed/);
+  assert.match(html, /name="paa" checked/);
+  assert.match(html, /\$0\.002 each, so about \$0\.004 a scan/);
+  assert.match(html, /The last scan cost about \$0\.12, and scans cost \$0\.23 in the last 30 days\./);
+  assert.doesNotMatch(html, /of 10|Answer gap|Buyer fit/, 'no scores or jargon on the page');
+  const brief = briefOf(g(5, 'write_article', 'picked', four));
+  assert.match(brief, /^From my content gaps page/);
+  assert.match(brief, /Write a new article: Item 5/);
+  assert.match(brief, /- An olive oil seller lost 30% of sales after a new theme\. \("One"\)\. community meta\. https:\/\/example\.com\/One/);
+  assert.match(brief, /Nothing goes live without my go\.$/);
+  assert.match(briefOf(g(2, 'improve_article', 'picked', [])), /My page: https:\/\/anthonyis\.uk\/articles\/plus\/[\s\S]*no title or H1 changes/);
+  assert.equal(kindOf({ outcome: 'update' }), 'improve_article', 'gaps saved by the first version still show');
+  const first = gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, scan: { id: 2, status: 'reading' }, done: null, featured: [], more: [], picked: [] } });
+  assert.match(first, /data-scanning="1"/);
+  assert.doesNotMatch(first, /data-action="gaps-scan"/, 'no scan button while one is under way');
 });
 
 const BASE = process.env.BASE;
@@ -2643,33 +2693,45 @@ if (BASE) {
     await act('client-link-off', slug);
   });
 
-  await test('content gaps: only for the admin, scanned from the queue by the cron, picked and dismissed', async () => {
+  await test('content gaps: only for the admin, scanned in two steps by the cron, with every source linked', async () => {
     const page = await get('/admin/gaps/').then((x) => x.text());
-    assert.match(page, /Content gaps/);
+    assert.match(page, /Content gaps|worth doing this week/);
     assert.match(await get('/admin/').then((x) => x.text()), /href="\/admin\/gaps\/"/, 'linked from the start screen');
     assert.equal((await act('gaps-work-save', 'gaps', { work: 'Test notes: large catalogue navigation, UX reviews.' })).ok, true);
-    // The local database keeps gaps from earlier test runs: put any picked ones back in the list.
+    assert.equal((await act('gaps-settings-save', 'gaps', { paa: true, searches: 'Shopify Redesign\nmigrate to shopify' })).ok, true);
+    // The local database keeps items from earlier test runs: put them back in the list.
     for (const [, t] of page.matchAll(/data-action="gap-set" data-token="(\d+)" data-value="new"/g)) await post('/admin/action', { action: 'gap-set', token: t, value: 'new' });
     const q = await act('gaps-scan', 'gaps');
     assert.equal(q.ok, true, q.error);
     assert.equal((await act('gaps-scan', 'gaps')).ok, false, 'one scan at a time');
-    await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /data-scanning="1"/);
     let after = '';
-    for (let i = 0; i < 20 && (!/Last scan/.test(after) || /Scan queued|Scanning now/.test(after)); i++) {
-      await new Promise((r) => setTimeout(r, 500));
+    for (let i = 0; i < 12 && (!/worth doing this week/.test(after) || /data-scanning/.test(after)); i++) {
+      await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`);
+      await new Promise((r) => setTimeout(r, 600));
       after = await get('/admin/gaps/').then((x) => x.text());
     }
+    assert.match(after, /Three things worth doing this week/);
     assert.match(after, /Why did my sales drop after a theme change\?/);
-    assert.match(after, /Worth a reply this week/);
-    assert.match(after, /Rejected by the filter/);
-    const id = after.match(/data-action="gap-set" data-token="(\d+)" data-value="picked"/)[1];
+    assert.match(after, /The replies so far are app pitches and checklists\./, 'the reason is rewritten from the posts');
+    assert.match(after, /href="https:\/\/community\.shopify\.com\/t\/sales-drop-and-fewer-visitors-cant-figure-out-why\/628486"[^>]*><span><b>An established store asks why sales fell/);
+    assert.match(after, /Google &quot;People also ask&quot; · under the search &quot;shopify redesign&quot; · Google quotes example\.org|Google "People also ask" · under the search "shopify redesign" · Google quotes example\.org/);
+    assert.match(after, /Is Shopify Plus worth it\?[\s\S]*href="https:\/\/anthonyis\.uk\/articles\/benefits-of-shopify-plus\/"/);
+    assert.match(after, /Reply to a live thread[\s\S]*How do you set up filters on bigger collections\?/);
+    assert.match(after, /More from this scan<small>1 other idea/);
+    assert.match(after, /New stores with no sales yet · 1[\s\S]*Not selling/);
+    assert.match(after, /Code fixes and theme bugs · 1/);
+    assert.match(after, /Not sorted by the scan · 1[\s\S]*What do you actually put in your announcement bar\?/, 'a question the sorter skipped is still listed');
+    assert.match(after, /Store Design board, newest threads<\/b><small>6 threads/);
+    assert.match(after, /Google search: shopify redesign<\/b><small>2 questions/);
+    const id = after.match(/data-action="gap-set" data-token="(\d+)" data-value="picked" data-label="Write this"/)[1];
     assert.equal((await act('gap-set', id, undefined)).ok, false, 'needs a status');
-    const pick = await post('/admin/action', { action: 'gap-set', token: id, value: 'picked' }).then((r) => r.json());
-    assert.equal(pick.ok, true);
-    assert.match(await get('/admin/gaps/').then((x) => x.text()), /Copy brief for Claude/);
+    assert.equal((await post('/admin/action', { action: 'gap-set', token: id, value: 'picked' }).then((r) => r.json())).ok, true);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /On your list · 1[\s\S]*Copy the brief/);
+    const thread = after.match(/data-action="gap-set" data-token="(\d+)" data-value="done" data-label="I replied"/)[1];
+    assert.equal((await post('/admin/action', { action: 'gap-set', token: thread, value: 'done' }).then((r) => r.json())).message, 'Logged under Your replies.');
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /c-name"><a href="https:\/\/community\.shopify\.com\/t\/how-do-you-set-up-filters-on-bigger-collections\/722709"/, '"I replied" logs the thread');
     assert.equal((await act('reply-add', '', { url: 'not a link' })).ok, false);
-    assert.equal((await act('reply-add', '', { url: 'https://community.shopify.com/t/x/1/5', note: 'Filters' })).ok, true);
-    assert.match(await get('/admin/gaps/').then((x) => x.text()), /Filters/);
   });
 
   await test('content gaps: never on a client page or the private link', async () => {
