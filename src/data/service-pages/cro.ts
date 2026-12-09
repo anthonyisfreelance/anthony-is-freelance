@@ -16,9 +16,9 @@ export const CRO: ServicePage = {
   },
   hero: {
     eyebrow: 'Shopify CRO',
-    heading: 'Find what is holding your store back. Fix it.',
+    heading: 'By the designer of UK User Experience of the Year 2026.',
     intro:
-      'Shopify CRO, short for Shopify conversion rate optimisation, means finding the steps where customers leave your store, redesigning them, and measuring the result against the same period before. I start with your analytics and a UX review, then design the changes and measure them once they’re live. Shopify CRO starts from £3,000 + VAT, quoted after a UX review once we know what it finds. At East at Home, conversion rose 14% and revenue 82% over the eight months after launch, against the same months the year before.',
+      'Shopify CRO, short for Shopify conversion rate optimisation, means finding the steps where customers leave your store, redesigning them, and measuring the result against the same period before. I start with your analytics and a UX review, then design the changes and measure them once they’re live. Shopify CRO starts from £3,000 + VAT, quoted after a UX review once we know what it finds. At East at Home, winner of UK User Experience of the Year 2026, conversion rose 14% and revenue 82% over the eight months after launch, against the same months the year before.',
     cta: { label: 'Start with a UX review', href: '#start-a-project' },
     ...serviceHero(URLS.cro),
     caption: 'East at Home. Quantity savings on the product page.',
@@ -35,7 +35,7 @@ export const CRO: ServicePage = {
     ],
   },
   fit: {
-    heading: "Shopify CRO: who it's for",
+    heading: 'Is Shopify CRO right for my store?',
     items: [
       'Your traffic is steady, but sales haven’t kept up.',
       'Your conversion rate has stalled, or dropped after a change.',
@@ -79,7 +79,7 @@ export const CRO: ServicePage = {
   price: {
     eyebrow: 'Shopify CRO price',
     heading: 'How much does Shopify CRO cost?',
-    notes: [PRICE_NOTE, 'The price is dependent on how many design changes and sections come out of the review, and how many tests we set up.'],
+    notes: [PRICE_NOTE, 'The price is dependent on how many design changes and sections come out of the review, and how many tests we set up.', 'The first step is a UX review of your live store. On its own, a UX review starts from £800 + VAT.'],
     cta: QUOTE,
     caption: 'Shopify CRO at a glance',
     rows: [
@@ -92,7 +92,7 @@ export const CRO: ServicePage = {
   },
   comparison: {
     eyebrow: 'Shopify CRO vs a redesign',
-    heading: 'Which does your store need?',
+    heading: 'Do I need Shopify CRO or a redesign?',
     caption: 'Shopify CRO and a store redesign compared, checked November 2026',
     columns: [
       { label: 'Shopify CRO', href: URLS.cro, current: true },
@@ -112,7 +112,9 @@ export const CRO: ServicePage = {
     items: [
       { q: 'What is Shopify CRO?', a: ["Shopify CRO, or conversion rate optimisation, is improving your store so more visitors buy. It means finding where customers leave, redesigning those steps and measuring the result. A store is never finished, so it's ongoing work, not a one-off."] },
       { q: 'What is a good conversion rate on Shopify?', a: ['Above 2.7% puts a Shopify store in the top 20%, and the median is 1.4% (Littledata, October 2026). Your sector matters more than the average, so compare yourself with similar stores.'] },
+      { q: 'Do I have enough traffic for Shopify CRO?', a: ["CRO needs visitors to measure. With small numbers, changes are hard to read, so a new or quiet store is better served by a UX review, which catches the obvious problems without months of data. Once there's a steady baseline of sales to measure against, CRO can show what each change did."] },
       { q: 'How long does CRO take to show results?', a: ["It depends on what's being measured. For a CRO change, I usually compare a week against a week, and make sure it's a fair test, with no sale or campaign flattering one side. For a case study, I show a longer stretch so the figure reflects the whole new store, and I always say which dates and which data it comes from."] },
+      { q: 'Who makes the changes after a Shopify CRO review?', a: ['I design each change in Figma. My long-standing build partners build and launch it, or your own developer or agency can. Either way, I check every change before it goes live.'] },
       { q: 'Can you work with my existing developer?', a: ['Yes. I design the changes in Figma and brief your developer, then QA what they build before it goes live.'] },
       { q: 'Do I need CRO help if I already use an analytics app?', a: ["An analytics app shows you what happened and where. It can't design the change that fixes it, or judge whether that change suits your brand. I start from what your app already shows, so if it has found the drop-off, we go straight to the fix."] },
       { q: "Which conversion tactics won't you use?", a: ["No countdown timers, fake scarcity or upsells crammed into the cart drawer, unless we've agreed they're right for your brand. I'll bring ideas like these to the table and we decide together. I'll always flag anything that risks what's already working, even if it would lift the number this month."] },
@@ -146,6 +148,23 @@ export const CRO: ServicePage = {
         'This is how I worked at East at Home. I paired their GA4 data with the whole purchase journey at the most commonly used screen size. It showed which details shoppers needed sooner to tell one sauce from another. The result was 82% more revenue and a 14% higher conversion rate, comparing the eight months since launch, October to June, with the same period the year before (GA4, UK sessions).',
       ],
       link: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
+      faq: true,
+    },
+    // Signed off 9 December 2026 with the H1: the top question in the 8 December content gaps scan.
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'sales-drop-after-redesign',
+      eyebrow: 'Sales down after a redesign',
+      heading: 'Why did my sales drop after a new theme or redesign?',
+      paragraphs: [
+        'A new theme or a redesign changes dozens of things at once, so a drop in sales usually means something that was quietly working got lost in the change. It might be the delivery information, the reviews, a route into the range, or a cart that now asks one question too many.',
+        'I check the tracking first, because a theme change can break it, and then the drop is in the reporting, not the sales. Then I compare the weeks before and after the change in your GA4 data, by device, and go through the new journey screen by screen to find what changed for the customer.',
+      ],
+      outro: [
+        "It's why I review the live store before I redesign anything. At East at Home, each design decision protects a conversion rate that already worked, or gives shoppers a reason to add one more jar.",
+      ],
+      link: { label: 'East at Home case study', href: URLS.caseStudies.eastAtHome },
       faq: true,
     },
     { kind: 'todo', after: 'process', title: 'Selling more without pushing', note: 'Innovations section, off for now. Multi-buy buttons, quantity savings and the other selling features were judged design details, not innovations. Waiting on your yes to show them unlabelled.' },
