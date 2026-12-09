@@ -368,7 +368,7 @@ export async function readFanout(env, brand) {
   const { results } = await db(env)
     .prepare(`SELECT a.queries, a.engine, substr(r.started_at, 1, 10) AS day, s.domain_cited AS cited
       FROM answers a JOIN runs r ON r.id = a.run_id LEFT JOIN scores s ON s.answer_id = a.id
-      WHERE a.brand_id = ? AND r.status IN ('complete', 'done') AND r.started_at > ? AND a.queries IS NOT NULL AND a.queries != '[]'
+      WHERE r.brand_id = ? AND r.status IN ('complete', 'done') AND r.started_at > ? AND a.queries IS NOT NULL AND a.queries != '[]'
       ORDER BY a.id DESC LIMIT 6000`)
     .bind(brand.id, since)
     .all();
