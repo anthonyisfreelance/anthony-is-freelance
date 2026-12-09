@@ -203,7 +203,7 @@ async function admin(request, env, url, parts, ctx) {
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env), notes: await creditBlock(env) }));
     if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
-    if (action === 'gaps' && parts.length === 1) return html(gapsPage({ base, data: await gapsData(env), shell: (o) => insightsShell({ ...o, script: COPY_SCRIPT + GAPS_SCRIPT }) }));
+    if (action === 'gaps' && parts.length === 1) return html(gapsPage({ base, data: { ...(await gapsData(env)), opened: url.searchParams.has('done') }, shell: (o) => insightsShell({ ...o, script: COPY_SCRIPT + GAPS_SCRIPT }) }));
     if (action === 'runs' && parts.length === 1) {
       const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
       const blocks = await Promise.all(brands.map((b) => runsOf(env, b)));
@@ -1181,7 +1181,7 @@ async function act(env, body, ctx, request, base) {
   }
 
   // Content gaps (gaps.js): scan, his notes, pick or dismiss a gap, the reply log.
-  if (['gaps-scan', 'gaps-work-save', 'gaps-settings-save', 'gap-set', 'reply-add', 'reply-set'].includes(body.action)) {
+  if (['gaps-scan', 'gaps-work-save', 'gaps-settings-save', 'gap-set', 'gap-done', 'reply-add', 'reply-set'].includes(body.action)) {
     const r = await gapsAct(env, body);
     return json(r, r.ok ? 200 : 400);
   }

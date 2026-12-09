@@ -171,6 +171,11 @@ export function fakeGoogle(url, body) {
         }),
       };
     }
+    if (dims[0] === 'page' && dims[1] === 'query') {
+      // Content gaps (gaps.js): each page asked for, shown for two searches.
+      const paths = (filters.match(/\(([^)]*)\)\$/)?.[1] || '').split('|').filter(Boolean);
+      return { rows: paths.flatMap((p, i) => [{ keys: [`https://anthonyis.uk${p}`, 'why did sales drop after a theme change'], clicks: 4 + i, impressions: 120, ctr: 0.03, position: 11.4 }, { keys: [`https://anthonyis.uk${p}`, 'shopify redesign lost sales'], clicks: 1, impressions: 40, ctr: 0.02, position: 18 }]) };
+    }
     if (dims[0] === 'query') return { rows: ['sailing jacket', 'saltwater supply', 'fisherman jumper', 'waterproof smock'].map((q, i) => ({ keys: [q], clicks: 220 - i * 40, impressions: 5000 - i * 900, ctr: 0.04, position: 3 + i * 2.5 })) };
     return { rows: ['/', '/collections/jackets/', '/products/harbour-smock/'].map((p, i) => ({ keys: [`https://saltwatersupply.example${p}`], clicks: 400 - i * 110, impressions: 9000 - i * 2000, ctr: 0.04, position: 4 + i })) };
   }
