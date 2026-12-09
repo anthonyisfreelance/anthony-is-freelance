@@ -453,6 +453,9 @@ export async function stepFind(env, id, load) {
       const keep = drafts.filter((x) => !x.ev.tested || x.ev.named > 0);
       data.dull = drafts.length - keep.length;
       const current = data.current || [];
+      // Stopped while this step ran: nothing from it is kept.
+      const still = await d.prepare(`SELECT status FROM prompt_finds WHERE id = ?`).bind(id).first();
+      if (still?.status !== 'running') return { id, stopped: true };
       if (!keep.length && !current.length) throw new FinderError('None of the ideas got an answer that names any businesses. Try again, or add a line on what the business sells in Settings.');
       const stmts = [d.prepare(`DELETE FROM prompt_ideas WHERE brand_id = ? AND status = 'new'`).bind(find.brand_id)];
       // The verdicts on the list as it is first, then the new intents.
@@ -467,7 +470,7 @@ export async function stepFind(env, id, load) {
     }
     throw new FinderError(`Unknown step ${find.step}.`);
   } catch (e) {
-    await d.prepare(`UPDATE prompt_finds SET status = 'failed', error = ?, claimed_at = NULL, finished_at = ?, updated_at = ? WHERE id = ?`).bind(String(e.message || e).slice(0, 300), now(), now(), id).run();
+    await d.prepare(`UPDATE prompt_finds SET status = 'failed', error = ?, claimed_at = NULL, finished_at = ?, updated_at = ? WHERE id = ? AND status = 'running'`).bind(String(e.message || e).slice(0, 300), now(), now(), id).run();
     return { id, error: e.message };
   }
   async function save(next) {
@@ -495,6 +498,20 @@ export async function findsTick(env, load) {
       }
     }),
   );
+}
+
+// Stops a running find. Whatever it had found so far is thrown away; the ideas already on the
+// page stay as they were. Credit already spent on its finished steps is spent.
+export const STOPPED = 'stopped';
+export async function stopFind(env, brand) {
+  const r = await db(env).prepare(`UPDATE prompt_finds SET status = 'failed', error = ?, claimed_at = NULL, finished_at = ?, updated_at = ? WHERE brand_id = ? AND status = 'running'`).bind(STOPPED, now(), now(), brand.id).run();
+  return r.meta.changes;
+}
+
+// Throws away the ideas (or the review) waiting on the page. The prompt list is untouched.
+export async function discardIdeas(env, brand) {
+  const r = await db(env).prepare(`UPDATE prompt_ideas SET status = 'discarded' WHERE brand_id = ? AND status = 'new'`).bind(brand.id).run();
+  return r.meta.changes;
 }
 
 export async function latestFind(env, brandId) {
@@ -548,7 +565,9 @@ export async function applyIdeas(env, brand, f) {
     added.push(idea.id);
   }
   for (const idea of ideas.filter((i) => !i.verdict)) {
-    const act = f[`do:${idea.id}`];
+    const ticked = idea.wordings.some((w, n) => f[`use:${idea.id}:${n}`] === true || f[`use:${idea.id}:${n}`] === 'on');
+    // Ticking a wording is the decision: "Decide later" with a tick means Track it.
+    const act = f[`do:${idea.id}`] || (ticked ? 'add' : '');
     if (act === 'drop') dropped.push(idea.id);
     if (act !== 'add') continue;
     const intent = String(f[`intent:${idea.id}`] ?? idea.text).replace(/\s+/g, ' ').trim().slice(0, 80) || idea.text;
@@ -707,7 +726,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const status = running
     ? `Finding prompts for ${esc(brand.name)}. It takes about five minutes and carries on if you close the page; this page keeps up as it goes.`
     : failed
-      ? `The last find stopped: ${esc(find.error || 'unknown error')}`
+      ? (find.error === STOPPED ? 'You stopped the last find. Nothing from it was kept.' : `The last find stopped: ${esc(find.error || 'unknown error')}`)
       : done
         ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''} None are tracked until you choose them and press Use this list, or press Pick the best 30.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
@@ -723,7 +742,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
   const reviewing = (ideas || []).some((i) => i.verdict);
   const pick = freshCount ? `<button type="button" class="ghost pf-pick" data-target="${PICK}" data-base="${reviewing ? 0 : prompts.length}">Pick the best ${PICK}</button>` : '';
   const run = `<div class="pf-head"><h2>Find prompts</h2><div class="pf-side"><div class="pf-status-row"><p class="pf-status" aria-live="polite">${status}</p>${info('questions')}</div>
-    ${running ? '' : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button>${pick}</div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.${pick ? ` Pick the best ${PICK} sets the most-asked ideas below to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts.` : ''}</small><p class="pf-picked sec-note" role="status"></p></div>`}
+    ${running ? `<div class="pf-go"><div class="pf-btns"><button type="button" class="ghost" data-action="prompts-stop" data-token="${slug}" data-label="Stop this find" data-confirm="Stop this find? Nothing from it is kept, and your list and any ideas below stay as they are. Credit already used on it is spent." data-wait="Stopping…">Stop this find</button></div></div>` : `<div class="pf-go"><div class="pf-btns"><button type="button" class="btn" data-action="prompts-find" data-token="${slug}" data-value="review" data-label="Review the whole list" data-wait="Starting…">Review the whole list${ICON_TYPING}</button><button type="button" class="ghost" data-action="prompts-find" data-token="${slug}" data-value="add" data-label="Find new prompts only" data-wait="Starting…">Find new prompts only</button>${pick}</div><small>Review the whole list builds the strategy afresh: keep, reword or drop each prompt you track, plus new ones for the gaps. Find new prompts only leaves your list as it is. Either takes about five minutes and $2 to $3 in DataForSEO, Claude and OpenAI credit.${pick ? ` Pick the best ${PICK} sets the most-asked ideas below to Track it, at least one from each stage, two wordings each, until the list reaches ${PICK} prompts.` : ''}</small><p class="pf-picked sec-note" role="status"></p></div>`}
     <p class="sec-note pf-buyers">${buyers.length ? `<b>Who buys from you:</b> ${buyers.map((b, i) => `${i + 1}. ${esc(b)}`).join('; ')}. Full questions are worded for these groups and Pick the best takes their topics first. <a href="/admin/brands/${esc(brand.slug)}/settings/">Change in Settings</a>` : `<b>Who buys from you:</b> not set, so topics are ranked by how often people search. <a href="/admin/brands/${esc(brand.slug)}/settings/">Add up to five customer groups in Settings</a>`}</p>
     ${data.profile ? `<p class="sec-note">${esc(data.profile.summary)} ${data.profile.kind === 'shop' ? 'A shop' : 'A service'}, ${esc(data.profile.area)}. Phrases used: ${esc(data.profile.seeds.join(', '))}.</p>` : ''}</div></div>
     ${progress}${poll}`;
@@ -741,7 +760,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
       <div class="pf-top"><label class="pf-name"><span class="sr">Intent</span><input type="text" class="pf-intent" name="intent:${idea.id}" maxlength="80" value="${esc(idea.text)}"></label>
       <label class="pf-select"><span class="sr">Group</span><select name="grp:${idea.id}">${grpOptions(idea)}</select></label>
       ${sel(`do:${idea.id}`, [['', 'Decide later'], ['add', 'Track it'], ['drop', 'Not useful']], '', 'What to do')}</div>
-      <div class="pf-words">${idea.wordings.map((w, n) => `<label class="pf-word"><input type="checkbox" class="pf-tick" name="use:${idea.id}:${n}"${n < 2 ? ' checked' : ''}><span class="sr">Track this wording</span><input type="text" name="w:${idea.id}:${n}" maxlength="${MAX_LENGTH}" value="${esc(w)}"></label>`).join('')}</div>
+      <div class="pf-words">${idea.wordings.map((w, n) => `<label class="pf-word"><input type="checkbox" class="pf-tick" name="use:${idea.id}:${n}"><span class="sr">Track this wording</span><input type="text" name="w:${idea.id}:${n}" maxlength="${MAX_LENGTH}" value="${esc(w)}"></label>`).join('')}</div>
       <p class="ev">${buyers[idea.ev.buyer - 1] ? `<span class="pf-for">For ${esc(buyers[idea.ev.buyer - 1])}</span><br>` : ''}<b>${esc(idea.why)}</b><br>${evidenceLines(idea.ev, data.where).map(esc).join('. ')}.<br>${tested(idea.ev)}${idea.ev.quotes?.length ? `<br>From: ${idea.ev.quotes.map((q) => `<q>${esc(q)}</q>`).join(', ')}` : ''}</p>
     </div>`;
   // The review of the list as it is: each prompt with its verdict, preset to the suggestion.
@@ -763,11 +782,25 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         const these = fresh.filter((i) => i.stage === s);
         return these.length ? `<div class="pf-stage"><h3>${esc(STAGES[s])}</h3>${these.map(row).join('')}</div>` : '';
       }).join('')}
-      <div class="pf-foot"><button type="submit" class="btn">Use this list</button><span class="sec-note">${reviewed.length ? 'Applies the verdicts and adds the intents set to Track it. ' : ''}Each ticked wording joins the list below as a prompt, tagged with its intent; you have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
+      <div class="pf-foot"><button type="submit" class="btn">Use this list</button><button type="button" class="ghost" data-action="prompts-discard" data-token="${slug}" data-label="Discard" data-confirm="${reviewed.length ? 'Discard this review? None of its verdicts or new prompts are used, and your list stays as it is.' : 'Discard these ideas? Your list stays as it is.'}" data-wait="Discarding…">Discard</button><span class="sec-note pf-count" data-have="${prompts.length}" data-max="${MAX_PROMPTS}">${reviewed.length ? 'Applies the verdicts, then adds every ticked wording. ' : 'Tick the wordings to track. '}You have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
     </form>
     <script>
     var ft = document.querySelector('.pf-foot');
     if (ft && 'IntersectionObserver' in window) new IntersectionObserver(function (e) { ft.classList.toggle('stuck', e[0].intersectionRatio < 1); }, { threshold: [1] }).observe(ft);
+    // Ticking a wording sets its intent to Track it; Track it with nothing ticked ticks the first
+    // two; Decide later or Not useful clears the ticks. The foot counts what will be added.
+    var cnt = document.querySelector('.pf-count');
+    function count() {
+      if (!cnt) return;
+      var n = document.querySelectorAll('.pf-idea[data-score] .pf-tick:checked').length, have = Number(cnt.dataset.have), max = Number(cnt.dataset.max);
+      cnt.textContent = (n ? (n === 1 ? 'One prompt ticked' : n + ' prompts ticked') + ', so the list will have ' + (have + n) + ' of ' + max + '.' : 'Tick the wordings to track. You have ' + have + ' of ' + max + '.') + (have + n > max ? ' That is over the most.' : '');
+    }
+    document.querySelectorAll('.pf-idea[data-score]').forEach(function (i) {
+      var sel = i.querySelector('select[name^="do:"]'), ticks = i.querySelectorAll('.pf-tick');
+      ticks.forEach(function (t) { t.addEventListener('change', function () { var any = [].some.call(ticks, function (x) { return x.checked; }); if (any) sel.value = 'add'; else if (sel.value === 'add') sel.value = ''; count(); }); });
+      sel.addEventListener('change', function () { if (sel.value === 'add') { if (![].some.call(ticks, function (x) { return x.checked; })) ticks.forEach(function (t, k) { t.checked = k < 2; }); } else ticks.forEach(function (t) { t.checked = false; }); count(); });
+    });
+    count();
     document.querySelectorAll('.pf-pick').forEach(function (b) {
       b.addEventListener('click', function () {
         var f = document.querySelector('.pf-form'), left = Number(b.dataset.target) - Number(b.dataset.base);
@@ -792,11 +825,12 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         order.forEach(function (i) {
           var ticks = i.querySelectorAll('.pf-tick'), n = Math.min(2, ticks.length), on = n > 0 && left >= n;
           i.querySelector('select[name^="do:"]').value = on ? 'add' : '';
-          ticks.forEach(function (t, k) { t.checked = k < 2; });
+          ticks.forEach(function (t, k) { t.checked = on && k < 2; });
           if (on) { left -= n; topics++; prompts += n; if (g(i)) forBuyers++; }
         });
         var out = document.querySelector('.pf-picked');
-        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts' + (mine.length ? ', ' + forBuyers + ' of the topics for your buyer groups' : '') + '. Press Use this list to track them.';
+        count();
+        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts' + (mine.length ? ', ' + forBuyers + ' of the topics for your buyer groups' : '') + '. Check them below, then press Use this list at the bottom to add them.';
       });
     });
     </script>`
