@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Heading from './Heading.astro';
+import TextLink from './TextLink.astro';
 import type { Extra } from '../data/service-pages/types';
 // afterTrust: the section straight after the trust facts. Below 1024px the trust group's own rule is the divider, so this one's is dropped.
 interface Props { item: Extra; afterTrust?: boolean }
@@ -47,6 +48,12 @@ const logos = x.kind === 'logos'
                 </li>
               ))}
             </ul>
+          )}
+          {(x.outro || x.link) && (
+            <div class="flex flex-col gap-6 border-t border-line pt-loose">
+              {x.outro && <div class="t-body flex flex-col gap-3 text-muted">{x.outro.map((t) => <p>{t}</p>)}</div>}
+              {x.link && <p><TextLink href={x.link.href}>{x.link.label}</TextLink></p>}
+            </div>
           )}
           {x.note && <p class="t-small border-t border-line pt-loose text-muted">{x.note}</p>}
         </div>
