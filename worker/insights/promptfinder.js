@@ -739,7 +739,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     : failed
       ? (find.error === STOPPED ? 'You stopped the last find. Nothing from it was kept.' : `The last find stopped: ${esc(find.error || 'unknown error')}`)
       : done
-        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? (data.dullKept ? ` ChatGPT named no businesses for ${data.dull === 1 ? 'one of them' : `${data.dull} of them`}, so ${data.dull === 1 ? "it's" : "they're"} at the bottom and Pick the best leaves ${data.dull === 1 ? 'it' : 'them'} out.` : ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.`) : ''} None are tracked until you tick their wordings and press Use this list at the bottom. Pick the best 30 ticks the most asked for you.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
+        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? (data.dullKept ? ` ChatGPT named no businesses for ${data.dull === 1 ? 'one of them' : `${data.dull} of them`}, so ${data.dull === 1 ? "it's" : "they're"} at the bottom and Pick the best uses ${data.dull === 1 ? 'it' : 'them'} only to fill up to ${PICK}.` : ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.`) : ''} None are tracked until you tick their wordings and press Use this list at the bottom. Pick the best 30 ticks the most asked for you.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
@@ -793,7 +793,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         const these = fresh.filter((i) => i.stage === s && !i.ev.dull);
         return these.length ? `<div class="pf-stage"><h3>${esc(STAGES[s])}</h3>${these.map(row).join('')}</div>` : '';
       }).join('')}
-      ${fresh.some((i) => i.ev.dull) ? `<div class="pf-stage pf-dull"><h3>ChatGPT named no one for these</h3><p class="sec-note">Neither the short nor the full wording got an answer that names a business, so they can't show who gets recommended. Pick the best leaves them out. Tick any you still want, to see whether the answers cite ${esc(brand.name)}'s site.</p>${fresh.filter((i) => i.ev.dull).map(row).join('')}</div>` : ''}
+      ${fresh.some((i) => i.ev.dull) ? `<div class="pf-stage pf-dull"><h3>ChatGPT named no one for these</h3><p class="sec-note">Neither the short nor the full wording got an answer that names a business, so they can't show who gets recommended, only whether the answers link to ${esc(brand.name)}'s site. Pick the best uses them only to fill up to ${PICK}, most asked first.</p>${fresh.filter((i) => i.ev.dull).map(row).join('')}</div>` : ''}
       <div class="pf-foot"><button type="submit" class="btn">Use this list</button><button type="button" class="ghost" data-action="prompts-discard" data-token="${slug}" data-label="Discard" data-confirm="${reviewed.length ? 'Discard this review? None of its verdicts or new prompts are used, and your list stays as it is.' : 'Discard these ideas? Your list stays as it is.'}" data-wait="Discarding…">Discard</button><span class="sec-note pf-count" data-have="${prompts.length}" data-max="${MAX_PROMPTS}">${reviewed.length ? 'Applies the verdicts, then adds every ticked wording. ' : 'Tick the wordings to track. '}You have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
     </form>
     <script>
@@ -833,16 +833,19 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         var seen = {}, order = [];
         sorted.forEach(function (i) { if (!seen[i.dataset.stage]) { seen[i.dataset.stage] = 1; order.push(i); } });
         sorted.forEach(function (i) { if (order.indexOf(i) < 0) order.push(i); });
-        var topics = 0, prompts = 0, forBuyers = 0;
+        // Then, only to fill up to the target, the topics ChatGPT named no one for, most asked first.
+        var spare = [].slice.call(f.querySelectorAll('.pf-idea.is-dull[data-score]')).sort(by);
+        order = order.concat(spare);
+        var topics = 0, prompts = 0, forBuyers = 0, filled = 0;
         order.forEach(function (i) {
           var ticks = i.querySelectorAll('.pf-tick'), n = Math.min(2, ticks.length), on = n > 0 && left >= n;
           i.querySelector('select[name^="do:"]').value = on ? 'add' : '';
           ticks.forEach(function (t, k) { t.checked = on && k < 2; });
-          if (on) { left -= n; topics++; prompts += n; if (g(i)) forBuyers++; }
+          if (on) { left -= n; topics++; prompts += n; if (g(i)) forBuyers++; if (spare.indexOf(i) >= 0) filled++; }
         });
         var out = document.querySelector('.pf-picked');
         count();
-        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts' + (mine.length ? ', ' + forBuyers + ' of the topics for your buyer groups' : '') + '. Check them below, then press Use this list at the bottom to add them.';
+        if (out) out.textContent = topics + ' topics picked, ' + prompts + ' prompts' + (mine.length ? ', ' + forBuyers + ' of the topics for your buyer groups' : '') + (filled ? ', ' + filled + ' of them from the bottom section to fill up to ' + b.dataset.target : '') + '. Check them below, then press Use this list at the bottom to add them.';
       });
     });
     </script>`
