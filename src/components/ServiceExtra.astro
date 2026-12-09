@@ -33,7 +33,8 @@ const logos = x.kind === 'logos'
   <section id={x.id} class:list={['px-margin', afterTrust ? 'pt-section-sm' : 'pt-section']}>
     <!-- Text sections: heading in the left half, copy in the right on desktop (#295, #296). -->
     <div class:list={[rule, x.kind === 'text' && 'flex flex-col gap-loose lg:grid lg:grid-cols-2 lg:gap-gutter']}>
-      <div class:list={[x.kind === 'table' && 'lg:w-[676px]']}>
+      <!-- Text sections: the heading sticks beside its copy on desktop, like every other 50/50 heading (Anthony, 9 December 2026). -->
+      <div class:list={[x.kind === 'table' && 'lg:w-[676px]', x.kind === 'text' && 'lg:sticky lg:top-loose lg:self-start']}>
         <Heading eyebrow={x.eyebrow}>{x.heading}</Heading>
       </div>
       {x.kind === 'text' && (

@@ -176,9 +176,14 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
       <!-- Line to heading matches every other section (#275); on phones the routes start a small section
            below the intro, the same space as between the routes (#274, #290). -->
       <div class="grid gap-section-sm border-t border-line lg:grid-cols-2 lg:gap-gutter">
-        <div class="pt-section lg:sticky lg:top-0 lg:self-start">
-          <Heading eyebrow={p.routing.eyebrow}>{p.routing.heading}</Heading>
-          {p.routing.intro && <p class="t-body mt-loose text-muted">{p.routing.intro}</p>}
+        <!-- The heading sticks 32px from the top, like the FAQ and testimonial headings. The 120px under the
+             rule stays on the column, not on the sticky block, so it is not carried down the page
+             (Anthony, 9 December 2026). -->
+        <div class="pt-section">
+          <div class="lg:sticky lg:top-loose">
+            <Heading eyebrow={p.routing.eyebrow}>{p.routing.heading}</Heading>
+            {p.routing.intro && <p class="t-body mt-loose text-muted">{p.routing.intro}</p>}
+          </div>
         </div>
         <ul class="flex flex-col gap-section-sm lg:gap-large lg:pt-section">
           {p.routing.routes.map((r, i) => (
@@ -265,10 +270,12 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
          on the left; the table on the right with its values on the raised surface. -->
     <section id="price" class="px-margin pt-section">
       <div class="grid gap-gutter border-t border-line pt-6 lg:grid-cols-2">
-        <div class="pt-section lg:sticky lg:top-0 lg:self-start lg:pr-[119px]">
-          <Heading eyebrow={p.price.eyebrow}>{p.price.heading}</Heading>
-          <div class="t-body mt-loose flex flex-col gap-[10px] text-muted">{p.price.notes.map((n) => <p>{n}</p>)}</div>
-          <div class="mt-loose"><TextLink href={p.price.cta.href}>{p.price.cta.label}</TextLink></div>
+        <div class="pt-section lg:pr-[119px]">
+          <div class="lg:sticky lg:top-loose">
+            <Heading eyebrow={p.price.eyebrow}>{p.price.heading}</Heading>
+            <div class="t-body mt-loose flex flex-col gap-[10px] text-muted">{p.price.notes.map((n) => <p>{n}</p>)}</div>
+            <div class="mt-loose"><TextLink href={p.price.cta.href}>{p.price.cta.label}</TextLink></div>
+          </div>
         </div>
         <div class="lg:pt-[104px]">
           <table class="w-full border-collapse text-left">
