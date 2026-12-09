@@ -15,11 +15,11 @@ export const CRO: ServicePage = {
     minPrice: 3000,
   },
   hero: {
-    eyebrow: 'Shopify CRO',
-    heading: 'By the designer of UK User Experience of the Year 2026.',
+    eyebrow: 'Shopify conversion rate optimisation',
+    heading: 'Award-winning Shopify CRO.',
     intro:
       'Shopify CRO, short for Shopify conversion rate optimisation, means finding the steps where customers leave your store, redesigning them, and measuring the result against the same period before. I start with your analytics and a UX review, then design the changes and measure them once they’re live. Shopify CRO starts from £3,000 + VAT, quoted after a UX review once we know what it finds. At East at Home, winner of UK User Experience of the Year 2026, conversion rose 14% and revenue 82% over the eight months after launch, against the same months the year before.',
-    cta: { label: 'Start with a UX review', href: '#start-a-project' },
+    cta: { label: 'Start a Shopify CRO project', href: '#start-a-project' },
     ...serviceHero(URLS.cro),
     caption: 'East at Home. Quantity savings on the product page.',
   },
