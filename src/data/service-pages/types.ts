@@ -17,8 +17,11 @@ export type Extra =
       heading: string;
       paragraphs?: string[];
       list?: { title?: string; body: string }[];
+      /** Paragraphs after the list (a proof line, say), with an optional text link under them. */
+      outro?: string[];
+      link?: Link;
       note?: string;
-      faq?: boolean; // also goes in the FAQPage schema (heading = question, paragraphs = answer)
+      faq?: boolean; // also goes in the FAQPage schema (heading = question, paragraphs and outro = answer)
     }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
   | { kind: 'logos'; after: Slot; id?: string; eyebrow?: string; heading: string; logos: { name: string; src: string; href?: string }[] }

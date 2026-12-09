@@ -126,6 +126,28 @@ export const CRO: ServicePage = {
     items: [ARTICLE.goodConversion, ARTICLE.increaseConversion],
   },
   extras: [
+    // Running order step 5a (signed off 9 December 2026): the buyer's question in the buyer's words.
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'conversion-rate-stalled',
+      eyebrow: 'Conversion rate stalled or stuck',
+      heading: 'Why has my Shopify conversion rate stalled?',
+      paragraphs: [
+        "A Shopify conversion rate usually stalls for one of a few reasons. The traffic has changed, something on the store has changed, or the store no longer answers what shoppers need to know before they buy. Your GA4 data shows which, once it's split by device and by channel. I start there, then find the exact step where customers leave and redesign it.",
+      ],
+      list: [
+        { title: 'The traffic changed, not the store.', body: 'More visitors from social or paid ads often means more people browsing, so the rate falls while sales hold. I compare conversion by channel before touching the design, so we only fix the store if the store is the problem.' },
+        { title: 'Something changed and nobody measured it.', body: 'A new theme, an app, a price change or a new cart. I compare the weeks before and after each change to find the one that cost you sales.' },
+        { title: 'The phone journey was an afterthought.', body: "I review the whole journey at the screen size your customers use most. That's often a phone, not the desktop the store was designed on." },
+        { title: 'The basics have slipped.', body: "Shoppers can't find the right product, the product page leaves questions unanswered, or the cart asks too much. These are the five things I look at first, listed above." },
+      ],
+      outro: [
+        'This is how I worked at East at Home. I paired their GA4 data with the whole purchase journey at the most commonly used screen size. It showed which details shoppers needed sooner to tell one sauce from another. The result was 82% more revenue and a 14% higher conversion rate, comparing the eight months since launch, October to June, with the same period the year before (GA4, UK sessions).',
+      ],
+      link: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
+      faq: true,
+    },
     { kind: 'todo', after: 'process', title: 'Selling more without pushing', note: 'Innovations section, off for now. Multi-buy buttons, quantity savings and the other selling features were judged design details, not innovations. Waiting on your yes to show them unlabelled.' },
   ],
   cta: { eyebrow: 'Start a Shopify CRO project', heading: 'Tell me where customers leave.' },

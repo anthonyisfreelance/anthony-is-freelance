@@ -59,7 +59,7 @@ const breadcrumbs = [
 // "To come" notes stay in the data files and never show: a section with nothing in it is left out.
 const after = (slot: Slot) => (p.extras ?? []).filter((x) => x.after === slot && x.kind !== 'todo');
 const faqSchema = [
-  ...(p.extras ?? []).flatMap((x) => (x.kind === 'text' && x.faq ? [{ q: x.heading, a: x.paragraphs ?? [] }] : [])),
+  ...(p.extras ?? []).flatMap((x) => (x.kind === 'text' && x.faq ? [{ q: x.heading, a: [...(x.paragraphs ?? []), ...(x.outro ?? [])] }] : [])),
   ...(p.faqs?.items ?? []),
 ];
 // Proof: two cards, two columns. Three: three across on desktop; on phones one large, then two smaller
