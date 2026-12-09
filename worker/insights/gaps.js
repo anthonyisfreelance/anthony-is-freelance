@@ -28,8 +28,11 @@
 // the memory; nothing extra is stored). And when he marks an item done with its page, each scan
 // measures that page (Search Console and the assistants' citations) beside how it stood on the day.
 //
-// A scan runs in two steps on two cron ticks, because one Worker invocation may make 50
-// subrequests: step 1 reads the sources and saves the questions; step 2 asks Claude to sort them
+// A scan runs in two steps, each in a Worker invocation of its own, because one invocation may
+// make 50 subrequests. The cron starts step 1 on the next minute, then calls the worker itself for
+// step 2 straight away (index.js, /internal/gaps); if that call can't be made, the next tick does
+// step 2. The page shows a progress bar that reads /admin/gaps/status/ and never reloads until the
+// scan is done. The steps: step 1 reads the sources and saves the questions; step 2 asks Claude to sort them
 // (Sonnet 5.5, structured outputs), opens the threads behind the best items to read the posts, and
 // asks Claude once more to write the plain lines from what the posts say. The cost of both calls
 // and of the Google searches is saved with the scan and shown on the page.
@@ -37,7 +40,7 @@
 import { esc, fmtDate, masthead, eyebrow, topBar, backLink } from '../docs/shared.js';
 import { db, now, brandOf } from './db.js';
 import { latestAudit } from './audit.js';
-import { ukClock } from './runner.js';
+import { ukClock, internalSig } from './runner.js';
 import { claudeProblem, engineName } from './engine.js';
 import { gscQuery, googleReady } from './google.js';
 
@@ -74,7 +77,7 @@ const PAST_WEEKS = 5; // earlier weeks a question is looked for in
 const REMEMBERED = ['community', 'paa', 'forum']; // sources where coming up again means something
 const MAX_MEASURED = 10; // finished pages measured on each scan
 const FAIR_DAYS = 28; // a before and after are comparable once this far apart
-const OPEN = ['queued', 'reading', 'read', 'scoring'];
+const OPEN = ['queued', 'reading', 'read', 'scoring', 'writing'];
 
 export const KINDS = {
   write_article: 'Write a new article',
@@ -882,6 +885,8 @@ export async function scoreStage(env, id, { when = new Date() } = {}) {
     const want = [...new Set([...entries.filter((e) => e.kind === 'reply').flatMap((e) => e.threads), ...entries.flatMap((e) => e.threads)])].slice(0, MAX_THREADS);
     const threads = want.length ? await readThreads(env, want, byId) : {};
     const input = writeInput(entries, threads);
+    // The page's progress shows this as its third step.
+    await d.prepare(`UPDATE gap_scans SET status = 'writing' WHERE id = ? AND status = 'scoring'`).bind(id).run();
     if (input) {
       try {
         const write = await askClaude(env, { system: WRITE_INSTRUCTIONS, input, schema: WRITE_SCHEMA, fake: fakeWrite, timeout: 120000 });
@@ -928,20 +933,49 @@ export async function scoreStage(env, id, { when = new Date() } = {}) {
   }
 }
 
+// Step 2, claimed first so it only ever runs once.
+export async function scoreStep(env, id, { when = new Date() } = {}) {
+  const claimed = await db(env).prepare(`UPDATE gap_scans SET status = 'scoring', started_at = ? WHERE id = ? AND status = 'read'`).bind(when.toISOString(), id).run();
+  if (claimed.meta?.changes === 0) return null;
+  return scoreStage(env, id, { when });
+}
+
+// The worker calling itself for step 2 (index.js, /internal/gaps), signed like the run batches.
+async function callScore(env, id) {
+  if (!env.SELF?.fetch) return null;
+  try {
+    const res = await env.SELF.fetch(new Request(`https://${env.INSIGHTS_HOST || 'insights.anthonyis.uk'}/internal/gaps?scan=${id}`, { method: 'POST', headers: { 'x-insights-internal': await internalSig(env, `gaps-${id}`, Math.floor(Date.now() / 60000)) } }));
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// What the page's progress bar asks for every few seconds: one small query.
+export async function gapsStatus(env) {
+  const r = await db(env).prepare(`SELECT id, status, error, json_array_length(data, '$.questions') AS questions FROM gap_scans ORDER BY id DESC LIMIT 1`).first();
+  return r ? { id: r.id, status: r.status, error: r.status === 'failed' ? r.error || '' : '', questions: r.questions || 0 } : { id: 0, status: 'none', error: '', questions: 0 };
+}
+
 // Every minute from the cron: the next step of a scan under way, or the weekly scan (queued on
 // Mondays from 6am UK, once per ISO week). One small query when there is nothing to do.
 export async function gapsTick(env, when = new Date()) {
   const d = db(env);
-  const open = await d.prepare(`SELECT id, status, started_at FROM gap_scans WHERE status IN ('queued', 'reading', 'read', 'scoring') ORDER BY id LIMIT 1`).first();
+  const open = await d.prepare(`SELECT id, status, started_at FROM gap_scans WHERE status IN ('queued', 'reading', 'read', 'scoring', 'writing') ORDER BY id LIMIT 1`).first();
   if (open) {
     const next = { queued: 'reading', read: 'scoring' }[open.status];
     if (!next) {
       if (stale(open)) await fail(env, open.id, 'It stopped part-way. Press Scan again.');
       return null;
     }
+    if (next === 'scoring') return scoreStep(env, open.id, { when });
     const claimed = await d.prepare(`UPDATE gap_scans SET status = ?, started_at = ? WHERE id = ? AND status = ?`).bind(next, when.toISOString(), open.id, open.status).run();
     if (claimed.meta?.changes === 0) return null;
-    return next === 'reading' ? readStage(env, open.id, { when }) : scoreStage(env, open.id, { when });
+    const read = await readStage(env, open.id, { when });
+    // Step 2 straight away, in an invocation of its own (its own 50 subrequests), so a scan
+    // doesn't sit waiting for the next minute. If the call can't be made, the next tick does it.
+    if (!read.error) read.next = await callScore(env, open.id);
+    return read;
   }
   const clockNow = ukClock(when);
   if (env.GAPS_WEEKLY === 'off' || clockNow.weekday !== 1 || clockNow.hour < 6 || when.getUTCMinutes() % 5 !== 4) return null;
@@ -1028,13 +1062,23 @@ export async function gapsAct(env, body) {
     await d.prepare(`INSERT INTO meta (key, value) VALUES ('gaps_settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(value).run();
     return { ok: true, message: f.paa === true ? 'Saved. The next scan reads "People also ask" and the forum threads.' : 'Saved.' };
   }
+  if (body.action === 'gaps-paa-on') {
+    const settings = await gapsSettings(env);
+    await d.prepare(`INSERT INTO meta (key, value) VALUES ('gaps_settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`).bind(JSON.stringify({ paa: true, searches: settings.searches })).run();
+    return { ok: true, message: 'Switched on. Press Scan again to use them.' };
+  }
   if (body.action === 'gap-set') {
     const status = ['new', 'picked', 'done', 'dismissed'].includes(body.value) ? body.value : null;
     const row = id && status ? await d.prepare(`SELECT * FROM gaps WHERE id = ?`).bind(id).first() : null;
     if (!row) return { ok: false, error: 'Not an item on this page.' };
     const data = parse(row.data, {});
     // Put back: it joins the latest scan's list again.
-    if (status === 'new') await d.prepare(`UPDATE gaps SET status = 'new', updated_at = ?, scan_id = coalesce((SELECT max(id) FROM gap_scans WHERE status = 'done'), scan_id) WHERE id = ?`).bind(now(), id).run();
+    if (status === 'new') {
+      await d.prepare(`UPDATE gaps SET status = 'new', updated_at = ?, scan_id = coalesce((SELECT max(id) FROM gap_scans WHERE status = 'done'), scan_id) WHERE id = ?`).bind(now(), id).run();
+      // Undoing "I replied" also takes the thread back out of the reply log, if it is as it was logged.
+      const url = kindOf(data) === 'reply' && row.status === 'done' ? data.questions?.[0]?.url || '' : '';
+      if (url) await d.prepare(`DELETE FROM gap_replies WHERE url = ? AND note = ? AND status = 'up'`).bind(url, clip(row.title, 300)).run();
+    }
     else await d.prepare(`UPDATE gaps SET status = ?, updated_at = ? WHERE id = ?`).bind(status, now(), id).run();
     if (kindOf(data) === 'reply' && status === 'done') {
       // "I replied" also puts the thread in the reply log.
@@ -1043,7 +1087,7 @@ export async function gapsAct(env, body) {
       if (url && !had) await d.prepare(`INSERT INTO gap_replies (url, note, posted_on, status, created_at) VALUES (?, ?, ?, 'up', ?)`).bind(url, clip(row.title, 300), ukClock().day, now()).run();
       return { ok: true, message: 'Logged under Your replies.' };
     }
-    return { ok: true, message: { picked: 'On your list. Copy its brief into a chat with Claude.', done: 'Marked done.', dismissed: "Gone. Scans won't show it again.", new: 'Back in the list.' }[status] };
+    return { ok: true, message: { picked: 'Added to your list.', done: 'Marked done.', dismissed: "Removed. Scans won't suggest it again.", new: 'Back in the list.' }[status] };
   }
   if (body.action === 'gap-done') {
     // Done, with the page it went live on: today's figures are saved as the "before".
@@ -1092,26 +1136,42 @@ function sources(list, label) {
   return `<p class="gap-label">${esc(label)}</p>${list.slice(0, 3).map(srcRow).join('')}${rest.length ? `<details class="src-more"><summary>${rest.length} more</summary>${rest.map(srcRow).join('')}</details>` : ''}`;
 }
 
+// A card carries every state it can be in, and the script swaps between them in place: pressing
+// a button never reloads the page or moves the card.
+const gapBtn = (what, label, kind = 'ghost') => `<button type="button" class="${kind}" data-gap="${what}">${esc(label)}</button>`;
 function gapCard(g) {
   const x = g.data || {};
   const kind = g.kind || kindOf(x);
   const qs = x.questions || [];
   const reply = kind === 'reply';
   const page = x.page ? `<a class="src" href="${esc(SITE + x.page)}" rel="noopener" target="_blank"><span><b>Your page</b><small>${esc(x.page)}</small></span><i aria-hidden="true">↗</i></a>` : '';
-  let buttons;
-  if (g.status === 'picked') buttons = `<button type="button" class="ghost primary" data-copy="${esc(briefOf(g))}">Copy the brief</button>${btn('gap-set', g.id, 'new', 'Put back')}`;
-  else if (reply) buttons = `${qs[0]?.url ? `<a class="ghost primary" href="${esc(qs[0].url)}" rel="noopener" target="_blank">Open the thread</a>` : ''}${btn('gap-set', g.id, 'done', 'I replied')}${btn('gap-set', g.id, 'dismissed', 'Not for me')}`;
-  else buttons = `${btn('gap-set', g.id, 'picked', kind.startsWith('improve') ? 'Improve this' : 'Write this', 'ghost primary')}${btn('gap-set', g.id, 'dismissed', 'Not for me')}`;
-  return `<article class="gap" id="gap-${g.id}">
+  const verb = kind.startsWith('improve') ? 'Improve this' : 'Write this';
+  const brief = reply ? '' : briefOf(g);
+  const fresh = reply
+    ? `<p class="btn-row">${qs[0]?.url ? `<a class="ghost primary" href="${esc(qs[0].url)}" rel="noopener" target="_blank">Open the thread</a>` : ''}${gapBtn('replied', 'I replied')}${gapBtn('dismiss', 'Not for me')}</p>`
+    : `<p class="btn-row">${gapBtn('pick', verb, 'ghost primary')}${gapBtn('dismiss', 'Not for me')}</p>
+      <p class="gap-hint">${verb} copies a brief for Claude and puts this on your list. Nothing is written or published until you say so.</p>`;
+  const chosen = reply
+    ? `<div data-when="replied"><p class="gap-next"><b>Logged under Your replies.</b></p><p class="btn-row">${gapBtn('putback', 'Undo')}</p></div>`
+    : `<div data-when="picked">
+      <p class="gap-next"><b>On your list.</b> Claude drafts it from the brief in your site project, with your usual sign-off.</p>
+      <p class="btn-row">${gapBtn('copy', 'Copy the brief', 'ghost primary')}${gapBtn('putback', 'Put back')}</p>
+      <details class="gap-brief"><summary>See the brief</summary><pre>${esc(brief)}</pre></details>
+      ${doneForm(g, 'When it is live, paste its page here', 'Mark as done')}
+    </div>`;
+  return `<article class="gap" id="gap-${g.id}" data-id="${g.id}" data-state="${g.status === 'picked' ? 'picked' : 'new'}"${brief ? ` data-brief="${esc(brief)}"` : ''}>
+    <div class="gap-body">
     <p class="gap-kind">${esc(KINDS[kind])}</p>
     <h3>${esc(g.title)}</h3>
     ${x.why ? `<p class="gap-why">${esc(x.why)}</p>` : ''}
     ${page}
     ${reply ? qs.map(srcRow).join('') : sources(qs, 'Where it was asked')}
     ${x.project ? `<p class="gap-with"><span>${reply ? 'From your work' : 'You can answer it with'}</span> ${esc(x.project)}${x.case?.path ? ` <a href="${esc(SITE + x.case.path)}" rel="noopener" target="_blank">${esc(x.case.name)} case study ↗</a>` : ''}</p>` : ''}
-    ${g.status === 'picked' ? '<p class="gap-hint">Copy the brief, then paste it into a chat with Claude in your site project.</p>' : ''}
-    <p class="btn-row">${buttons}</p>
-    ${g.status === 'picked' ? doneForm(g, 'When it is live, paste its page here', 'Mark as done') : ''}
+    </div>
+    <p class="status gap-msg" role="status" hidden></p>
+    <div data-when="new">${fresh}</div>
+    ${chosen}
+    <div data-when="gone"><p class="gap-next"><b>Removed.</b> Scans won't suggest it again.</p><p class="btn-row">${gapBtn('putback', 'Undo')}</p></div>
   </article>`;
 }
 
@@ -1164,15 +1224,49 @@ function resultsBlock(finished, open) {
   </details>`;
 }
 
-function statusBlock({ scan, done }) {
+// The three things a scan does, in plain words. The script ticks them off as the scan's status
+// changes (queued and reading: 1; read and scoring: 2; writing: 3).
+const SCAN_STEPS = [
+  ['Collect what people asked', 'New threads on Shopify Community, the searches that showed your site on Google, and what the AI tools were asked. None of it is written by us.'],
+  ['Check each one against your work', 'Is there a real project of yours that answers it, and does your site cover it already?'],
+  ['Write up the best few', 'It reads the threads behind them and says in plain words why each is worth your time.'],
+];
+const stepOf = (status) => (status === 'queued' || status === 'reading' ? 1 : status === 'read' || status === 'scoring' ? 2 : 3);
+
+function scanPanel(scan) {
+  const at = stepOf(scan.status);
+  return `<section class="scan" data-scanning="${esc(scan.status)}" aria-label="Scan progress">
+    <p class="scan-head"><b data-scan-title>Scanning now</b><span data-scan-time>About three minutes</span></p>
+    <div class="scan-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${at * 25}" aria-label="Scan progress"><i style="width: ${at * 25}%"></i></div>
+    <ol class="scan-steps">${SCAN_STEPS.map(([t, d], i) => `<li data-step="${i + 1}"${i + 1 < at ? ' class="done"' : i + 1 === at ? ' class="doing"' : ''}><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
+    <p class="scan-note" data-scan-note>You can leave this page. The scan carries on, and the new list will be here when you come back.</p>
+  </section>`;
+}
+
+function statusBlock({ scan, done, scanning }) {
   const out = [];
-  if (scan && OPEN.includes(scan.status)) {
-    const step = scan.status === 'queued' || scan.status === 'reading' ? 'Reading the questions (step 1 of 2).' : 'Sorting them and reading the threads (step 2 of 2).';
-    out.push(`<p class="gap-status" data-scanning="1"><b>Scanning now.</b> ${step} It takes about three minutes and this page refreshes itself.</p>`);
-  }
   if (scan?.status === 'failed') out.push(`<p class="gap-status error"><b>The last scan didn't finish.</b> ${esc(scan.error || 'No reason was given.')}</p>`);
-  for (const n of done?.data?.notes || []) out.push(`<p class="gap-status">${esc(n)}</p>`);
+  // Notes belong to the list they came with, so they wait while a new scan is under way.
+  if (!scanning) for (const n of done?.data?.notes || []) out.push(`<p class="gap-status">${esc(n)}</p>`);
   return out.join('');
+}
+
+// What the last scan read from each kind of place, and how much of it fed the list, in a sentence.
+const READ = [
+  ['community', 'Shopify Community thread', 'Shopify Community threads'],
+  ['google', 'Google search that showed your site', 'Google searches that showed your site'],
+  ['paa', 'Google "People also ask" question', 'Google "People also ask" questions'],
+  ['forum', 'Reddit or Quora thread', 'Reddit and Quora threads'],
+  ['fanout', 'web search the AI tools ran themselves', 'web searches the AI tools ran themselves'],
+  ['insights', 'question the AI tools answer without naming you', 'questions the AI tools answer without naming you'],
+];
+export function readSummary(qs) {
+  const parts = READ.map(([source, one, many]) => {
+    const list = qs.filter((q) => q.source === source);
+    const used = list.filter((q) => q.v?.item !== undefined).length;
+    return list.length ? `${list.length} ${list.length === 1 ? one : many} (${used ? `${used} used` : 'none used'})` : '';
+  }).filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] || '';
 }
 
 // Everything the last scan read, and why each question was left out.
@@ -1251,21 +1345,29 @@ const COUNT = ['Nothing new', 'One thing', 'Two things', 'Three things', 'Four t
 export function gapsPage({ base, data, shell }) {
   const { scan, done, featured, more, picked, finished, dismissed, replies } = data;
   const qs = done?.data?.questions;
-  const places = done?.data?.searched?.length || 0;
   const scanning = scan && OPEN.includes(scan.status);
   const replied = finished.filter((g) => g.kind === 'reply');
-  const heading = !done ? 'Content gaps' : `${COUNT[featured.length]} worth doing this week`;
+  const heading = scanning ? "Scanning this week's questions" : !done ? 'Content gaps' : `${COUNT[featured.length]} worth doing this week`;
   const at = done?.finished_at || done?.started_at;
-  const intro = !done
-    ? 'Once a week this reads the questions store owners really ask (on Shopify Community, in Google and of the AI assistants) and tells you the few worth answering from your own work. It checks each one against your case studies and the notes under Settings. Press Scan now.'
-    : `Scanned ${esc(longDay(at))} at ${esc(clock(at))}.${Array.isArray(qs) ? ` It checked ${plural(qs.length, 'question')} from ${plural(places, 'place')}. <a href="#left-out">See what it left out</a> or <a href="#checked">everything it checked</a>.` : ''}`;
+  const read = Array.isArray(qs) ? readSummary(qs) : '';
+  const intro = scanning
+    ? done ? `Your last list, from ${esc(longDay(at))} at ${esc(clock(at))}, stays below until the new one is ready.` : ''
+    : !done
+      ? 'Once a week this reads the questions store owners really ask (on Shopify Community, in Google and of the AI assistants) and tells you the few worth answering from your own work. It checks each one against your case studies and the notes under Settings. Press Scan now.'
+      : `Scanned ${esc(longDay(at))} at ${esc(clock(at))}.${read ? ` It read ${esc(read)}. <a href="#left-out">See what it left out</a> or <a href="#checked">everything it checked</a>.` : ''}`;
+  // Google's box and the forum threads only come with the paid lookup: say so when it is off.
+  const off = done && !scanning && !data.settings?.paa
+    ? `<p class="gap-status">Google's "People also ask", Reddit and Quora are switched off, so this list leans on Shopify Community. They cost about $${(data.settings.searches.length * GOOGLE_PRICE).toFixed(2)} a scan through your DataForSEO account.${data.google ? ` <button type="button" class="ghost small" data-action="gaps-paa-on" data-token="gaps" data-label="Switch them on" data-wait="Switching on…">Switch them on</button>` : ' <b>The DataForSEO login is not set in Cloudflare, so they cannot run yet.</b>'}</p>`
+    : '';
   const body = `
   ${masthead('Insights', 'Content gaps')}
   <h1>${eyebrow('Only for you')}${esc(heading)}</h1>
-  <p class="gap-intro">${intro}</p>
-  ${statusBlock({ scan, done })}
+  ${scanning ? scanPanel(scan) : ''}
+  ${intro ? `<p class="gap-intro">${intro}</p>` : ''}
+  ${statusBlock({ scan, done, scanning })}
+  ${off}
   ${scanning ? '' : `<p class="btn-row"><button type="button" class="ghost small" data-action="gaps-scan" data-token="gaps" data-label="${done ? 'Scan again' : 'Scan now'}" data-wait="Starting the scan…">${done ? 'Scan again' : 'Scan now'}</button></p>`}
-  ${featured.length ? `<div class="gap-list">${featured.map(gapCard).join('')}</div>` : done ? '<p class="gap-status">Nothing in this scan passed your rules. That can be right in a quiet week. What it read, and why each question was left out, is below.</p>' : ''}
+  ${featured.length ? `<div class="gap-list">${featured.map(gapCard).join('')}</div>` : done && !scanning ? '<p class="gap-status">Nothing in this scan passed your rules. That can be right in a quiet week. What it read, and why each question was left out, is below.</p>' : ''}
   ${picked.length ? `<section class="gap-sec" id="picked"><h2>On your list · ${picked.length}</h2><div class="gap-list">${picked.map(gapCard).join('')}</div></section>` : ''}
   <div class="gap-rest">
   ${more.length ? `<details class="ga-more" id="more"><summary>More from this scan<small>${plural(more.length, 'other idea')} that passed your rules</small></summary><div class="gap-list">${more.map(gapCard).join('')}</div></details>` : ''}
@@ -1278,9 +1380,91 @@ export function gapsPage({ base, data, shell }) {
   return shell({ base, title: 'Insights: content gaps', body, bar: topBar(backLink('/admin/', 'Clients')) });
 }
 
-// While a scan is under way the page reloads itself every 20 seconds.
+// Two things happen in place, with no page reload. While a scan is under way the progress panel
+// asks /admin/gaps/status/ every four seconds, moves the bar and ticks the steps off, and loads
+// the new list once when the scan is done. And a card's buttons change the card where it sits:
+// "Write this" copies the brief and marks it as on his list in the one press.
 export const GAPS_SCRIPT = `
-if (document.querySelector('[data-scanning]')) setTimeout(function () { location.reload(); }, 20000);
+(function () {
+  var panel = document.querySelector('[data-scanning]');
+  if (!panel) return;
+  var bar = panel.querySelector('.scan-bar'), fill = bar.querySelector('i');
+  var title = panel.querySelector('[data-scan-title]'), time = panel.querySelector('[data-scan-time]'), note = panel.querySelector('[data-scan-note]');
+  var status = panel.getAttribute('data-scanning'), began = Date.now(), stageAt = Date.now(), pct = 0, over = false;
+  // Where the bar starts and ends in each stage, and how many seconds take it most of the way.
+  var RANGE = { queued: [2, 12, 30], reading: [12, 38, 10], read: [38, 42, 10], scoring: [42, 76, 45], writing: [76, 96, 30] };
+  function stepOf(s) { return s === 'queued' || s === 'reading' ? 1 : s === 'read' || s === 'scoring' ? 2 : 3; }
+  function steps(n) { panel.querySelectorAll('[data-step]').forEach(function (li) { var i = Number(li.getAttribute('data-step')); li.className = i < n ? 'done' : i === n ? 'doing' : ''; }); }
+  function paint() {
+    if (over) return;
+    var r = RANGE[status] || RANGE.queued, t = (Date.now() - stageAt) / 1000;
+    pct = Math.max(pct, r[0] + (r[1] - r[0]) * (1 - Math.exp(-t / r[2])));
+    fill.style.width = pct.toFixed(1) + '%'; bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    steps(stepOf(status));
+    var s = Math.round((Date.now() - began) / 1000);
+    time.textContent = (s < 60 ? s + ' sec' : Math.floor(s / 60) + ' min ' + (s % 60) + ' sec') + ' so far. About three minutes in all.';
+    if (status === 'queued') title.textContent = 'Starting the scan';
+    else title.textContent = 'Scanning now';
+  }
+  function check() {
+    fetch('/admin/gaps/status/', { credentials: 'same-origin', headers: { accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (over || !r || !r.status) return;
+        if (r.questions && stepOf(r.status) > 1) { var first = panel.querySelector('[data-step="1"] span'); if (first) first.textContent = r.questions + ' questions collected.'; }
+        if (r.status === 'done') {
+          over = true; steps(4); fill.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); panel.classList.add('finished');
+          title.textContent = 'Done'; time.textContent = ''; note.textContent = 'Loading your new list.';
+          setTimeout(function () { location.reload(); }, 1200);
+        } else if (r.status === 'failed' || r.status === 'none') {
+          over = true; panel.classList.add('failed'); title.textContent = 'The scan did not finish'; time.textContent = '';
+          note.textContent = (r.error || 'No reason was given.') + ' Reloading so you can try again.';
+          setTimeout(function () { location.reload(); }, 4000);
+        } else if (r.status !== status) { status = r.status; stageAt = Date.now(); paint(); }
+      })
+      .catch(function () {});
+  }
+  paint();
+  setInterval(paint, 500);
+  setInterval(check, 4000);
+})();
+(function () {
+  function post(body) {
+    return fetch('/admin/action', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Something went wrong.' }; }); })
+      .catch(function () { return { ok: false, error: 'Could not reach the server. Check your connection and try again.' }; });
+  }
+  var VALUE = { pick: 'picked', dismiss: 'dismissed', replied: 'done', putback: 'new' };
+  var STATE = { pick: 'picked', dismiss: 'gone', replied: 'replied', putback: 'new' };
+  document.querySelectorAll('.gap[data-id]').forEach(function (card) {
+    var msg = card.querySelector('.gap-msg');
+    function say(t, err) { msg.hidden = !t; msg.className = 'status gap-msg' + (err ? ' error' : ''); msg.textContent = t || ''; }
+    function copy() {
+      var text = card.getAttribute('data-brief');
+      if (!text || !navigator.clipboard) return Promise.resolve(false);
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return false; });
+    }
+    card.querySelectorAll('[data-gap]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var what = b.getAttribute('data-gap');
+        if (what === 'copy') {
+          copy().then(function (ok) { say(ok ? 'Brief copied. Paste it into a chat with Claude in your site project.' : 'Your browser would not copy it. Open "See the brief" and copy it from there.', !ok); });
+          return;
+        }
+        // The copy starts inside the press itself, which is when a browser allows it.
+        var copied = what === 'pick' ? copy() : Promise.resolve(false);
+        var label = b.textContent; b.disabled = true; b.textContent = 'Saving…'; say('');
+        Promise.all([copied, post({ action: 'gap-set', token: card.getAttribute('data-id'), value: VALUE[what] })]).then(function (r) {
+          b.disabled = false; b.textContent = label;
+          if (!r[1].ok) return say(r[1].error || 'Something went wrong.', true);
+          card.setAttribute('data-state', STATE[what]);
+          if (what === 'pick') say(r[0] ? 'Brief copied, and this is on your list. Paste the brief into a chat with Claude in your site project.' : 'This is on your list. Press Copy the brief, then paste it into a chat with Claude.');
+          else say(what === 'putback' ? 'Back in the list.' : '');
+        });
+      });
+    });
+  });
+})();
 `;
 
 export const GAPS_CSS = `
@@ -1289,6 +1473,40 @@ export const GAPS_CSS = `
 .gap-status { max-width: 640px; margin-top: 12px; padding: 12px 16px; border-left: 2px solid var(--blue); background: #f7f7f7; font: 400 15px/1.5 var(--serif); }
 .gap-status.error { border-left-color: var(--red); }
 .gap-status + .btn-row, .gap-intro + .btn-row { margin-top: 20px; }
+.gap-status .ghost { margin-left: 8px; vertical-align: baseline; }
+.scan { max-width: 760px; margin-top: 24px; padding: 24px; border: 1px solid var(--line); background: var(--paper); }
+.scan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 16px; }
+.scan-head b { font: 500 22px/1.2 var(--display); }
+.scan-head span { font: 400 14px/1.4 var(--serif); color: var(--muted); font-variant-numeric: tabular-nums; }
+.scan-bar { height: 8px; background: #e9e9e9; overflow: hidden; }
+.scan-bar i { display: block; height: 100%; background-color: var(--blue); background-image: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 50%, rgba(255, 255, 255, 0) 100%); background-size: 160px 100%; background-repeat: no-repeat; transition: width 0.6s ease-out; animation: scan-sheen 1.5s linear infinite; }
+@keyframes scan-sheen { from { background-position: -160px 0; } to { background-position: calc(100% + 160px) 0; } }
+.scan.finished .scan-bar i, .scan.failed .scan-bar i { animation: none; background-image: none; }
+.scan.failed .scan-bar i { background-color: var(--red); }
+.scan-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 16px; }
+.scan-steps li { position: relative; padding-left: 32px; color: var(--muted); }
+.scan-steps li::before { content: ''; position: absolute; left: 2px; top: 3px; width: 14px; height: 14px; border: 1.5px solid #bdbdbd; border-radius: 50%; }
+.scan-steps b { display: block; font: 500 17px/1.3 var(--display); }
+.scan-steps span { display: block; margin-top: 2px; font: 400 15px/1.45 var(--serif); }
+.scan-steps li.doing { color: var(--ink); }
+.scan-steps li.doing::before { border-color: var(--blue); background: var(--blue); animation: scan-pulse 1.1s ease-in-out infinite; }
+@keyframes scan-pulse { 0%, 100% { transform: scale(0.55); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
+.scan-steps li.done { color: var(--ink); }
+.scan-steps li.done::before { border-color: var(--blue); background: var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.2 7.3l2.4 2.4 5.2-5.4' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E") center / 14px 14px no-repeat; }
+.scan-note { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font: 400 15px/1.5 var(--serif); color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .scan-bar i, .scan-steps li.doing::before { animation: none; } .scan-bar i { transition: none; } }
+.gap [data-when] { display: none; }
+.gap[data-state="new"] [data-when="new"], .gap[data-state="picked"] [data-when="picked"], .gap[data-state="replied"] [data-when="replied"], .gap[data-state="gone"] [data-when="gone"] { display: block; }
+.gap[data-state="gone"] .gap-body > :not(h3), .gap[data-state="replied"] .gap-body > :not(h3) { display: none; }
+.gap[data-state="gone"] h3, .gap[data-state="replied"] h3 { margin: 0 0 12px; font-size: 20px; color: var(--muted); }
+.gap[data-state="picked"] { border-color: var(--blue); }
+.gap-next { margin: 20px 0 0; font: 400 16px/1.5 var(--serif); }
+.gap-next b { font: 500 16px/1.5 var(--display); }
+.gap-brief { margin-top: 16px; }
+.gap-brief > summary { font: 500 14px/1.3 var(--display); color: var(--blue); cursor: pointer; }
+.gap-brief pre { margin: 12px 0 0; padding: 16px; background: #f7f7f7; font: 400 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gap .gap-msg { margin-top: 20px; }
+.gap .gap-msg + [data-when] .gap-next { margin-top: 16px; }
 .gap-list { display: grid; gap: 24px; margin-top: 40px; max-width: 760px; }
 .gap-sec { margin-top: 64px; }
 .gap-sec h2 { font: 500 20px/1.2 var(--display); text-transform: uppercase; }

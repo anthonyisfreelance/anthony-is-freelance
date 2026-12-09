@@ -30,7 +30,7 @@ import { dataCheck, periodFrom, ga4Requests, runAudit, goalOf, trafficOf } from 
 import { signedAssertion, readReport, readKey } from './google.js';
 import { ga4ReportPage, ga4Tab, trafficSection } from './ga4view.js';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
-import { readDiscourse, readTopic, readPeopleAlsoAsk, readForums, countFanout, readCases, seenBefore, pagePath, readPageRows, cleanSort, cleanSearches, dayShort, costOf, scanInput, writeInput, gapsPage, briefOf, kindOf, fakeSort, fakeWrite, gapsRequest, readGapsReport, SORT_SCHEMA, WRITE_SCHEMA, FEEDS } from './gaps.js';
+import { readDiscourse, readTopic, readPeopleAlsoAsk, readForums, countFanout, readCases, seenBefore, pagePath, readPageRows, cleanSort, cleanSearches, dayShort, costOf, scanInput, writeInput, gapsPage, readSummary, GAPS_SCRIPT, briefOf, kindOf, fakeSort, fakeWrite, gapsRequest, readGapsReport, SORT_SCHEMA, WRITE_SCHEMA, FEEDS } from './gaps.js';
 
 let passed = 0;
 let failed = 0;
@@ -1457,18 +1457,28 @@ await test('content gaps: the page says what to do, links every source and lists
   const data = { scan: { id: 1, status: 'done' }, done, work: 'notes', settings: { paa: true, searches: ['shopify redesign', 'migrate to shopify'] }, featured: [g(1, 'write_article', 'new', four, { case: { path: '/work/dr-lipp/', name: 'Dr Lipp' } }), g(2, 'improve_article', 'new', [q('google', 'is plus worth it')]), g(3, 'reply', 'new', [q('community', 'Filters')])], more: [g(4, 'write_answer', 'new', [q('paa', 'x')])], picked: [g(5, 'write_article', 'picked', [q('community', 'y')])], finished, dismissed: [g(6, 'write_answer', 'dismissed', [])], replies: [{ id: 4, url: 'https://community.shopify.com/t/x/1/5', note: '', posted_on: '2026-12-08', status: 'removed' }], month: 0.23, google: true };
   const html = gapsPage({ base: '', shell: ({ body }) => body, data });
   assert.match(html, /Three things worth doing this week/);
-  assert.match(html, /Scanned Wednesday 9 December at 07:39\. It checked 4 questions from 2 places\./);
+  assert.match(html, /Scanned Wednesday 9 December at 07:39\. It read 2 Shopify Community threads \(1 used\), 1 Google search that showed your site \(none used\) and 1 question the AI tools answer without naming you \(none used\)\./, 'what it read from each kind of place, and how much was used');
+  assert.equal(readSummary([{ source: 'forum', v: { item: 'x' } }]), '1 Reddit or Quora thread (1 used)');
+  assert.doesNotMatch(html, /are switched off/, 'no note while the paid lookup is on');
+  const offPage = gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, settings: { paa: false, searches: ['a b c', 'd e f'] } } });
+  assert.match(offPage, /Google(&#39;|')s (&quot;|")People also ask(&quot;|"), Reddit and Quora are switched off, so this list leans on Shopify Community\. They cost about \$0\.00 a scan[\s\S]*?data-action="gaps-paa-on"/);
+  assert.match(gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, google: false, settings: { paa: false, searches: ['a b c'] } } }), /The DataForSEO login is not set in Cloudflare, so they cannot run yet\./);
   assert.match(html, /Write a new article[\s\S]*Improve an article you have[\s\S]*Reply to a live thread/, 'one of each kind, in that order');
   assert.match(html, /Item 1 &lt;b&gt;/, 'titles are escaped');
   assert.match(html, /<a class="src" href="https:\/\/example\.com\/One" rel="noopener" target="_blank"><span><b>An olive oil seller lost 30% of sales after a new theme\.<\/b>/, 'a source row links out and leads with the plain line');
   assert.match(html, /<summary>1 more<\/summary>/, 'three sources shown, the rest behind a link');
   assert.match(html, /href="https:\/\/anthonyis\.uk\/articles\/plus\/"[^>]*><span><b>Your page<\/b>/);
-  assert.match(html, /data-value="picked" data-label="Write this"/);
-  assert.match(html, /data-value="picked" data-label="Improve this"/);
-  assert.match(html, />Open the thread<\/a>[\s\S]*data-value="done" data-label="I replied"/);
-  assert.match(html, /On your list · 1[\s\S]*Copy the brief/);
+  assert.match(html, /<article class="gap" id="gap-1" data-id="1" data-state="new" data-brief="From my content gaps page[^"]*Write a new article: Item 1 &lt;b&gt;/, 'a card carries its brief, escaped');
+  assert.match(html, /<div data-when="new"><p class="btn-row"><button type="button" class="ghost primary" data-gap="pick">Write this<\/button><button type="button" class="ghost" data-gap="dismiss">Not for me<\/button>/);
+  assert.match(html, /Write this copies a brief for Claude and puts this on your list\. Nothing is written or published until you say so\./);
+  assert.match(html, /data-gap="pick">Improve this<\/button>/);
+  assert.match(html, /id="gap-3" data-id="3" data-state="new">[\s\S]*?>Open the thread<\/a><button type="button" class="ghost" data-gap="replied">I replied<\/button>/, 'a reply has no brief');
+  assert.match(html, /On your list · 1[\s\S]*id="gap-5" data-id="5" data-state="picked"[\s\S]*data-gap="copy">Copy the brief/);
+  assert.doesNotMatch(html, /data-action="gap-set"[^>]*data-value="(picked|dismissed)"/, 'a card button never reloads the page');
+  assert.match(GAPS_SCRIPT, /navigator\.clipboard\.writeText/);
+  assert.doesNotMatch(GAPS_SCRIPT, /setTimeout\(function \(\) \{ location\.reload\(\); \}, 20000\)/, 'no reload every 20 seconds');
   assert.match(html, /<span>You can answer it with<\/span> UX review <a href="https:\/\/anthonyis\.uk\/work\/dr-lipp\/" rel="noopener" target="_blank">Dr Lipp case study ↗<\/a>/, 'the case study behind an item is named and linked');
-  assert.match(html, /<form class="form gap-done" data-save="gap-done" data-token="5">[\s\S]*?When it is live, paste its page here[\s\S]*?Mark as done/, 'done asks for the page');
+  assert.match(html.split('id="gap-5"')[1], /<form class="form gap-done" data-save="gap-done" data-token="5">[\s\S]*?When it is live, paste its page here[\s\S]*?Mark as done/, 'done asks for the page');
   assert.doesNotMatch(html, /data-token="5" data-value="done"/, 'no done without a page');
   assert.match(html, /Did it work\?<small>3 finished pieces, 2 measured on every scan/, 'replies are logged elsewhere');
   assert.match(html, /<span>Google<\/span><b>Before:<\/b> not showing\. <b>Now:<\/b> shown 320 times, 12 clicks, around position 14\.2\./);
@@ -1503,8 +1513,15 @@ await test('content gaps: the page says what to do, links every source and lists
   assert.match(briefOf(g(1, 'write_article', 'picked', four, { case: { path: '/work/dr-lipp/', name: 'Dr Lipp' } })), /My project to draw on: UX review\nCase study: https:\/\/anthonyis\.uk\/work\/dr-lipp\/\nWhere it was asked:/);
   assert.equal(kindOf({ outcome: 'update' }), 'improve_article', 'gaps saved by the first version still show');
   const first = gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, scan: { id: 2, status: 'reading' }, done: null, featured: [], more: [], picked: [] } });
-  assert.match(first, /data-scanning="1"/);
+  assert.match(first, /<section class="scan" data-scanning="reading"/);
+  assert.match(first, /role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25"/);
+  assert.match(first, /<li data-step="1" class="doing"><b>Collect what people asked<\/b>[\s\S]*<li data-step="2"><b>Check each one against your work<\/b>[\s\S]*<li data-step="3"><b>Write up the best few<\/b>/);
   assert.doesNotMatch(first, /data-action="gaps-scan"/, 'no scan button while one is under way');
+  const again = gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, scan: { id: 2, status: 'writing' } } });
+  assert.match(again, /Scanning this week(&#39;|')s questions/);
+  assert.match(again, /<li data-step="1" class="done">[\s\S]*<li data-step="2" class="done">[\s\S]*<li data-step="3" class="doing">/);
+  assert.match(again, /Your last list, from Wednesday 9 December at 07:39, stays below until the new one is ready\./);
+  assert.doesNotMatch(again, /Community boards couldn/, "the last scan's notes wait while a new one runs");
 });
 
 const BASE = process.env.BASE;
@@ -2794,11 +2811,12 @@ if (BASE) {
     assert.equal((await act('gaps-work-save', 'gaps', { work: 'Test notes: large catalogue navigation, UX reviews.' })).ok, true);
     assert.equal((await act('gaps-settings-save', 'gaps', { paa: true, searches: 'Shopify Redesign\nmigrate to shopify' })).ok, true);
     // The local database keeps items from earlier test runs: put them back in the list.
-    for (const [, t] of page.matchAll(/data-action="gap-set" data-token="(\d+)" data-value="new"/g)) await post('/admin/action', { action: 'gap-set', token: t, value: 'new' });
+    for (const [, t] of [...page.matchAll(/data-action="gap-set" data-token="(\d+)" data-value="new"/g), ...page.matchAll(/id="gap-(\d+)" data-id="\d+" data-state="picked"/g)]) await post('/admin/action', { action: 'gap-set', token: t, value: 'new' });
     const q = await act('gaps-scan', 'gaps');
     assert.equal(q.ok, true, q.error);
     assert.equal((await act('gaps-scan', 'gaps')).ok, false, 'one scan at a time');
-    assert.match(await get('/admin/gaps/').then((x) => x.text()), /data-scanning="1"/);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /data-scanning="queued"/);
+    assert.equal((await get('/admin/gaps/status/').then((x) => x.json())).status, 'queued', 'the progress bar reads this');
     let after = '';
     for (let i = 0; i < 12 && (!/worth doing this week/.test(after) || /data-scanning/.test(after)); i++) {
       await fetch(`${BASE}/cdn-cgi/handler/scheduled?cron=*+*+*+*+*`);
@@ -2824,7 +2842,9 @@ if (BASE) {
     assert.match(after, /your mobile-first redesign for East at Home <a href="https:\/\/anthonyis\.uk\/work\/east-at-home\/"[^>]*>East at Home case study ↗<\/a>/, 'the case study is named and linked');
     assert.doesNotMatch(after, /made-up/, 'a case study that is not on the site is never shown');
     assert.match(after, /No project of yours to answer it with · 1[\s\S]*Is it worth paying for a custom Shopify theme\?/);
-    const id = after.match(/data-action="gap-set" data-token="(\d+)" data-value="picked" data-label="Write this"/)[1];
+    assert.equal((await get('/admin/gaps/status/').then((x) => x.json())).status, 'done');
+    assert.match(after, /It read 6 Shopify Community threads \(3 used\), 2 Google searches that showed your site \(2 used\), 2 Google (&quot;|")People also ask(&quot;|") questions \(1 used\), 2 Reddit and Quora threads \(1 used\), 2 web searches the AI tools ran themselves \(1 used\) and 1 question the AI tools answer without naming you \(none used\)\./);
+    const id = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new" data-brief="[^"]*">\s*<div class="gap-body">\s*<p class="gap-kind">Write a new article/)[1];
     assert.equal((await act('gap-set', id, undefined)).ok, false, 'needs a status');
     assert.equal((await post('/admin/action', { action: 'gap-set', token: id, value: 'picked' }).then((r) => r.json())).ok, true);
     assert.match(await get('/admin/gaps/').then((x) => x.text()), /On your list · 1[\s\S]*Copy the brief/);
@@ -2834,10 +2854,18 @@ if (BASE) {
     assert.equal(finished.go, `/admin/gaps/?done=${id}#results`);
     const results = await get(`/admin/gaps/?done=${id}`).then((x) => x.text());
     assert.match(results, /<details class="ga-more" id="results" open>[\s\S]*Why did my sales drop after a theme change\?[\s\S]*href="https:\/\/anthonyis\.uk\/articles\/why-sales-drop\/"[\s\S]*<b>Before:<\/b>[\s\S]*The next scan takes the first measurement\./);
-    assert.doesNotMatch(results, /On your list/);
-    const thread = after.match(/data-action="gap-set" data-token="(\d+)" data-value="done" data-label="I replied"/)[1];
+    assert.doesNotMatch(results, /On your list · /);
+    const thread = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new">\s*<div class="gap-body">\s*<p class="gap-kind">Reply to a live thread/)[1];
+    const logged = /c-name"><a href="https:\/\/community\.shopify\.com\/t\/how-do-you-set-up-filters-on-bigger-collections\/722709"/;
     assert.equal((await post('/admin/action', { action: 'gap-set', token: thread, value: 'done' }).then((r) => r.json())).message, 'Logged under Your replies.');
-    assert.match(await get('/admin/gaps/').then((x) => x.text()), /c-name"><a href="https:\/\/community\.shopify\.com\/t\/how-do-you-set-up-filters-on-bigger-collections\/722709"/, '"I replied" logs the thread');
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), logged, '"I replied" logs the thread');
+    await post('/admin/action', { action: 'gap-set', token: thread, value: 'new' });
+    assert.doesNotMatch(await get('/admin/gaps/').then((x) => x.text()), logged, 'undo takes it back out of the log');
+    await post('/admin/action', { action: 'gap-set', token: thread, value: 'done' });
+    assert.equal((await act('gaps-settings-save', 'gaps', { paa: false, searches: 'shopify redesign' })).ok, true);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /are switched off, so this list leans on Shopify Community/);
+    assert.equal((await act('gaps-paa-on', 'gaps')).ok, true);
+    assert.doesNotMatch(await get('/admin/gaps/').then((x) => x.text()), /are switched off/);
     assert.equal((await act('reply-add', '', { url: 'not a link' })).ok, false);
   });
 
