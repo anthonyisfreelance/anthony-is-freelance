@@ -427,7 +427,15 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
   const b = brand || { name: '', slug: '', match_names: [], match_domains: [], facts: '', flags: [], launch_date: '', ga4_property: '', gsc_site: '', ga4_goal: '', enquiry_value: 0, clarity_project: '', shopify_domain: '', cover_url: '', ignore_list: '', uk_only: 0, asks_per_week: 3, run_weekday: 1, run_every: 2, active: 0, groups: {}, buyers: [] };
   const flagText = (b.flags || []).map((f) => `${f.label}${f.description ? `: ${f.description}` : ''}`).join('\n');
   const token = isNew ? '' : b.slug;
-  const settings = `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
+  // A new client needs only its website. The name comes from the site when left empty, and the rest
+  // (facts, buyers, GA4, schedule) waits in Settings until it's wanted.
+  const settings = isNew ? `<form class="form" data-save="brand-add" data-token="">
+    ${field('Website', '<input name="website" required maxlength="200" placeholder="example.co.uk" autocomplete="off">', { hint: 'The address is enough. Answers that name it or link to it count.' })}
+    ${field('Name', '<input name="name" maxlength="120" placeholder="Taken from the website">', { hint: 'Optional. The business or person to look for in answers.' })}
+    <p class="sec-note wide">Everything else (the facts note, who buys, Google Analytics, how often it runs) is in Settings, whenever you want it. Nothing runs until you press Run.</p>
+    <div class="wide"><button type="submit" class="btn">Add client</button></div>
+    <p class="status wide" role="status" hidden></p>
+  </form>` : `<form class="form" data-save="${isNew ? 'brand-add' : 'brand-save'}" data-token="${esc(token)}">
     ${field('Brand name', `<input name="name" required maxlength="120" value="${esc(b.name)}">`)}
     ${isNew ? field('Short name for links', `<input name="slug" maxlength="40" pattern="[a-z0-9-]+" placeholder="for-example-this" value="">`, { hint: 'Lower case letters, numbers and hyphens. Made from the name if left empty.' }) : field('Short name for links', `<input value="${esc(b.slug)}" disabled>`)}
     ${field('Names to look for', `<textarea name="match_names" maxlength="2000">${lines(b.match_names)}</textarea>`, { hint: 'One per line, for example the business name and the founder. The brand name is always included. Case does not matter.' })}
@@ -462,8 +470,8 @@ export function brandSettings({ base, brand, prompts = [], isNew = false, sample
     : `<section class="sec full"><h2>Prompt list</h2><p class="sec-note">${prompts.length} prompts. Find, edit and add prompts on the <a href="/admin/brands/${esc(b.slug)}/prompts/">Prompts page</a>.</p></section>`;
   const body = `
   ${masthead('Insights', isNew ? 'New brand' : b.name)}
-  <h1>${eyebrow(isNew ? 'Add a brand' : 'Settings')}${esc(isNew ? 'New brand' : b.name)}</h1>
-  <section class="sec full"><h2>Brand</h2>${settings}</section>
+  <h1>${eyebrow(isNew ? 'Add a client' : 'Settings')}${esc(isNew ? 'New client' : b.name)}</h1>
+  <section class="sec full"><h2>${isNew ? 'Website' : 'Brand'}</h2>${settings}</section>
   ${promptForm}
   ${isNew || sample ? '' : workSettings(b, work, today)}
   ${isNew || sample ? '' : `<section class="sec full" id="client-link"><h2>Client link</h2>

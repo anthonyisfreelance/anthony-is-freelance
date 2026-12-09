@@ -1517,6 +1517,21 @@ if (BASE) {
     assert.match(page, /Price steering: points to cheaper options/);
   });
 
+  await test('new client: the short form needs only a website', async () => {
+    const form = await get('/admin/brands/new/').then((x) => x.text());
+    assert.match(form, /name="website"/);
+    assert.ok(!form.includes('name="ga4_property"'), 'GA4 and the rest wait for Settings');
+    const bad = await act('brand-add', '', { website: 'not a site', name: '' });
+    assert.equal(bad.status, 400);
+    const r = await act('brand-add', '', { website: 'https://www.quickwidget.invalid/about/', name: '' });
+    assert.equal(r.ok, true, r.error);
+    assert.equal(r.go, '/admin/brands/quickwidget/prompts/', 'the name comes from the domain when the site gives none');
+    const page = await get('/admin/brands/quickwidget/settings/').then((x) => x.text());
+    assert.match(page, /quickwidget\.invalid/);
+    assert.match(page, /value="Quickwidget"/);
+    assert.match(page, /<option value="0" selected>/, 'nothing runs until pressed');
+  });
+
   await test('prompt list: pasted in, a note skipped, escaped on the page', async () => {
     const list = `${LIST}\nD. Odd ones\n1. fail-always this prompt\n2. <img src=x onerror=alert(1)> widgets`;
     const r = await act('prompts-save', slug, { list });

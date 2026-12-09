@@ -1049,7 +1049,34 @@ function gscSite(v) {
   return '';
 }
 
+// The short new-client form sends a website and maybe a name. Fill the rest from those: the domain
+// to look for, the name (the site's own og:site_name or title when left empty, else the domain's
+// first word) and the names to look for. A full form (older pages, tests) passes through untouched.
+async function newClientFields(f) {
+  if (f.website === undefined) return f;
+  const host = String(f.website || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[/?#].*$/, '');
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) return { ...f, name: '' , _bad: true };
+  let name = clip(f.name, 120);
+  if (!name) name = (await siteName(host)) || host.split('.')[0].replace(/^./, (c) => c.toUpperCase());
+  return { ...f, name, match_names: name, match_domains: host, run_every: 0 };
+}
+
+async function siteName(host) {
+  try {
+    const r = await fetch(`https://${host}/`, { headers: { 'user-agent': 'Mozilla/5.0 (insights.anthonyis.uk)' }, signal: AbortSignal.timeout(5000), redirect: 'follow' });
+    if (!r.ok) return '';
+    const page = (await r.text()).slice(0, 200000);
+    const decode = (t) => t.replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim();
+    const og = page.match(/<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']{2,80})["']/i) || page.match(/<meta[^>]+content=["']([^"']{2,80})["'][^>]*property=["']og:site_name["']/i);
+    if (og) return clip(decode(og[1]), 120);
+    const title = page.match(/<title[^>]*>([^<]{2,200})<\/title>/i);
+    // "Tom Blanchard | Shopify developer" → the part before the first separator.
+    return title ? clip(decode(title[1]).split(/\s[|\u2013\u2014:·-]\s/)[0], 120) : '';
+  } catch { return ''; }
+}
+
 function brandFields(f, { isNew }) {
+  if (f._bad) return { error: 'Please add the website address, for example example.co.uk.' };
   const name = clip(f.name, 120);
   if (!name) return { error: 'Please add the brand name.' };
   const slug = isNew ? (clip(f.slug, 40) || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) : null;
@@ -1112,7 +1139,7 @@ async function act(env, body, ctx, request, base) {
   if (token === 'SAMPLE') return json({ ok: false, error: 'This is a sample, so the buttons do nothing here.' }, 400);
 
   if (body.action === 'brand-add') {
-    const v = brandFields(f, { isNew: true });
+    const v = brandFields(await newClientFields(f), { isNew: true });
     if (v.error) return json({ ok: false, error: v.error }, 400);
     if (await getBrand(env, v.slug)) return json({ ok: false, error: 'A brand with that short name already exists.' }, 409);
     const at = now();
@@ -1121,7 +1148,7 @@ async function act(env, body, ctx, request, base) {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .bind(v.slug, v.name, v.match_names, v.match_domains, v.facts, v.flags, v.launch_date, v.ga4_property, v.gsc_site, v.ga4_goal, v.enquiry_value, v.clarity_project, v.shopify_domain, v.cover_url, v.ignore_list, v.uk_only, v.asks_per_week, v.run_weekday, v.active, v.run_every, v.buyers || '[]', v.counting_change || '', at, at)
       .run();
-    return json({ ok: true, message: 'Brand added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
+    return json({ ok: true, message: 'Client added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
   }
 
   // The client's private link: make (or replace) it, or switch it off.
