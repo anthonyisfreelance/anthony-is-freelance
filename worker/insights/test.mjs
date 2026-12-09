@@ -1930,7 +1930,7 @@ if (BASE) {
     assert.match(page, /name="w:\d+:1" maxlength="\d+" value="Best test service"/, 'the short typed wording loses its UK');
     assert.match(page, /var mine = ideas\.filter\(g\)/, 'Pick the best takes the buyer groups first');
     assert.match(page, /id="info-questions" popover[\s\S]*?About the questions[\s\S]*?<ol class="info-steps">[\s\S]*?Test each topic in ChatGPT/);
-    assert.match(page, /4 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. ChatGPT named no businesses for one of them, so it's at the bottom and Pick the best leaves it out\./);
+    assert.match(page, /4 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. ChatGPT named no businesses for one of them, so it's at the bottom and Pick the best uses it only to fill up to 30\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
     assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0">[\s\S]*?value="What is the best test service in the UK\?"/, 'nothing is ticked to start with');
