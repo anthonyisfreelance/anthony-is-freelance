@@ -1933,8 +1933,8 @@ if (BASE) {
     assert.match(page, /3 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
-    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0" checked>[\s\S]*?value="What is the best test service in the UK\?"/);
-    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:2"><span class="sr">/, 'the third wording is not ticked to start with');
+    assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0">[\s\S]*?value="What is the best test service in the UK\?"/, 'nothing is ticked to start with');
+    assert.match(page, /data-action="prompts-discard"/);
     assert.match(page, /Asked about 1,900 times a month in ChatGPT/);
     assert.match(page, /Google suggests it as people type \(UK\)/);
     assert.match(page, /Google shows it under People also ask \(UK\)/);
@@ -1952,7 +1952,8 @@ if (BASE) {
     const none = await act('prompts-ideas', slug, { [`do:${best}`]: 'add', [`use:${best}:0`]: false, [`use:${best}:1`]: false, [`use:${best}:2`]: false });
     assert.equal(none.ok, false);
     assert.match(none.error, /Tick at least one wording/);
-    const saved = await act('prompts-ideas', slug, { [`do:${best}`]: 'add', [`intent:${best}`]: 'Best test service', [`use:${best}:0`]: true, [`w:${best}:0`]: 'Which test service is best in the UK?', [`use:${best}:1`]: false, [`use:${best}:2`]: true, [`grp:${best}`]: 'new:options', [`do:${cost}`]: 'drop' });
+    // A ticked wording counts even if the intent still says Decide later.
+    const saved = await act('prompts-ideas', slug, { [`do:${best}`]: '', [`intent:${best}`]: 'Best test service', [`use:${best}:0`]: true, [`w:${best}:0`]: 'Which test service is best in the UK?', [`use:${best}:1`]: false, [`use:${best}:2`]: true, [`grp:${best}`]: 'new:options', [`do:${cost}`]: 'drop' });
     assert.equal(saved.ok, true, saved.error);
     assert.equal(saved.message, 'One intent added as 2 prompts, 1 set aside.');
     const after = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
@@ -1968,6 +1969,20 @@ if (BASE) {
     const settings = await get(`/admin/brands/${slug}/settings/`).then((x) => x.text());
     assert.match(settings, /Find, edit and add prompts on the <a href="\/admin\/brands\/[^/]+\/prompts\/">Prompts page<\/a>/);
     assert.doesNotMatch(settings, /data-save="prompts-save"/);
+    // Discard: the waiting idea goes, the list stays.
+    assert.equal((await act('prompts-discard', slug)).ok, true);
+    const gone = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    assert.equal([...gone.matchAll(/name="do:(\d+)"/g)].length, 0, 'discarded');
+    assert.equal(gone.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1], after.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1], 'the list is untouched');
+    // Stop: a find stopped part way keeps nothing.
+    assert.equal((await act('prompts-find', slug)).ok, true);
+    assert.match(await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text()), /data-action="prompts-stop"/);
+    await fetch(cronUrl);
+    assert.equal((await act('prompts-stop', slug)).message, 'Stopped. Nothing from it was kept.');
+    for (let i = 0; i < 3; i++) await fetch(cronUrl);
+    const stopped = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
+    assert.match(stopped, /You stopped the last find\. Nothing from it was kept\./);
+    assert.equal([...stopped.matchAll(/name="do:(\d+)"/g)].length, 0, 'no ideas from the stopped find');
     // Review the whole list: a verdict on every prompt, then the new intents; Use this list applies them.
     const rv = await post('/admin/action', { action: 'prompts-find', token: slug, value: 'review' }).then((x) => x.json());
     assert.equal(rv.ok, true, rv.error);

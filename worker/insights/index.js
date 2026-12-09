@@ -63,7 +63,7 @@ import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js'
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
-import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
+import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, stopFind, discardIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
 import { gapsData, gapsPage, gapsAct, gapsTick, GAPS_SCRIPT } from './gaps.js';
 import { COPY_SCRIPT } from '../docs/shared.js';
@@ -1282,12 +1282,20 @@ async function act(env, body, ctx, request, base) {
     const r = await startFind(env, brand, body.value === 'review' ? 'review' : 'add');
     return json({ ok: true, message: r.already ? 'A find is already going.' : body.value === 'review' ? 'Reviewing the whole list. It shows here in about five minutes.' : 'Finding prompts. Ideas show here in about five minutes.', go: `/admin/brands/${brand.slug}/prompts/` });
   }
+  if (body.action === 'prompts-stop' || body.action === 'prompts-discard') {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    const go = `/admin/brands/${brand.slug}/prompts/`;
+    if (body.action === 'prompts-stop') return (await stopFind(env, brand)) ? json({ ok: true, message: 'Stopped. Nothing from it was kept.', go }) : json({ ok: true, message: 'It had already finished.', go });
+    await discardIdeas(env, brand);
+    return json({ ok: true, message: 'Discarded. Your list is as it was.', go });
+  }
   if (body.action === 'prompts-ideas') {
     const brand = await getBrand(env, token);
     if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
     try {
       const r = await applyIdeas(env, brand, f);
-      if (!r.added && !r.dropped && !r.reviewed) return json({ ok: false, error: 'Choose Track it or Not useful for at least one intent.' }, 400);
+      if (!r.added && !r.dropped && !r.reviewed) return json({ ok: false, error: 'Tick at least one wording to track, or set an intent to Not useful.' }, 400);
       const parts = [r.reviewed ? `The list is updated from the review` : '', r.added ? `${r.added === 1 ? 'one intent' : `${r.added} intents`} added` : '', r.dropped ? `${r.dropped} set aside` : ''].filter(Boolean);
       const msg = parts.join(', ');
       return json({ ok: true, message: r.reviewed ? `${msg}.` : `${r.added ? `${r.added === 1 ? 'One intent' : `${r.added} intents`} added as ${r.prompts === 1 ? 'one prompt' : `${r.prompts} prompts`}` : ''}${r.added && r.dropped ? ', ' : ''}${r.dropped ? `${r.dropped} set aside` : ''}.`, go: `/admin/brands/${brand.slug}/prompts/` });
