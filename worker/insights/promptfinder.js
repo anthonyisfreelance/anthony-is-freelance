@@ -268,7 +268,7 @@ async function writeIdeas(env, brand, profile, evidence, tracked, { review = fal
       { intent: 'Best test service in the UK', stage: 'options', wordings: ['What is the best test service in the UK?', 'best test service uk', 'Who should I use for a test service on a small budget?'], buyer: 0, from: ['R1', 'S1'], why: 'The most asked question about it.' },
       { intent: 'What a test service costs', stage: 'decision', wordings: ['How much does a test service cost?', 'test service prices', 'What should I expect to pay for a test service in the UK?'], buyer: 2, from: ['R2', 'G1', 'P1'], why: 'Price comes up in every source.' },
       { intent: 'Knowing if you need one', stage: 'problem', wordings: ['How do I know if I need a test service?', 'do i need a test service', 'Signs my business needs a test service'], buyer: 1, from: [], why: 'Nothing covered the start of the journey.' },
-      { intent: 'Fixing it yourself', stage: 'problem', wordings: ['How do I know if I can do it myself?', 'diy test thing', 'Can I do a test thing myself?'], from: [], why: 'Nothing covered the start of the journey.' },
+      { intent: 'Fixing it yourself', stage: 'problem', wordings: ['How do I know if I can do it myself?', 'diy test thing myself', 'Can I do a test thing myself?'], from: [], why: 'Nothing covered the start of the journey.' },
     ];
     const current = review ? tracked.map((t, i) => ({ id: `T${i + 1}`, verdict: ['keep', 'reword', 'drop'][i % 3], wording: i % 3 === 1 ? `${t} (reworded)` : '', intent: `Intent ${i + 1}`, stage: 'options', why: 'Test verdict.' })) : [];
     return { intents, current };
@@ -434,8 +434,16 @@ export async function stepFind(env, id, load) {
       const drafts = data.drafts || [];
       const from = data.tested || 0;
       const batch = drafts.slice(from, from + TESTS_PER_STEP);
-      const once = (x) => testIntent(env, brand, x.wordings[0], data.profile?.kind).catch(() => null);
-      const results = await Promise.all(batch.map(async (x) => (await once(x)) || once(x)));
+      // The short typed wording first; if its answer names nobody, the full question, which asks
+      // for help more plainly.
+      const once = (w) => testIntent(env, brand, w, data.profile?.kind).catch(() => null);
+      const test = async (x) => {
+        const first = (await once(x.wordings[0])) || (await once(x.wordings[0]));
+        if (first?.names?.length || !x.wordings[1]) return first;
+        const second = await once(x.wordings[1]);
+        return second?.names?.length ? second : first || second;
+      };
+      const results = await Promise.all(batch.map(test));
       batch.forEach((x, i) => {
         const names = results[i]?.names;
         x.ev.tested = Array.isArray(names);
@@ -449,9 +457,12 @@ export async function stepFind(env, id, load) {
       });
       data.tested = from + batch.length;
       if (data.tested < drafts.length) return save('test');
-      // Nobody named: tracking it would never show a recommendation, so it goes.
-      const keep = drafts.filter((x) => !x.ev.tested || x.ev.named > 0);
-      data.dull = drafts.length - keep.length;
+      // Nobody named in either wording: kept, but marked, and listed last for Anthony to judge.
+      // Pick the best leaves these out; their answers can still cite (or not cite) the site.
+      drafts.forEach((x) => { if (x.ev.tested && !x.ev.named) x.ev.dull = 1; });
+      const keep = [...drafts.filter((x) => !x.ev.dull), ...drafts.filter((x) => x.ev.dull)];
+      data.dull = keep.filter((x) => x.ev.dull).length;
+      data.dullKept = 1;
       const current = data.current || [];
       // Stopped while this step ran: nothing from it is kept.
       const still = await d.prepare(`SELECT status FROM prompt_finds WHERE id = ?`).bind(id).first();
@@ -728,7 +739,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     : failed
       ? (find.error === STOPPED ? 'You stopped the last find. Nothing from it was kept.' : `The last find stopped: ${esc(find.error || 'unknown error')}`)
       : done
-        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.` : ''} None are tracked until you tick their wordings and press Use this list at the bottom. Pick the best 30 ticks the most asked for you.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
+        ? `${data.counts?.ideas || 0} ideas below, from ${data.counts?.R || 0} real AI prompts${data.where === 'US' ? ' (US data)' : ''}, ${(data.counts?.P || 0) + (data.counts?.S || 0)} Google questions and suggestions, ${data.counts?.G || 0} of your own Google searches and ${data.counts?.A || 0} assistant searches.${data.dull ? (data.dullKept ? ` ChatGPT named no businesses for ${data.dull === 1 ? 'one of them' : `${data.dull} of them`}, so ${data.dull === 1 ? "it's" : "they're"} at the bottom and Pick the best leaves ${data.dull === 1 ? 'it' : 'them'} out.` : ` ${data.dull === 1 ? 'One more was' : `${data.dull} more were`} dropped because ChatGPT named no businesses for it.`) : ''} None are tracked until you tick their wordings and press Use this list at the bottom. Pick the best 30 ticks the most asked for you.${(data.notes || []).length ? ` ${esc(data.notes.join(' '))}` : ''}`
         : prompts.length
           ? 'Find prompts reads the site, gathers what people really ask ChatGPT and Google, and suggests prompts across the buying journey, each with the evidence behind it.'
           : `Start here: find prompts for ${esc(brand.name)} from what people really ask, then pick the ones to track.`;
@@ -756,7 +767,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
     ? `Tested in ChatGPT: ${ev.named} ${ev.named === 1 ? 'provider' : 'providers'} named${ev.who?.length ? `, including ${ev.who.map(esc).join(', ')}` : ''}. ${ev.you ? `${esc(brand.name)} was named.` : `${esc(brand.name)} wasn't.`}${ev.cited?.length ? `<br>It read: ${ev.cited.map(esc).join(', ')}. Get onto these to be cited for it.` : ''}`
     : 'Not tested in ChatGPT.');
   const sel = (name, opts, on, label) => `<label class="pf-select"><span class="sr">${label}</span><select name="${name}">${opts.map(([v, l]) => `<option value="${v}"${v === on ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
-  const row = (idea) => `<div class="pf-idea" data-score="${demandOf(idea.ev)}" data-stage="${esc(idea.stage)}" data-buyer="${buyers[idea.ev.buyer - 1] ? idea.ev.buyer : 0}">
+  const row = (idea) => `<div class="pf-idea${idea.ev.dull ? ' is-dull' : ''}" data-score="${demandOf(idea.ev)}" data-stage="${esc(idea.stage)}" data-buyer="${buyers[idea.ev.buyer - 1] ? idea.ev.buyer : 0}">
       <div class="pf-top"><label class="pf-name"><span class="sr">Intent</span><input type="text" class="pf-intent" name="intent:${idea.id}" maxlength="80" value="${esc(idea.text)}"></label>
       <label class="pf-select"><span class="sr">Group</span><select name="grp:${idea.id}">${grpOptions(idea)}</select></label>
       ${sel(`do:${idea.id}`, [['', 'Decide later'], ['add', 'Track it'], ['drop', 'Not useful']], '', 'What to do')}</div>
@@ -779,9 +790,10 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
       ${reviewed.length ? `<div class="pf-stage"><h3>Your prompts</h3><p class="sec-note">${counts.keep || 0} to keep, ${counts.reword || 0} to reword and ${counts.drop || 0} to drop. Kept prompts carry on their trends; a reworded one starts a new trend. Change any verdict before saving.</p>${reviewed.map(vrow).join('')}</div>` : ''}
       ${fresh.length && reviewed.length ? '<h3 class="pf-new-h">New intents for the gaps</h3>' : ''}
       ${Object.keys(STAGES).map((s) => {
-        const these = fresh.filter((i) => i.stage === s);
+        const these = fresh.filter((i) => i.stage === s && !i.ev.dull);
         return these.length ? `<div class="pf-stage"><h3>${esc(STAGES[s])}</h3>${these.map(row).join('')}</div>` : '';
       }).join('')}
+      ${fresh.some((i) => i.ev.dull) ? `<div class="pf-stage pf-dull"><h3>ChatGPT named no one for these</h3><p class="sec-note">Neither the short nor the full wording got an answer that names a business, so they can't show who gets recommended. Pick the best leaves them out. Tick any you still want, to see whether the answers cite ${esc(brand.name)}'s site.</p>${fresh.filter((i) => i.ev.dull).map(row).join('')}</div>` : ''}
       <div class="pf-foot"><button type="submit" class="btn">Use this list</button><button type="button" class="ghost" data-action="prompts-discard" data-token="${slug}" data-label="Discard" data-confirm="${reviewed.length ? 'Discard this review? None of its verdicts or new prompts are used, and your list stays as it is.' : 'Discard these ideas? Your list stays as it is.'}" data-wait="Discarding…">Discard</button><span class="sec-note pf-count" data-have="${prompts.length}" data-max="${MAX_PROMPTS}">${reviewed.length ? 'Applies the verdicts, then adds every ticked wording. ' : 'Tick the wordings to track. '}You have ${prompts.length} of ${MAX_PROMPTS}.</span><p class="status" role="status" hidden></p></div>
     </form>
     <script>
@@ -806,7 +818,7 @@ export function promptsTab({ brand, find, ideas, prompts, tokenSlug }) {
         var f = document.querySelector('.pf-form'), left = Number(b.dataset.target) - Number(b.dataset.base);
         if (!f) return;
         f.querySelectorAll('.pf-v select').forEach(function (s) { if (s.value !== 'drop') left--; });
-        var ideas = [].slice.call(f.querySelectorAll('.pf-idea[data-score]'));
+        var ideas = [].slice.call(f.querySelectorAll('.pf-idea[data-score]:not(.is-dull)'));
         var by = function (x, y) { return Number(y.dataset.score) - Number(x.dataset.score); };
         var g = function (i) { return Number(i.dataset.buyer) || 0; };
         // Topics for the client's buyer groups come before the most searched: the groups take turns

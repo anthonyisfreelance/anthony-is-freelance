@@ -1930,7 +1930,7 @@ if (BASE) {
     assert.match(page, /name="w:\d+:1" maxlength="\d+" value="Best test service"/, 'the short typed wording loses its UK');
     assert.match(page, /var mine = ideas\.filter\(g\)/, 'Pick the best takes the buyer groups first');
     assert.match(page, /id="info-questions" popover[\s\S]*?About the questions[\s\S]*?<ol class="info-steps">[\s\S]*?Test each topic in ChatGPT/);
-    assert.match(page, /3 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. One more was dropped because ChatGPT named no businesses for it\./);
+    assert.match(page, /4 ideas below, from 2 real AI prompts, 2 Google questions and suggestions, \d+ of your own Google searches and \d+ assistant searches\. ChatGPT named no businesses for one of them, so it's at the bottom and Pick the best leaves it out\./);
     assert.match(page, /<h3>Options: what&#39;s out there<\/h3>/);
     assert.match(page, /class="pf-intent" name="intent:\d+" maxlength="80" value="Best test service in the UK"/);
     assert.match(page, /<input type="checkbox" class="pf-tick" name="use:\d+:0">[\s\S]*?value="What is the best test service in the UK\?"/, 'nothing is ticked to start with');
@@ -1942,10 +1942,10 @@ if (BASE) {
     assert.match(page, /<input type="checkbox" class="pf-tick" name="use:/);
     assert.match(page, /<label class="pf-select"><span class="sr">What to do<\/span><select name="do:/);
     assert.match(page, /Fills a gap in the journey: no direct evidence/);
-    assert.doesNotMatch(page, /Fixing it yourself/, 'dropped: nobody named');
+    assert.match(page, /<h3>ChatGPT named no one for these<\/h3>[\s\S]*?class="pf-idea is-dull"[\s\S]*?value="Fixing it yourself"/, 'nobody named in either wording: kept, last');
     assert.match(page, /<option value="new:decision" selected>New group: Decision: checking before they commit<\/option>/);
     const ids = [...page.matchAll(/name="do:(\d+)"/g)].map((m) => m[1]);
-    assert.equal(ids.length, 3);
+    assert.equal(ids.length, 4);
     assert.equal((await act('prompts-ideas', slug, {})).ok, false, 'nothing chosen');
     const best = page.match(/name="intent:(\d+)" maxlength="80" value="Best test service in the UK"/)[1];
     const cost = page.match(/name="intent:(\d+)" maxlength="80" value="What a test service costs"/)[1];
@@ -1959,7 +1959,7 @@ if (BASE) {
     const after = await get(`/admin/brands/${slug}/prompts/`).then((x) => x.text());
     const text = after.match(/<textarea class="tall" name="list"[^>]*>([\s\S]*?)<\/textarea>/)[1].replace(/&#39;/g, "'");
     assert.match(text, /[A-Z]\. Options: what's out there\n\d+\. Which test service is best in the UK\?\n\d+\. Who should I use for a test service on a small budget\?/, 'edited, both wordings, in their own group');
-    assert.equal([...after.matchAll(/name="do:(\d+)"/g)].length, 1, 'one idea still waiting');
+    assert.equal([...after.matchAll(/name="do:(\d+)"/g)].length, 2, 'two ideas still waiting');
     // The admin links: Prompts in the bar, in the phone's Admin button and in the menu.
     assert.match(after, /<button type="button" class="adm-btn" popovertarget="adm-menu">Admin<\/button>/);
     assert.match(after, /id="adm-menu" popover[\s\S]*?<a href="\/admin\/brands\/[^/]+\/prompts\/" aria-current="page">Prompts<\/a>/);
