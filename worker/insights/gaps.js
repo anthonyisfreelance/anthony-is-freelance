@@ -158,7 +158,9 @@ export function readDiscourse(json, { since = '' } = {}) {
       title: clip(t.title, 200),
       url: `${COMMUNITY}/t/${encodeURIComponent(t.slug || 'topic')}/${t.id}`,
       excerpt: clip(stripHtml(t.excerpt), 280),
-      replies: Number(t.reply_count ?? Math.max(0, (t.posts_count || 1) - 1)) || 0,
+      // posts_count is every post in the thread. reply_count only counts posts made with the
+      // Reply button on another post, so a busy thread can show it as 0.
+      replies: Number(t.posts_count ? t.posts_count - 1 : t.reply_count) || 0,
       views: Number(t.views) || 0,
       last: String(t.last_posted_at || t.bumped_at || t.created_at || '').slice(0, 10),
     }))
@@ -1148,20 +1150,21 @@ function gapCard(g) {
   const verb = kind.startsWith('improve') ? 'Improve this' : 'Write this';
   const brief = reply ? '' : briefOf(g);
   const fresh = reply
-    ? `<p class="btn-row">${qs[0]?.url ? `<a class="ghost primary" href="${esc(qs[0].url)}" rel="noopener" target="_blank">Open the thread</a>` : ''}${gapBtn('replied', 'I replied')}${gapBtn('dismiss', 'Not for me')}</p>`
+    ? `<p class="btn-row">${qs[0]?.url ? `<a class="ghost primary" href="${esc(qs[0].url)}" rel="noopener" target="_blank">Open the thread</a>` : ''}${gapBtn('replied', 'I replied')}${gapBtn('dismiss', 'Not for me')}</p>
+      <p class="gap-hint">You write this reply yourself, in your own words and with no links. Shopify removes AI-written posts. Press I replied afterwards and it is logged under Your replies.</p>`
     : `<p class="btn-row">${gapBtn('pick', verb, 'ghost primary')}${gapBtn('dismiss', 'Not for me')}</p>
-      <p class="gap-hint">${verb} copies a brief for Claude and puts this on your list. Nothing is written or published until you say so.</p>`;
+      <p class="gap-hint">This is a piece for anthonyis.uk, not a forum reply. ${verb} adds it to your list and copies the notes for Claude, who drafts it with you. Nothing is published until you say so.</p>`;
   const chosen = reply
     ? `<div data-when="replied"><p class="gap-next"><b>Logged under Your replies.</b></p><p class="btn-row">${gapBtn('putback', 'Undo')}</p></div>`
     : `<div data-when="picked">
-      <p class="gap-next"><b>On your list.</b> Claude drafts it from the brief in your site project, with your usual sign-off.</p>
-      <p class="btn-row">${gapBtn('copy', 'Copy the brief', 'ghost primary')}${gapBtn('putback', 'Put back')}</p>
-      <details class="gap-brief"><summary>See the brief</summary><pre>${esc(brief)}</pre></details>
+      <p class="gap-next"><b>On your list, as a piece for your site.</b> The notes hold the question, where it was asked and your project. Paste them into a chat with Claude in your site project and it drafts the piece, with your usual sign-off.</p>
+      <p class="btn-row">${gapBtn('copy', 'Copy the notes for Claude', 'ghost primary')}${gapBtn('putback', 'Put back')}</p>
+      <details class="gap-brief"><summary>See the notes</summary><pre>${esc(brief)}</pre></details>
       ${doneForm(g, 'When it is live, paste its page here', 'Mark as done')}
     </div>`;
   return `<article class="gap" id="gap-${g.id}" data-id="${g.id}" data-state="${g.status === 'picked' ? 'picked' : 'new'}"${brief ? ` data-brief="${esc(brief)}"` : ''}>
     <div class="gap-body">
-    <p class="gap-kind">${esc(KINDS[kind])}</p>
+    <p class="gap-kind"><span>${reply ? 'On Shopify Community' : 'For your site'}</span>${esc(KINDS[kind])}</p>
     <h3>${esc(g.title)}</h3>
     ${x.why ? `<p class="gap-why">${esc(x.why)}</p>` : ''}
     ${page}
@@ -1448,7 +1451,7 @@ export const GAPS_SCRIPT = `
       b.addEventListener('click', function () {
         var what = b.getAttribute('data-gap');
         if (what === 'copy') {
-          copy().then(function (ok) { say(ok ? 'Brief copied. Paste it into a chat with Claude in your site project.' : 'Your browser would not copy it. Open "See the brief" and copy it from there.', !ok); });
+          copy().then(function (ok) { say(ok ? 'Notes copied. Paste them into a chat with Claude in your site project.' : 'Your browser would not copy them. Open "See the notes" and copy them from there.', !ok); });
           return;
         }
         // The copy starts inside the press itself, which is when a browser allows it.
@@ -1458,7 +1461,7 @@ export const GAPS_SCRIPT = `
           b.disabled = false; b.textContent = label;
           if (!r[1].ok) return say(r[1].error || 'Something went wrong.', true);
           card.setAttribute('data-state', STATE[what]);
-          if (what === 'pick') say(r[0] ? 'Brief copied, and this is on your list. Paste the brief into a chat with Claude in your site project.' : 'This is on your list. Press Copy the brief, then paste it into a chat with Claude.');
+          if (what === 'pick') say(r[0] ? 'Added to your list, and the notes for Claude are copied. Paste them into a chat with Claude in your site project.' : 'Added to your list. Press Copy the notes for Claude, then paste them into a chat with Claude.');
           else say(what === 'putback' ? 'Back in the list.' : '');
         });
       });
@@ -1505,6 +1508,7 @@ export const GAPS_CSS = `
 .gap-brief { margin-top: 16px; }
 .gap-brief > summary { font: 500 14px/1.3 var(--display); color: var(--blue); cursor: pointer; }
 .gap-brief pre { margin: 12px 0 0; padding: 16px; background: #f7f7f7; font: 400 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gap-kind span { margin-right: 10px; padding-right: 10px; border-right: 1px solid var(--line); color: var(--muted); }
 .gap .gap-msg { margin-top: 20px; }
 .gap .gap-msg + [data-when] .gap-next { margin-top: 16px; }
 .gap-list { display: grid; gap: 24px; margin-top: 40px; max-width: 760px; }

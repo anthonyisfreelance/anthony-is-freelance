@@ -1470,10 +1470,13 @@ await test('content gaps: the page says what to do, links every source and lists
   assert.match(html, /href="https:\/\/anthonyis\.uk\/articles\/plus\/"[^>]*><span><b>Your page<\/b>/);
   assert.match(html, /<article class="gap" id="gap-1" data-id="1" data-state="new" data-brief="From my content gaps page[^"]*Write a new article: Item 1 &lt;b&gt;/, 'a card carries its brief, escaped');
   assert.match(html, /<div data-when="new"><p class="btn-row"><button type="button" class="ghost primary" data-gap="pick">Write this<\/button><button type="button" class="ghost" data-gap="dismiss">Not for me<\/button>/);
-  assert.match(html, /Write this copies a brief for Claude and puts this on your list\. Nothing is written or published until you say so\./);
   assert.match(html, /data-gap="pick">Improve this<\/button>/);
   assert.match(html, /id="gap-3" data-id="3" data-state="new">[\s\S]*?>Open the thread<\/a><button type="button" class="ghost" data-gap="replied">I replied<\/button>/, 'a reply has no brief');
-  assert.match(html, /On your list · 1[\s\S]*id="gap-5" data-id="5" data-state="picked"[\s\S]*data-gap="copy">Copy the brief/);
+  assert.match(html, /On your list · 1[\s\S]*id="gap-5" data-id="5" data-state="picked"[\s\S]*data-gap="copy">Copy the notes for Claude/);
+  assert.equal(readDiscourse({ topic_list: { topics: [{ id: 9, title: 'A busy thread', slug: 'busy', posts_count: 11, reply_count: 0, last_posted_at: '2026-12-08T00:00:00Z' }] } })[0].replies, 10, 'replies are every post after the first, however they were posted');
+  assert.match(html, /<p class="gap-kind"><span>For your site<\/span>Write a new article<\/p>[\s\S]*<p class="gap-kind"><span>On Shopify Community<\/span>Reply to a live thread<\/p>/, 'each card says where the work goes');
+  assert.match(html, /This is a piece for anthonyis\.uk, not a forum reply\./);
+  assert.match(html, /You write this reply yourself, in your own words and with no links\. Shopify removes AI-written posts\./);
   assert.doesNotMatch(html, /data-action="gap-set"[^>]*data-value="(picked|dismissed)"/, 'a card button never reloads the page');
   assert.match(GAPS_SCRIPT, /navigator\.clipboard\.writeText/);
   assert.doesNotMatch(GAPS_SCRIPT, /setTimeout\(function \(\) \{ location\.reload\(\); \}, 20000\)/, 'no reload every 20 seconds');
@@ -2844,10 +2847,10 @@ if (BASE) {
     assert.match(after, /No project of yours to answer it with · 1[\s\S]*Is it worth paying for a custom Shopify theme\?/);
     assert.equal((await get('/admin/gaps/status/').then((x) => x.json())).status, 'done');
     assert.match(after, /It read 6 Shopify Community threads \(3 used\), 2 Google searches that showed your site \(2 used\), 2 Google (&quot;|")People also ask(&quot;|") questions \(1 used\), 2 Reddit and Quora threads \(1 used\), 2 web searches the AI tools ran themselves \(1 used\) and 1 question the AI tools answer without naming you \(none used\)\./);
-    const id = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new" data-brief="[^"]*">\s*<div class="gap-body">\s*<p class="gap-kind">Write a new article/)[1];
+    const id = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new" data-brief="[^"]*">\s*<div class="gap-body">\s*<p class="gap-kind"><span>For your site<\/span>Write a new article/)[1];
     assert.equal((await act('gap-set', id, undefined)).ok, false, 'needs a status');
     assert.equal((await post('/admin/action', { action: 'gap-set', token: id, value: 'picked' }).then((r) => r.json())).ok, true);
-    assert.match(await get('/admin/gaps/').then((x) => x.text()), /On your list · 1[\s\S]*Copy the brief/);
+    assert.match(await get('/admin/gaps/').then((x) => x.text()), /On your list · 1[\s\S]*Copy the notes for Claude/);
     assert.equal((await act('gap-done', id, { page: 'https://example.com/articles/x/' })).ok, false, 'done needs a page of the site');
     const finished = await act('gap-done', id, { page: 'https://anthonyis.uk/articles/Why-Sales-Drop?utm=1' });
     assert.equal(finished.ok, true, finished.error);
@@ -2855,7 +2858,7 @@ if (BASE) {
     const results = await get(`/admin/gaps/?done=${id}`).then((x) => x.text());
     assert.match(results, /<details class="ga-more" id="results" open>[\s\S]*Why did my sales drop after a theme change\?[\s\S]*href="https:\/\/anthonyis\.uk\/articles\/why-sales-drop\/"[\s\S]*<b>Before:<\/b>[\s\S]*The next scan takes the first measurement\./);
     assert.doesNotMatch(results, /On your list · /);
-    const thread = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new">\s*<div class="gap-body">\s*<p class="gap-kind">Reply to a live thread/)[1];
+    const thread = after.match(/id="gap-(\d+)" data-id="\d+" data-state="new">\s*<div class="gap-body">\s*<p class="gap-kind"><span>On Shopify Community<\/span>Reply to a live thread/)[1];
     const logged = /c-name"><a href="https:\/\/community\.shopify\.com\/t\/how-do-you-set-up-filters-on-bigger-collections\/722709"/;
     assert.equal((await post('/admin/action', { action: 'gap-set', token: thread, value: 'done' }).then((r) => r.json())).message, 'Logged under Your replies.');
     assert.match(await get('/admin/gaps/').then((x) => x.text()), logged, '"I replied" logs the thread');
