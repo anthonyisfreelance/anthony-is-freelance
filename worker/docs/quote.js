@@ -114,7 +114,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   // Pages: ticked boxes, two across.
   const pages = q.pages?.items?.length ? `
   <section class="sec" aria-labelledby="h-pages">
-    <h2 id="h-pages">${eyebrow('Pages and sections included')}${esc(q.pages.heading || 'Mobile and desktop')}</h2>
+    <h2 id="h-pages">${eyebrow(q.pages.eyebrow || 'Pages and sections included')}${esc(q.pages.heading || 'Mobile and desktop')}</h2>
     <ul class="ticks">${q.pages.items
       .map((p) => `<li class="tick">${ICON_TICK}<div><b>${esc(p.name)}</b>${p.note ? `<span>${esc(p.note)}</span>` : ''}</div></li>`)
       .join('')}</ul>
@@ -152,7 +152,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     <h3 class="sub-h">Payment stages</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Stage</th><th class="r w-detail">+ VAT</th><th class="r w-amt">Total</th></tr></thead>
+        <thead><tr><th>Stage</th><th class="r w-detail">Ex. VAT</th><th class="r w-amt">Inc. VAT</th></tr></thead>
         <tbody>${stages
           .map((s) => `<tr><td>${esc(`${stageLabel(s)}, ${s.due.charAt(0).toLowerCase()}${s.due.slice(1)}`)}</td><td class="r">${money(s.net)}</td><td class="r">${money(s.gross)}</td></tr>`)
           .join('')}</tbody>
