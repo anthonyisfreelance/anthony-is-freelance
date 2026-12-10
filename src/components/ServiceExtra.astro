@@ -43,7 +43,7 @@ const logos = x.kind === 'logos'
 ) : x.kind === 'results' ? (
   <section id={x.id} class="px-margin pt-section lg:px-0">
     <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">
-      <div class="flex flex-col gap-large lg:pl-margin">
+      <div class:list={['flex flex-col gap-large', x.flip ? 'lg:order-2 lg:pr-margin' : 'lg:pl-margin']}>
         <SectionIntro eyebrow={x.eyebrow} heading={x.heading} split={false} />
         <div class="flex flex-col gap-4">
           <h3 class="t-label border-b border-line pb-4 tracking-[0.02em] text-ink">{x.title}</h3>
@@ -59,7 +59,7 @@ const logos = x.kind === 'logos'
         </div>
         {x.link && <p><TextLink href={x.link.href}>{x.link.label}</TextLink></p>}
       </div>
-      <div class="relative order-first aspect-[3/2] max-lg:-mx-margin lg:order-none lg:aspect-[4/5]">
+      <div class:list={['relative order-first aspect-[3/2] max-lg:-mx-margin lg:aspect-[4/5]', x.flip ? 'lg:order-1' : 'lg:order-none']}>
         <Image src={x.image} alt={x.imageAlt ?? ''} widths={[480, 720, 1000, 1400]} width={Math.min(1400, x.image.width)} sizes="(min-width: 1024px) 50vw, 100vw" quality={75} class="absolute inset-0 size-full object-cover" />
       </div>
     </div>
@@ -112,7 +112,22 @@ const logos = x.kind === 'logos'
           )}
           {(x.outro || x.link) && (
             <div class="flex flex-col gap-6 border-t border-line pt-loose">
-              {x.outro && <div class="t-body flex flex-col gap-3 text-muted">{x.outro.map((t) => <p>{t}</p>)}</div>}
+              {x.outro && x.outroImage ? (
+                <div class="flex items-start gap-4 lg:gap-6">
+                  {x.outroImage.href ? (
+                    <a href={x.outroImage.href} class="relative block aspect-[4/5] w-[96px] shrink-0 overflow-hidden bg-line transition-opacity hover:opacity-80 lg:w-[136px]">
+                      <Image src={x.outroImage.image} alt={x.outroImage.alt} widths={[136, 272, 408]} width={272} sizes="(min-width: 1024px) 136px, 96px" quality={75} class="absolute inset-0 size-full object-cover" />
+                    </a>
+                  ) : (
+                    <div class="relative aspect-[4/5] w-[96px] shrink-0 overflow-hidden bg-line lg:w-[136px]">
+                      <Image src={x.outroImage.image} alt={x.outroImage.alt} widths={[136, 272, 408]} width={272} sizes="(min-width: 1024px) 136px, 96px" quality={75} class="absolute inset-0 size-full object-cover" />
+                    </div>
+                  )}
+                  <div class="t-body flex flex-col gap-3 text-muted">{x.outro.map((t) => <p>{t}</p>)}</div>
+                </div>
+              ) : (
+                x.outro && <div class="t-body flex flex-col gap-3 text-muted">{x.outro.map((t) => <p>{t}</p>)}</div>
+              )}
               {x.link && <p><TextLink href={x.link.href}>{x.link.label}</TextLink></p>}
             </div>
           )}

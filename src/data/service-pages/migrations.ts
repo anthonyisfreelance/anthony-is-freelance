@@ -176,6 +176,7 @@ export const MIGRATIONS: ServicePage = {
       ],
       image: resultsPhoto,
       imageAlt: '',
+      flip: true, // photo on the left, to mix it up (Anthony, 10 December 2026)
       link: { label: 'Drink Finder case study', href: URLS.caseStudies.drinkFinder },
     },
     {
@@ -191,6 +192,8 @@ export const MIGRATIONS: ServicePage = {
       outro: [
         'Drink Finder went bespoke, because more than 5,000 products needed a navigation designed from scratch. Thameen London went the other way: off a headless set-up and onto a premium theme, customised until it looked bespoke.',
       ],
+      // His ask, 10 December 2026: a Drink Finder thumbnail on the left of this line, the text beside it.
+      outroImage: { image: card('Drink Finder').image!, alt: 'Drink Finder case study', href: URLS.caseStudies.drinkFinder },
       faq: true,
     },
     // The platform the assistants are asked about by name (insights, 7 December 2026: 0 of 14 on the WooCommerce question).
