@@ -24,9 +24,14 @@ export type Extra =
       link?: Link;
       note?: string;
       faq?: boolean; // also goes in the FAQPage schema (heading = question, paragraphs and outro = answer)
+      /** A small table inside the section, under the paragraphs (the platforms on the migration page). */
+      table?: { caption: string; head: string[]; rows: string[][] };
       /** A bar per project in weeks, as the chart in the redesign timeline article. `both` = design and build together. */
       timeline?: { label: string; rows: { name: string; design?: number; after?: number; both?: number }[]; caption?: string };
     }
+  /** The buyer's problems as questions, each answered with what was designed for a named store, with its recording
+   *  (as the food and drink page). `innovation` = a slug on /innovations/ for its still and recording. */
+  | { kind: 'problems'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { q: string; a: string; screen?: ImageMetadata; video?: string; alt?: string; innovation?: string }[]; link?: Link }
   /** Big blue numbers beside a photo that runs to the screen edge, as the sector pages. Each figure carries its window and source. */
   | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link; /** Photo on the left, numbers on the right. */ flip?: boolean }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
@@ -45,14 +50,12 @@ export interface ServicePage {
     cards: { client: string; meta: string; claim: string; proof: string; href: string; image?: ImageMetadata; badge?: ImageMetadata; badgeAlt?: string }[];
   };
   routing: { eyebrow: string; heading: string; intro?: string; routes: { situation: string; body: string; links: Link[] }[]; note?: string };
-  process: { eyebrow: string; heading: string; intro?: string; steps: { title: string; body: string }[] };
+  /** table: a table under the steps, inside the same section (who does what). */
+  process: { eyebrow: string; heading: string; intro?: string; steps: { title: string; body: string }[]; table?: { heading: string; caption: string; head: string[]; rows: string[][] } };
   innovations?: {
     eyebrow: string; heading: string; intro?: string;
     items: { client: string; title: string; body: string; screen?: ImageMetadata; video?: string; alt?: string }[];
   };
-  /** The buyer's problems as questions, each answered with what was designed for a named store, with its recording
-   *  (as the food and drink page). Shown in the innovations slot. `innovation` = a slug on /innovations/ for its still and recording. */
-  problems?: { eyebrow: string; heading: string; intro?: string; items: { q: string; a: string; screen?: ImageMetadata; video?: string; alt?: string; innovation?: string }[]; link?: Link };
   testimonial?: { heading: string; quote: string; cite: string };
   price: { eyebrow: string; heading: string; notes: string[]; cta: Link; caption: string; rows: [string, string][] };
   comparison?: {
