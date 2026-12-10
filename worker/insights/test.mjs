@@ -1335,6 +1335,8 @@ await test('content gaps: the Claude request uses structured outputs, never a fo
   assert.equal(r.tools, undefined);
   assert.equal(r.system, 'system');
   assert.equal(r.output_config.format.type, 'json_schema');
+  assert.equal(r.output_config.effort, 'medium', 'thinking counts towards max_tokens, so it is kept in check');
+  assert.equal(r.max_tokens, 32000);
   assert.equal(r.output_config.format.schema.additionalProperties, false);
   assert.deepEqual(r.output_config.format.schema.required, ['items', 'replies', 'left_out']);
   assert.deepEqual(WRITE_SCHEMA.required, ['entries']);

@@ -598,8 +598,11 @@ export function writeInput(entries, threads) {
 
 // The request, kept apart so the tests can check its shape. Sonnet 5.5 refuses a forced tool
 // call, so the schema goes in output_config.format and the answer comes back as JSON text.
+// Thinking counts towards max_tokens, and Sonnet 5.5 thinks by default. With 250 questions to
+// sort it thought its way through 16,000 tokens and never wrote the report (10 Dec 2026). So:
+// medium effort, which is plenty for sorting, and twice the room.
 export function gapsRequest(model, system, input, schema) {
-  return { model, max_tokens: 16000, system, messages: [{ role: 'user', content: input }], output_config: { format: { type: 'json_schema', schema } } };
+  return { model, max_tokens: 32000, system, messages: [{ role: 'user', content: input }], output_config: { effort: 'medium', format: { type: 'json_schema', schema } } };
 }
 
 // The JSON report from Claude's reply: the last text block (thinking blocks come first).
