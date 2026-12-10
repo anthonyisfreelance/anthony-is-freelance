@@ -90,7 +90,16 @@ const testimonialLogo = p.testimonial && TESTIMONIAL_LOGOS.find(([name]) => p.te
 const h3caps = 'font-display text-[length:var(--type-h5)] font-medium uppercase leading-[1.1] text-ink lg:text-[length:var(--type-h3)]';
 const cell = 't-label tracking-[0.02em]';
 // The innovations shown on this page, by the @id they have on /innovations/ (innovations doc).
-const innovationIds = (p.innovations?.items ?? []).map((it) => INNOVATIONS_LIST.find((r) => r.name === it.title)).filter((r) => r && r.slug).map((r) => ({ '@id': `${SITE}/innovations/#${r!.slug}` }));
+// The problem tiles: an innovation's own still and recording where the tile names one (as SectorPage.astro).
+const problems = (p.problems?.items ?? []).map((it) => {
+  const rec = it.innovation ? INNOVATIONS_LIST.find((r) => r.slug === it.innovation) : undefined;
+  if (it.innovation && !rec) throw new Error(`No innovation called ${it.innovation}`);
+  return { ...it, rec, screen: it.screen ?? rec?.poster, video: it.video ?? rec?.video, alt: it.alt ?? rec?.alt ?? '' };
+});
+const innovationIds = [
+  ...(p.innovations?.items ?? []).map((it) => INNOVATIONS_LIST.find((r) => r.name === it.title)),
+  ...problems.map((x) => x.rec),
+].filter((r) => r && r.slug).map((r) => ({ '@id': `${SITE}/innovations/#${r!.slug}` }));
 const innovationMentions = innovationIds.length ? { mentions: innovationIds } : {};
 ---
 <Base title={p.meta.title} description={p.meta.description} noindex={p.meta.noindex} ogImage={p.hero.image}>
@@ -256,6 +265,27 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
               </li>
               );
             })}
+          </ul>
+        </div>
+      </section>
+    )}
+    <!-- Problems: the buyer's questions, each answered with what was designed for a named store, with its recording
+         (the food and drink page's block). No links on the tiles. -->
+    {problems.length > 0 && (
+      <section id="problems" class="px-margin pt-section">
+        <div class="border-t border-line pt-section">
+          <SectionIntro eyebrow={p.problems!.eyebrow} heading={p.problems!.heading}>
+            {p.problems!.intro && <p slot="intro">{p.problems!.intro}</p>}
+            {p.problems!.link && <TextLink slot="links" href={p.problems!.link.href}>{p.problems!.link.label}</TextLink>}
+          </SectionIntro>
+          <ul class="mt-large grid grid-cols-2 gap-x-4 gap-y-[40px] lg:mt-gutter lg:grid-cols-4 lg:gap-x-grid lg:gap-y-[64px]">
+            {problems.map((x) => (
+              <li class="flex flex-col">
+                <ScreenTile screen={x.screen} video={x.video} alt={x.alt} sizes="(min-width: 1024px) 15vw, 40vw" />
+                <h3 class="t-h6 mt-loose text-ink">{x.q}</h3>
+                <p class="t-small mt-2 text-muted lg:t-body">{x.a}</p>
+              </li>
+            ))}
           </ul>
         </div>
       </section>
