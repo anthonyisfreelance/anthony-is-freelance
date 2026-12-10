@@ -19,6 +19,8 @@ import thameenHome from '../../assets/brands/thameen/work-01.jpg';
 //   sit in the results block and on the Drink Finder card, as on the food and drink page.
 // - Platforms named with proof: WooCommerce (East West Apparel), a bespoke platform (Drink Finder), headless (Thameen London).
 // - A real timeline, and the innovations as a problems block with recordings (the food and drink page's pattern).
+// - Later the same day: problems block moved up under the proof, the platforms table into the WooCommerce section,
+//   who does what into the process (fewer, lighter sections in the middle of the page).
 
 export const MIGRATIONS: ServicePage = {
   meta: {
@@ -87,23 +89,21 @@ export const MIGRATIONS: ServicePage = {
       { title: 'Launch', body: 'My build partners build the store and move your products, customers and orders. Redirects are tested before the switch.' },
       { title: 'Measure and improve', body: 'Conversion compared with the old store at one, three and seven days, then ongoing if you want it.' },
     ],
-  },
-  // The innovations as the owner's problems, each with its recording (the food and drink page's block). Every answer is a fact from a case study.
-  problems: {
-    eyebrow: 'Shopify migration problems, solved',
-    heading: 'What is your old platform costing you?',
-    intro: 'A migration is the moment to fix what customers disliked about the old store. Eight problems the old platforms had, and what I designed to fix each one.',
-    items: [
-      { q: 'Too many products to browse on a phone?', a: 'Drink Finder’s mobile menu was designed from scratch for more than 5,000 products. A Spanish Rioja is a few taps from the home screen.', screen: dfMenu, video: brandVideo('drink-finder', 'work-menu-mobile'), alt: 'The Drink Finder mobile menu, listing wine, whisky, rum, gin and more.' },
-      { q: 'Search letting customers down?', a: 'Drink Finder’s search suggests popular searches and bottles before you type.', screen: dfSearch, video: brandVideo('drink-finder', 'work-search-mobile'), alt: 'Drink Finder search on mobile, suggesting popular searches and bottles.' },
-      { q: 'Shoppers opening every product to compare?', a: 'On Drink Finder, one switch adds country, region, vintage and style to every card, so customers compare without leaving the page.', innovation: 'comparison-toggle' },
-      { q: 'Pop-ups blocking the way to checkout?', a: 'The UX review of Drink Finder’s old store found sticky sign-up buttons over the buttons that mattered. The offers moved into one button in the header.', innovation: 'offers-button' },
-      { q: 'Multi-buy savings going unnoticed?', a: 'Drink Finder shows one, six and twelve bottle offers as buttons above the price, and the basket shows the next saving.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
-      { q: 'Customers clicking in to find their size gone?', a: 'That was the biggest frustration on East West Apparel’s old WooCommerce store. Every card now shows the sizes in stock.', screen: ewaCards, video: brandVideo('east-west-apparel', 'work-02'), alt: 'An East West Apparel product card showing available sizes.' },
-      { q: 'A dated design your customers still love?', a: 'East West Apparel kept its raw, independent character, with ecommerce best practice underneath every layout.', screen: ewaHome, video: brandVideo('east-west-apparel', 'work-01'), alt: 'East West Apparel’s homepage on mobile, with torn edges and textured backgrounds.' },
-      { q: 'A store your team can’t update?', a: 'Thameen London’s headless store was hard to manage. On Shopify 2.0 and a premium theme, the team runs its own content.', screen: thameenHome, video: brandVideo('thameen', 'work-01'), alt: 'The Thameen London homepage on mobile, built on the Sleek theme.' },
-    ],
-    link: { label: 'See all Shopify innovations', href: URLS.innovations },
+    // Folded into the process (10 December 2026), so the middle of the page is one section, not two.
+    table: {
+      heading: 'Who does what in a Shopify migration',
+      caption: 'Who does what in a Shopify migration',
+      head: ['Task', 'Who'],
+      rows: [
+        ['UX review and new store design', 'Me'],
+        ['Navigation, collections and URL structure', 'Me, with my build partners'],
+        ['Products, customers and order history moved across', 'My build partners'],
+        ['301 redirects from every old URL', 'My build partners, from a map we agree'],
+        ['Apps, integrations and stock systems', 'My build partners'],
+        ['SEO checks before and after launch', 'An SEO specialist I can introduce, where the site relies on organic traffic'],
+        ['QA before launch', 'Me and my build partners'],
+      ],
+    },
   },
   testimonial: {
     heading: 'East West Apparel on their move to Shopify. Moved, and selling more.',
@@ -196,6 +196,27 @@ export const MIGRATIONS: ServicePage = {
       outroImage: { image: card('Drink Finder').image!, alt: 'Drink Finder case study', href: URLS.caseStudies.drinkFinder },
       faq: true,
     },
+    // The innovations as the owner's problems, each with its recording (the food and drink page's block), straight after
+    // the proof cards so the most visual part sits higher (10 December 2026). Every answer is a fact from a case study.
+    {
+      kind: 'problems',
+      after: 'proof',
+      id: 'problems',
+      eyebrow: 'Shopify migration problems, solved',
+      heading: 'What is your old platform costing you?',
+      intro: 'A migration is the moment to fix what customers disliked about the old store. Eight problems the old platforms had, and what I designed to fix each one.',
+      items: [
+        { q: 'Too many products to browse on a phone?', a: 'Drink Finder’s mobile menu was designed from scratch for more than 5,000 products. A Spanish Rioja is a few taps from the home screen.', screen: dfMenu, video: brandVideo('drink-finder', 'work-menu-mobile'), alt: 'The Drink Finder mobile menu, listing wine, whisky, rum, gin and more.' },
+        { q: 'Search letting customers down?', a: 'Drink Finder’s search suggests popular searches and bottles before you type.', screen: dfSearch, video: brandVideo('drink-finder', 'work-search-mobile'), alt: 'Drink Finder search on mobile, suggesting popular searches and bottles.' },
+        { q: 'Shoppers opening every product to compare?', a: 'On Drink Finder, one switch adds country, region, vintage and style to every card, so customers compare without leaving the page.', innovation: 'comparison-toggle' },
+        { q: 'Pop-ups blocking the way to checkout?', a: 'The UX review of Drink Finder’s old store found sticky sign-up buttons over the buttons that mattered. The offers moved into one button in the header.', innovation: 'offers-button' },
+        { q: 'Multi-buy savings going unnoticed?', a: 'Drink Finder shows one, six and twelve bottle offers as buttons above the price, and the basket shows the next saving.', screen: dfSavings, video: brandVideo('drink-finder', 'work-savings-mobile'), alt: 'A Drink Finder wine page on mobile, with one, six and twelve bottle buttons above the price.' },
+        { q: 'Customers clicking in to find their size gone?', a: 'That was the biggest frustration on East West Apparel’s old WooCommerce store. Every card now shows the sizes in stock.', screen: ewaCards, video: brandVideo('east-west-apparel', 'work-02'), alt: 'An East West Apparel product card showing available sizes.' },
+        { q: 'A dated design your customers still love?', a: 'East West Apparel kept its raw, independent character, with ecommerce best practice underneath every layout.', screen: ewaHome, video: brandVideo('east-west-apparel', 'work-01'), alt: 'East West Apparel’s homepage on mobile, with torn edges and textured backgrounds.' },
+        { q: 'A store your team can’t update?', a: 'Thameen London’s headless store was hard to manage. On Shopify 2.0 and a premium theme, the team runs its own content.', screen: thameenHome, video: brandVideo('thameen', 'work-01'), alt: 'The Thameen London homepage on mobile, built on the Sleek theme.' },
+      ],
+      link: { label: 'See all Shopify innovations', href: URLS.innovations },
+    },
     // The platform the assistants are asked about by name (insights, 7 December 2026: 0 of 14 on the WooCommerce question).
     {
       kind: 'text',
@@ -206,41 +227,20 @@ export const MIGRATIONS: ServicePage = {
       paragraphs: [
         "Yes. Your products, customers and orders move from WooCommerce to Shopify, and my build partners handle the data and the redirects. Your plugins don't come with you. Each one is replaced by a Shopify feature or an app, and I keep apps to a minimum.",
       ],
+      table: {
+        caption: "Platforms I've designed migrations from",
+        head: ['From', 'Client', 'What changed'],
+        rows: [
+          ['WooCommerce', 'East West Apparel', 'Product cards that show sizes up front, and a design system with its own character'],
+          ['Bespoke platform, with Sparkstone stock', 'Drink Finder', "A calmer store for more than 5,000 products, and Shopify's checkout"],
+          ['Headless', 'Thameen London', 'Shopify 2.0 on a premium theme that the team now runs themselves'],
+        ],
+      },
       outro: [
         'East West Apparel moved from WooCommerce to Shopify in 2025. The old store was a dated custom design, and customers clicked into products only to find their size gone. The new one keeps the shop’s raw, independent character on a modular Shopify design system, with the sizes in stock on every product card.',
       ],
       link: { label: 'East West Apparel case study', href: caseStudyHref('East West Apparel') },
       faq: true,
-    },
-    {
-      kind: 'table',
-      after: 'proof',
-      id: 'platforms',
-      heading: "Platforms I've designed migrations from",
-      caption: "Platforms I've designed migrations from",
-      head: ['From', 'Client', 'What changed'],
-      rows: [
-        ['Bespoke platform, with Sparkstone stock', 'Drink Finder', "A calmer store for more than 5,000 products, and Shopify's checkout"],
-        ['WooCommerce', 'East West Apparel', 'Product cards that show sizes up front, and a design system with its own character'],
-        ['Headless', 'Thameen London', 'Shopify 2.0 on a premium theme that the team now runs themselves'],
-      ],
-    },
-    {
-      kind: 'table',
-      after: 'process',
-      id: 'who-does-what',
-      heading: 'Who does what in a Shopify migration',
-      caption: 'Who does what in a Shopify migration',
-      head: ['Task', 'Who'],
-      rows: [
-        ['UX review and new store design', 'Me'],
-        ['Navigation, collections and URL structure', 'Me, with my build partners'],
-        ['Products, customers and order history moved across', 'My build partners'],
-        ['301 redirects from every old URL', 'My build partners, from a map we agree'],
-        ['Apps, integrations and stock systems', 'My build partners'],
-        ['SEO checks before and after launch', 'An SEO specialist I can introduce, where the site relies on organic traffic'],
-        ['QA before launch', 'Me and my build partners'],
-      ],
     },
     // Real dates, from the redesign timeline article (2 December 2026).
     {

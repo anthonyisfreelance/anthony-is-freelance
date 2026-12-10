@@ -7,6 +7,8 @@ import { Image } from 'astro:assets';
 import Heading from './Heading.astro';
 import SectionIntro from './SectionIntro.astro';
 import TextLink from './TextLink.astro';
+import ScreenTile from './ScreenTile.astro';
+import { INNOVATIONS_LIST } from '../data/innovations';
 import type { Extra } from '../data/service-pages/types';
 // afterTrust: the section straight after the trust facts. Below 1024px the trust group's own rule is the divider, so this one's is dropped.
 interface Props { item: Extra; afterTrust?: boolean }
@@ -22,6 +24,14 @@ const tl = x.kind === 'text' && x.timeline
       return { ...x.timeline!, rows: rows.map((r) => ({ ...r, width: ((r.total / max) * 75).toFixed(1) })) };
     })()
   : undefined;
+// Problems: an innovation's own still and recording where the tile names one (as SectorPage.astro).
+const problems = x.kind === 'problems'
+  ? x.items.map((it) => {
+      const rec = it.innovation ? INNOVATIONS_LIST.find((r) => r.slug === it.innovation) : undefined;
+      if (it.innovation && !rec) throw new Error(`No innovation called ${it.innovation}`);
+      return { ...it, screen: it.screen ?? rec?.poster, video: it.video ?? rec?.video, alt: it.alt ?? rec?.alt ?? '' };
+    })
+  : [];
 // Each logo fills its tile, 48px in (32px on phones) from whichever edge it reaches first. Width and height come from the viewBox.
 const logos = x.kind === 'logos'
   ? x.logos.map((l) => {
@@ -38,6 +48,24 @@ const logos = x.kind === 'logos'
         <h2 class="t-h5 uppercase text-ink">{x.title}</h2>
         <p class="t-body text-muted">{x.note}</p>
       </div>
+    </div>
+  </section>
+) : x.kind === 'problems' ? (
+  <section id={x.id ?? 'problems'} class="px-margin pt-section">
+    <div class="border-t border-line pt-section">
+      <SectionIntro eyebrow={x.eyebrow} heading={x.heading}>
+        {x.intro && <p slot="intro">{x.intro}</p>}
+        {x.link && <TextLink slot="links" href={x.link.href}>{x.link.label}</TextLink>}
+      </SectionIntro>
+      <ul class="mt-large grid grid-cols-2 gap-x-4 gap-y-[40px] lg:mt-gutter lg:grid-cols-4 lg:gap-x-grid lg:gap-y-[64px]">
+        {problems.map((it) => (
+          <li class="flex flex-col">
+            <ScreenTile screen={it.screen} video={it.video} alt={it.alt} sizes="(min-width: 1024px) 15vw, 40vw" />
+            <h3 class="t-h6 mt-loose text-ink">{it.q}</h3>
+            <p class="t-small mt-2 text-muted lg:t-body">{it.a}</p>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 ) : x.kind === 'results' ? (
@@ -84,6 +112,22 @@ const logos = x.kind === 'logos'
                 </li>
               ))}
             </ul>
+          )}
+          {x.kind === 'text' && x.table && (
+            <table class="w-full border-collapse border-t border-line text-left">
+              <caption class="sr-only">{x.table.caption}</caption>
+              <thead>
+                <tr>{x.table.head.map((h) => <th scope="col" class={`${cell} py-loose pr-grid font-medium text-ink`}>{h}</th>)}</tr>
+              </thead>
+              <tbody>
+                {x.table.rows.map(([first, ...rest]) => (
+                  <tr class="border-t border-line">
+                    <th scope="row" class={`${cell} py-loose pr-grid align-top font-medium text-ink`}>{first}</th>
+                    {rest.map((v) => <td class={`${cell} py-loose pr-grid align-top text-muted`}>{v}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
           {tl && (
             <figure class="tl-chart border-t border-line pt-loose text-muted">

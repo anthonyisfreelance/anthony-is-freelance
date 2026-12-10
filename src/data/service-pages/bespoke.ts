@@ -6,11 +6,20 @@ import { brandImage } from '../media';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import { THEME_VS_BESPOKE, THEME_VS_BESPOKE_ROWS } from './shared';
-// Lifestyle hero from Drive services/<service>/hero-lifestyle.jpg
-import shopByRoom from '../../assets/brands/projektityyny/shop-by-room.jpg';
+import { brandVideo } from '../media';
+import resultsPhoto from '../../assets/brands/east-at-home/split-2-photo.jpg';
+import eahBundle from '../../assets/brands/east-at-home/work-05.jpg';
+import eahCard from '../../assets/brands/east-at-home/card.jpg';
+
+// Page review, 10 December 2026, on the migration page's pattern (Anthony: "is it a sound template for the others?" Yes; bespoke next).
+// - H1 names the two awards bespoke stores won, instead of a general line.
+// - East at Home leads this page's numbers (the migration page leads with Drink Finder), so each page has its own lead store.
+// - "The developer" becomes "my build partners": the assistants read "the developer" as design only.
+// - The innovations become a problems block with recordings, straight after the proof cards.
+// - A real timeline (East at Home, Drink Finder, Fuzzball), from the redesign timeline article.
+// - One link to the food and drink page (running order step 5c, done here).
 import redWine from '../../assets/brands/drink-finder/red-wine.jpg';
 import thameenCollection from '../../assets/brands/thameen/collection.jpg';
-import innovationScreen from '../../assets/brands/drink-finder/screen-home.png';
 
 // Proof cards here show each case study's hero photo (its card photo where there's no separate hero).
 const card = (client: string) => {
@@ -32,15 +41,16 @@ export const BESPOKE: ServicePage = {
 
   hero: {
     eyebrow: 'Bespoke Shopify store design',
-    heading: 'Totally tailored to your brand.',
+    // Keyword eyebrow first in the H1, then a claim the big line carries by itself. Both 2026 winners were bespoke stores.
+    heading: 'Bespoke stores that won Website and UX of the Year.',
     intro:
-      "A bespoke Shopify store has every template designed from scratch around your products and customers, instead of adapted from a theme. I design it in Figma as a complete design system, with a clickable prototype. Bespoke store design starts from £10,000 + VAT. Drink Finder's bespoke store lifted website sales 34%, September to February against the year before, and won UK eCommerce Website of the Year 2026.",
+      'A bespoke Shopify store has every template designed from scratch around your products and customers, instead of adapted from a theme. I design it in Figma as a complete design system, with a clickable prototype, and my long-standing build partners build it. You work with me, an independent designer, not an agency team. Bespoke store design starts from £10,000 + VAT. Two of my bespoke stores won at the UK eCommerce Awards 2026: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year.',
     cta: { label: 'Start a bespoke project', href: '#start-a-project' },
     ...serviceHero(URLS.bespoke),
     caption: 'Hartnack & Co. The step-by-step product builder.',
   },
 
-  trust: ['UK eCommerce Website of the Year 2026', '20+ years of brand and ecommerce experience', '4× shortlisted, UK eCommerce Awards 2026'],
+  trust: ['UK eCommerce Website of the Year 2026', 'UK User Experience of the Year 2026', '20+ years of brand and ecommerce experience'],
 
   included: {
     heading: 'What a bespoke store design includes',
@@ -50,12 +60,12 @@ export const BESPOKE: ServicePage = {
       'A Figma design system: type, colour, spacing, buttons, product cards and every component, set up with variables and tokens.',
       'Mobile and desktop layouts, with the states people forget: sold out, empty basket, no search results.',
       'A clickable prototype you can test on your own phone before anything is built.',
-      'A handover the developer builds from without guesswork, then QA of the build before launch.',
+      'A handover my build partners build from without guesswork, then QA of the build before launch.',
     ],
   },
 
   fit: {
-    heading: 'Who bespoke is right for',
+    heading: 'Is a bespoke Shopify store right for my brand?',
     items: [
       'The store is the brand, and a theme would make you look like everyone else in your category.',
       "Your products have become square pegs in your theme's round holes.",
@@ -69,9 +79,9 @@ export const BESPOKE: ServicePage = {
     heading: "Bespoke Shopify stores I've designed",
     link: { label: 'View all bespoke store design work', href: `${URLS.work}#bespoke-store-design` },
     cards: [
+      card('East at Home'),
       card('Drink Finder'),
       card('Whistlefish'),
-      card('Projektityyny'),
     ],
   },
 
@@ -111,35 +121,8 @@ export const BESPOKE: ServicePage = {
     steps: [
       { title: 'Understand', body: 'A 30-minute call, then a fixed quote. Where it helps, a UX review of your live store, navigation first.' },
       { title: 'Design', body: 'A weekly call and two rounds of feedback in Figma. You see options, not a finished site handed over.' },
-      { title: 'Launch', body: 'The developer builds from the design system, and I check every screen on real devices before it goes live.' },
+      { title: 'Launch', body: 'My build partners build from the design system, and I check every screen on real devices before it goes live.' },
       { title: 'Measure and improve', body: 'I check conversion rate and average order value at one, three and seven days after launch.' },
-    ],
-  },
-
-  innovations: {
-    eyebrow: 'Bespoke Shopify innovations',
-    heading: "Things a theme couldn't do.",
-    intro: "Each of these was designed for one brand's products and customers.",
-    items: [
-      {
-        client: 'Drink Finder',
-        title: 'A comparison toggle on the collection page',
-        body: 'Expand origin, region and vintage to compare bottles side by side, without leaving the listing.',
-        screen: innovationScreen,
-      },
-      {
-        client: 'Projektityyny',
-        title: 'Shop by product, room or print',
-        body: 'Three image-led routes in from the navigation match how people think about their homes.',
-        screen: shopByRoom,
-      },
-      {
-        client: 'Hartnack & Co',
-        title: 'Step-by-step product builder',
-        body: 'Thousands of variations split into guided steps, with tips and a cost tracker that stays on screen.',
-        // [CONFIRM] Figma shows the Drink Finder screen here as a placeholder. Swap in the Hartnack builder.
-        screen: innovationScreen,
-      },
     ],
   },
 
@@ -149,6 +132,7 @@ export const BESPOKE: ServicePage = {
     notes: [
       'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
       'The final price is dependent on how many templates you need, how complex the products are (configurators, bundles, subscriptions), and whether the brand needs refining first.',
+      'My build partner prices the build from the same brief, at the same time, so you know the full cost before anything starts.',
     ],
     cta: { label: 'Get a quote', href: '#start-a-project' },
     caption: 'Bespoke store design at a glance',
@@ -196,15 +180,16 @@ export const BESPOKE: ServicePage = {
       },
       {
         q: 'What do I get at the end of a bespoke project?',
-        a: ['A Figma design system and every page template, set up with variables and tokens so the developer builds without guesswork. After launch, the same system makes every new page and every CRO change quicker to design.'],
+        a: ['A Figma design system and every page template, set up with variables and tokens so my build partners build without guesswork. After launch, the same system makes every new page and every CRO change quicker to design.'],
       },
       {
         q: 'Who builds a bespoke Shopify store?',
         a: [whoBuilds('build the store from my Figma design system')],
       },
       {
-        q: 'Is a bespoke Shopify store worth it?',
-        a: ["It's worth it when a theme is holding your brand or your range back. If you're still proving the product, a theme customisation gets you selling for less, and the sales data then shows what bespoke would need to fix."],
+        // The insights question (7 December 2026: named in 6 of 15 answers).
+        q: 'Who designs bespoke Shopify stores in the UK?',
+        a: ['I do. I’m Anthony Bliss, an independent designer, and the bespoke Shopify stores I’ve designed include Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. I design every screen, and my long-standing build partners build the store.'],
       },
     ],
   },
@@ -218,5 +203,86 @@ export const BESPOKE: ServicePage = {
       { category: 'Shopify CRO', title: 'What Is a Good Conversion Rate on Shopify?', href: '/articles/good-conversion-rate-shopify/' },
     ],
   },
+  extras: [
+    // The owner's question, moved up from the FAQs (10 December 2026), answered with the stores.
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'is-bespoke-worth-it',
+      eyebrow: 'Bespoke or theme',
+      heading: 'Is a bespoke Shopify store worth it?',
+      paragraphs: [
+        "It's worth it when a theme is holding your brand or your range back. A theme is built for thousands of stores, so every product that doesn't fit its shapes needs a workaround, and every workaround is a step where customers can get lost.",
+        "If you're still proving the product, a theme customisation gets you selling for less, and a few months of sales data then shows what a bespoke store would need to fix.",
+      ],
+      outro: [
+        'East at Home had a conversion rate worth protecting. Its bespoke store was designed around how people choose a curry on their phone, and it won UK User Experience of the Year 2026.',
+      ],
+      outroImage: { image: eahCard, alt: 'East at Home case study', href: URLS.caseStudies.eastAtHome },
+      link: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
+      faq: true,
+    },
+    // The one place the figures are shown in full, with their window and source (as the case study).
+    {
+      kind: 'results',
+      after: 'included',
+      id: 'results',
+      eyebrow: 'Bespoke Shopify store results',
+      heading: 'The numbers after a bespoke store.',
+      title: 'East at Home: a bespoke store, designed mobile first',
+      items: [
+        { number: '82%', label: 'More revenue', caption: 'The eight months since launch, October to June, against the same period the year before. GA4, UK sessions.' },
+        { number: '14%', label: 'Higher conversion rate', caption: 'Same window and source.' },
+      ],
+      image: resultsPhoto,
+      imageAlt: '',
+      link: { label: 'East at Home case study', href: URLS.caseStudies.eastAtHome },
+    },
+    // The innovations as the owner's problems, each with its recording, straight after the proof cards.
+    {
+      kind: 'problems',
+      after: 'proof',
+      id: 'problems',
+      eyebrow: 'Bespoke Shopify problems, solved',
+      heading: 'What is your theme stopping you doing?',
+      intro: 'A theme is built for thousands of stores. Eight problems a theme couldn’t solve, and what I designed for each brand instead.',
+      items: [
+        { q: 'Too many options to buy online?', a: 'Hartnack & Co’s binders come in thousands of variations. The builder splits the choice into guided steps, with tips and a cost tracker that stays on screen.', innovation: 'product-builder' },
+        { q: 'Customers can’t tell your products apart?', a: 'Every East at Home card shows heat, dietary needs, reviews and price, in a list built for comparing on a phone.', innovation: 'dinner-question-cards' },
+        { q: 'Shoppers opening every product to compare?', a: 'On Drink Finder, one switch adds country, region, vintage and style to every card, so customers compare without leaving the page.', innovation: 'comparison-toggle' },
+        { q: 'Collections that leave people to filter?', a: 'Projektityyny’s navigation has three image-led routes in: shop by product, by room or by print, which is how people think about their homes.', innovation: 'shop-by-product-room-print' },
+        { q: 'Campaign photos lost when stock sells out?', a: 'Every past Projektityyny collection stays live as a shoppable lookbook, so the photography keeps bringing in search traffic.', innovation: 'lookbook-archive' },
+        { q: 'Long product names breaking the grid?', a: 'Nobody chooses a Whistlefish card by its name. Names are cut to one line, so the picture leads, with the multi-buy offer and an Add button on every card.', innovation: 'image-first-product-cards' },
+        { q: 'Bundles too fiddly to build on a phone?', a: 'East at Home customers mix and match sauces and kits on a phone, with clear feedback at every step.', screen: eahBundle, video: brandVideo('east-at-home', 'work-05'), alt: 'East at Home’s mix and match curry sauce builder on mobile.' },
+        { q: 'A store your own team can’t build on?', a: 'Whistlefish’s Figma file is set up as a templating system, so its own design team now builds new pages on it.', innovation: 'design-system-team-runs' },
+      ],
+      link: { label: 'See all Shopify innovations', href: URLS.innovations },
+    },
+    // Real dates, from the redesign timeline article (2 December 2026). All three were bespoke stores.
+    {
+      kind: 'text',
+      after: 'process',
+      id: 'timeline',
+      eyebrow: 'Bespoke Shopify timeline',
+      heading: 'How long does a bespoke Shopify store take?',
+      paragraphs: [
+        'Allow six to eight weeks of design, and about the same again for the build. Design took seven or eight weeks on my bespoke stores. Where the totals differ, it’s the build and what the store was waiting on.',
+      ],
+      timeline: {
+        label: 'Weeks from kick-off to live. East at Home, 7 weeks of design then 9 more, 16 weeks. Drink Finder, 8 then 13, 21 weeks. Fuzzball, 14 then 15, 29 weeks.',
+        rows: [
+          { name: 'East at Home', design: 7, after: 9 },
+          { name: 'Drink Finder', design: 8, after: 13 },
+          { name: 'Fuzzball', design: 14, after: 15 },
+        ],
+        caption: 'Weeks from kick-off to live. Design is the solid part of each bar. Source: my own project emails, invoices and launch dates, 2025 to 2026.',
+      },
+      outro: [
+        'East at Home went live sixteen weeks after kick-off, with the designs handed over at seven. Drink Finder was a redesign and a migration to Shopify at once, with around 5,000 products. Fuzzball’s fourteen weeks of design included a UX review first and a pause in the middle.',
+      ],
+      link: { label: 'Article: How Long Does a Shopify Redesign Take?', href: '/articles/how-long-does-a-shopify-redesign-take/' },
+      faq: true,
+    },
+  ],
   cta: { eyebrow: 'Start a bespoke Shopify project', heading: 'I would love to hear about your brand.' },
 };
