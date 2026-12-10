@@ -65,7 +65,7 @@ import { topShots, rivalSweep } from './topshot.js';
 import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
 import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, stopFind, discardIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
-import { gapsData, gapsPage, gapsAct, gapsTick, GAPS_SCRIPT } from './gaps.js';
+import { gapsData, gapsPage, gapsAct, gapsTick, gapsStatus, scoreStep, GAPS_SCRIPT } from './gaps.js';
 import { COPY_SCRIPT } from '../docs/shared.js';
 import { shopDomain, shopifyReady, shopifyConnected, shopifyConnect, shopifySecrets, syncShopify, shopifyDays, shopifyLast, shopifySweep, shopTotals, ShopifyError } from './shopify.js';
 import { descChecks, saveDescCheck, describedOf, describedLine, descKey, describedBlock } from './described.js';
@@ -156,6 +156,13 @@ export async function insights(request, env, ctx) {
       await ensureSchema(env);
       return json(await stepFind(env, id, (brandId) => finderCtx(env, brandId)));
     }
+    // Step 2 of a content gaps scan, called by the cron through the same binding (gaps.js).
+    if (parts[0] === 'internal' && parts[1] === 'gaps' && request.method === 'POST') {
+      const id = Number(url.searchParams.get('scan')) || 0;
+      if (!id || !(await internalOk(env, `gaps-${id}`, request.headers.get('x-insights-internal')))) return new Response('Not found', { status: 404 });
+      await ensureSchema(env);
+      return json((await scoreStep(env, id)) || { id, skipped: true });
+    }
     // Shopify's install link and approval for a client's store (shopify.js). No login: Shopify signs it.
     if (parts[0] === 'shopify' && request.method === 'GET') {
       const r = await shopifyConnect(env, url, parts.slice(1), request.headers.get('cookie') || '');
@@ -203,7 +210,8 @@ async function admin(request, env, url, parts, ctx) {
     await ensureSchema(env);
     if (!action) return html(brandsPage({ base, brands: await listBrands(env), notes: await creditBlock(env) }));
     if (action === 'qa' && parts.length === 1) return html(qaPage({ base, notes: await qaNotes(env), shell: insightsShell }));
-    if (action === 'gaps' && parts.length === 1) return html(gapsPage({ base, data: await gapsData(env), shell: (o) => insightsShell({ ...o, script: COPY_SCRIPT + GAPS_SCRIPT }) }));
+    if (action === 'gaps' && parts[1] === 'status' && parts.length === 2) return json(await gapsStatus(env));
+    if (action === 'gaps' && parts.length === 1) return html(gapsPage({ base, data: { ...(await gapsData(env)), opened: url.searchParams.has('done') }, shell: (o) => insightsShell({ ...o, script: COPY_SCRIPT + GAPS_SCRIPT }) }));
     if (action === 'runs' && parts.length === 1) {
       const brands = (await Promise.all((await listBrands(env)).map((b) => getBrand(env, b.slug)))).filter(Boolean);
       const blocks = await Promise.all(brands.map((b) => runsOf(env, b)));
@@ -1208,7 +1216,7 @@ async function act(env, body, ctx, request, base) {
   }
 
   // Content gaps (gaps.js): scan, his notes, pick or dismiss a gap, the reply log.
-  if (['gaps-scan', 'gaps-work-save', 'gaps-settings-save', 'gap-set', 'reply-add', 'reply-set'].includes(body.action)) {
+  if (['gaps-scan', 'gaps-work-save', 'gaps-settings-save', 'gaps-paa-on', 'gap-set', 'gap-done', 'reply-add', 'reply-set'].includes(body.action)) {
     const r = await gapsAct(env, body);
     return json(r, r.ok ? 200 : 400);
   }
