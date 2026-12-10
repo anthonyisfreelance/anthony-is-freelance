@@ -36,6 +36,7 @@ export const BESPOKE: ServicePage = {
     path: URLS.bespoke,
     name: 'Bespoke store design',
     serviceType: 'Bespoke Shopify website design',
+    summary: 'Bespoke Shopify store design: every template designed from scratch around your products and customers, instead of adapted from a theme.',
     minPrice: 10000,
   },
 
@@ -43,8 +44,9 @@ export const BESPOKE: ServicePage = {
     eyebrow: 'Bespoke Shopify store design',
     // Keyword eyebrow first in the H1, then a claim the big line carries by itself. Both 2026 winners were bespoke stores.
     heading: 'Bespoke stores that won Website and UX of the Year.',
+    // Talks to the owner, not a summary of the page (Anthony, 10 December 2026). The definition lives in the FAQs.
     intro:
-      'A bespoke Shopify store has every template designed from scratch around your products and customers, instead of adapted from a theme. I design it in Figma as a complete design system, with a clickable prototype, and my long-standing build partners build it. Bespoke store design starts from £10,000 + VAT. Two of my bespoke stores won at the UK eCommerce Awards 2026: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year.',
+      'Your theme was built for thousands of stores. If every new idea needs a workaround and your products never quite fit, your brand has outgrown it. I design every screen of your new store around your range and how your customers shop, and my long-standing build partners build it. Two of my bespoke stores won at the UK eCommerce Awards 2026: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year.',
     cta: { label: 'Start a bespoke project', href: '#start-a-project' },
     ...serviceHero(URLS.bespoke),
     caption: 'Hartnack & Co. The step-by-step product builder.',
