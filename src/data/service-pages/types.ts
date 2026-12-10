@@ -19,6 +19,8 @@ export type Extra =
       list?: { title?: string; body: string }[];
       /** Paragraphs after the list (a proof line, say), with an optional text link under them. */
       outro?: string[];
+      /** A small photo to the left of the outro, with the outro text beside it (Anthony, 10 December 2026). Links to `href` when given. */
+      outroImage?: { image: ImageMetadata; alt: string; href?: string };
       link?: Link;
       note?: string;
       faq?: boolean; // also goes in the FAQPage schema (heading = question, paragraphs and outro = answer)
@@ -26,7 +28,7 @@ export type Extra =
       timeline?: { label: string; rows: { name: string; design?: number; after?: number; both?: number }[]; caption?: string };
     }
   /** Big blue numbers beside a photo that runs to the screen edge, as the sector pages. Each figure carries its window and source. */
-  | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link }
+  | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link; /** Photo on the left, numbers on the right. */ flip?: boolean }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
   | { kind: 'logos'; after: Slot; id?: string; eyebrow?: string; heading: string; logos: { name: string; src: string; href?: string }[] }
   | { kind: 'todo'; after: Slot; title: string; note: string };
