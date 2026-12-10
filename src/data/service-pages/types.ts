@@ -39,7 +39,7 @@ export type Extra =
   | { kind: 'todo'; after: Slot; title: string; note: string };
 
 export interface ServicePage {
-  meta: { title: string; description: string; path: string; name: string; serviceType: string; minPrice?: number; /** Built but held back: noindex, out of the sitemap. */ noindex?: boolean };
+  meta: { title: string; description: string; path: string; name: string; serviceType: string; minPrice?: number; /** The Service schema description, when the hero intro doesn't open with a plain statement. */ summary?: string; /** Built but held back: noindex, out of the sitemap. */ noindex?: boolean };
   hero: { eyebrow: string; heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; caption?: string };
   trust: string[];
   included: { heading: string; items: string[] };
@@ -57,7 +57,8 @@ export interface ServicePage {
     items: { client: string; title: string; body: string; screen?: ImageMetadata; video?: string; alt?: string }[];
   };
   testimonial?: { heading: string; quote: string; cite: string };
-  price: { eyebrow: string; heading: string; notes: string[]; cta: Link; caption: string; rows: [string, string][] };
+  /** faq: the price heading and notes also go in the FAQPage schema (the notes are the answer, so write them to read as one). */
+  price: { eyebrow: string; heading: string; notes: string[]; cta: Link; caption: string; rows: [string, string][]; faq?: boolean };
   comparison?: {
     eyebrow: string; heading: string; caption: string;
     columns: { label: string; href: string; current?: boolean }[];

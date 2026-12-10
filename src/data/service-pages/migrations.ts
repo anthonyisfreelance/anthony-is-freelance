@@ -30,13 +30,15 @@ export const MIGRATIONS: ServicePage = {
     path: URLS.migrations,
     name: 'Migrations',
     serviceType: 'Shopify migration design',
+    summary: 'Shopify migration design: a new Shopify store designed around your customers, with your products, customers and orders moved across from WooCommerce, Magento, BigCommerce, Wix or a bespoke platform.',
   },
   hero: {
     eyebrow: 'Shopify migration',
     // Keyword eyebrow first in the H1, then a claim the big line carries by itself (9 December 2026). Drink Finder was a migration and won it.
     heading: 'The Shopify migration that won Website of the Year.',
     intro:
-      'A Shopify migration moves your store from another platform, such as WooCommerce, Magento, BigCommerce, Wix or a bespoke build, onto Shopify. I design the new store, so the migration fixes what the old platform held back instead of copying it across. You work with me, an independent designer, and my long-standing build partners, not an agency team. A migration is priced as a theme customisation, from £5,000 + VAT, or a bespoke design, from £10,000 + VAT. Drink Finder’s migration from a bespoke platform won UK eCommerce Website of the Year 2026.',
+      // Talks to the owner (Anthony, 10 December 2026: the old intro read like a summary of the page). The definition lives in the FAQs.
+      'Your old platform is holding the store back, and moving feels like a risk. I design your new Shopify store around how your customers shop, so the move fixes what held you back. My long-standing build partners bring your products, customers and orders across from WooCommerce, Magento, Wix or a bespoke build, and redirect every old link. Your old store keeps trading until launch day. That’s how Drink Finder moved to Shopify, and it won UK eCommerce Website of the Year 2026.',
     cta: { label: 'Start a migration project', href: '#start-a-project' },
     ...serviceHero(URLS.migrations),
     caption: 'Drink Finder. The desktop journey after the move to Shopify.',
@@ -114,11 +116,13 @@ export const MIGRATIONS: ServicePage = {
   price: {
     eyebrow: 'Shopify migration price',
     heading: 'What does a Shopify migration cost?',
+    // Also in the FAQ schema (insights, 7 December 2026: the assistants guess freelance prices at £1,500 to £5,000).
     notes: [
-      PRICE_NOTE,
-      'A migration is priced as the design the new store needs: a theme customisation from £5,000 + VAT, or a bespoke design from £10,000 + VAT.',
+      'A Shopify migration is priced as the design the new store needs: a theme customisation from £5,000 + VAT, or a bespoke design from £10,000 + VAT.',
       'My build partner prices the build and the move from the same brief, at the same time, so you know the full cost before anything starts.',
+      PRICE_NOTE,
     ],
+    faq: true,
     cta: QUOTE,
     caption: 'Migrations at a glance',
     rows: [
@@ -129,14 +133,23 @@ export const MIGRATIONS: ServicePage = {
       ['Who builds it', whoBuilds('move your products, customers and orders, and set up the redirects')],
     ],
   },
+  // FAQs reviewed against the 7 December 2026 insights run (10 December 2026): the questions buyers put to the assistants,
+  // and answers that fix the design only framing ("hands off to a developer", "quoted separately"). Questions answered
+  // by a section higher up the page are in the schema from there, not repeated here.
   faqs: {
     eyebrow: 'Shopify migration FAQs',
     heading: 'Before you get in touch.',
     items: [
+      // Insights: "Who can handle a migration to Shopify in the UK?", 0 of 15 on 7 December 2026.
+      { q: 'Who can handle a Shopify migration in the UK?', a: ['I can. I’m Anthony Bliss, an independent designer, and I designed Drink Finder’s migration from a bespoke platform to Shopify, which won UK eCommerce Website of the Year 2026. I design the new store, my long-standing build partners move your data and set up the redirects, and you deal with me from the first call to launch.'] },
+      // The step 7 build wording (signed off 7 December 2026), for a migration.
+      { q: 'Do you build the store, or only design it?', a: ['You get a finished store on Shopify. I design every screen, my long-standing build partners build it and move your products, customers and orders across, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project. Your own developer or agency can build it instead.'] },
       { q: 'Will I lose my Google rankings when I move to Shopify?', a: ['Not if the redirects are done properly. Your URLs will change when you move, so every old URL needs a 301 redirect to its new home. I plan the new structure with that map in mind, my build partners set the redirects up, and an SEO specialist can check it where organic traffic matters. Expect some movement for a few weeks after launch.'] },
-      { q: 'What is a Shopify migration?', a: ["A Shopify migration moves your store, products, customers and order history from another ecommerce platform onto Shopify. It's also the best moment to redesign, because the templates are being rebuilt anyway."] },
+      // Insights: price steering towards "a smaller specialist rather than a large, expensive agency", and the £10k to £20k question (6 of 15).
+      { q: 'Should I hire a freelancer or an agency for a Shopify migration?', a: ['Hire for who designs the new store and who moves the data. With me, the designer behind UK eCommerce Website of the Year 2026 designs every screen, and long-standing build partners move the data and set up the redirects. I was the only independent designer on the 2026 UK eCommerce Awards shortlist. If you want one company to run the store for you every month after launch, an agency retainer may suit you better.'] },
       { q: 'Should I redesign when I migrate, or move first?', a: ['Redesign on the way. Moving like-for-like and redesigning later means two launches, two rounds of risk to your rankings, and paying twice for the same templates.'] },
       { q: 'Can you migrate my store from Magento, BigCommerce or Wix to Shopify?', a: ["Yes. The design work is the same whichever platform you leave: review what sells, design the new store, and map every old URL to its new home. What changes is how the data moves, and my build partners handle that. The migrations I've designed so far came from WooCommerce, a bespoke platform and a headless set-up."] },
+      { q: 'What is a Shopify migration?', a: ['A Shopify migration moves your store, products, customers and order history from another ecommerce platform onto Shopify. The data comes across; the design is rebuilt, because Shopify runs on its own themes. That makes it the best moment to redesign.'] },
     ],
   },
   extras: [

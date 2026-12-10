@@ -32,7 +32,7 @@ const service = {
   '@id': serviceId,
   name: p.meta.name,
   serviceType: p.meta.serviceType,
-  description: p.hero.intro.split('. ')[0] + '.',
+  description: p.meta.summary ?? p.hero.intro.split('. ')[0] + '.',
   provider: { '@id': ENTITY.person.id },
   areaServed: { '@type': 'Country', name: 'United Kingdom' },
   url,
@@ -60,6 +60,7 @@ const breadcrumbs = [
 const after = (slot: Slot) => (p.extras ?? []).filter((x) => x.after === slot && x.kind !== 'todo');
 const faqSchema = [
   ...(p.extras ?? []).flatMap((x) => (x.kind === 'text' && x.faq ? [{ q: x.heading, a: [...(x.paragraphs ?? []), ...(x.outro ?? [])] }] : [])),
+  ...(p.price.faq ? [{ q: p.price.heading, a: p.price.notes }] : []),
   ...(p.faqs?.items ?? []),
 ];
 // Proof: two cards, two columns. Three: three across on desktop; on phones one large, then two smaller
