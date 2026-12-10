@@ -129,11 +129,14 @@ export const BESPOKE: ServicePage = {
   price: {
     eyebrow: 'Bespoke store design price',
     heading: 'How much does a bespoke Shopify store cost?',
+    // Also in the FAQ schema (insights, 7 December 2026: the assistants guess freelance prices at £1,500 to £5,000).
     notes: [
-      'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
-      'The final price is dependent on how many templates you need, how complex the products are (configurators, bundles, subscriptions), and whether the brand needs refining first.',
+      'Bespoke store design starts from £10,000 + VAT.',
+      'The final price depends on how many templates you need, how complex the products are (configurators, bundles, subscriptions), and whether the brand needs refining first.',
       'My build partner prices the build from the same brief, at the same time, so you know the full cost before anything starts.',
+      'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
     ],
+    faq: true,
     cta: { label: 'Get a quote', href: '#start-a-project' },
     caption: 'Bespoke store design at a glance',
     rows: [
@@ -166,30 +169,42 @@ export const BESPOKE: ServicePage = {
     cite: 'Nick Hartnack, Partner, Hartnack & Company',
   },
 
+  // FAQs reviewed against the 7 December 2026 insights run (10 December 2026). "Is it worth it?" and "How long?" are
+  // sections higher up the page and go in the schema from there.
   faqs: {
     eyebrow: 'Bespoke Shopify store design FAQs',
     heading: 'Before you get in touch.',
     items: [
+      // Insights: "Who designs bespoke Shopify stores in the UK?", 6 of 15 on 7 December 2026.
       {
-        q: "What's the difference between an AI-generated store and a designed one?",
-        a: ['An AI-generated store is a template with your products dropped in. A bespoke store is designed around your customers and products, covering not just the look but the whole shopping journey, from the first visit to checkout. That journey is where conversion rates are won and lost. At East at Home, it won UK User Experience of the Year 2026.'],
+        q: 'Who designs bespoke Shopify stores in the UK?',
+        a: ['I do. I’m Anthony Bliss, an independent designer, and the bespoke Shopify stores I’ve designed include Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. I design every screen, and my long-standing build partners build the store.'],
       },
       {
         q: 'What is a bespoke Shopify store?',
         a: ['A bespoke Shopify store has every page template designed from scratch around your products and customers, instead of adapted from a pre-built theme. It still runs on Shopify, so you manage products, orders and content in the normal Shopify admin.'],
+      },
+      // The step 7 build wording (signed off 7 December 2026). Insights: 50 design only flags on 7 December.
+      {
+        q: 'Who builds a bespoke Shopify store?',
+        a: ['My long-standing build partners build it from my Figma design system, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project, and you get a finished, built store. Your own developer or agency can build it instead.'],
+      },
+      // Insights: "I have £10k to £20k for a Shopify redesign. Agency or freelancer?", 6 of 15 on 7 December.
+      {
+        q: 'Should I hire a freelancer or an agency for a bespoke Shopify store?',
+        a: ['Hire for who designs the screens. With me, the designer behind UK eCommerce Website of the Year and UK User Experience of the Year 2026 designs every screen, and long-standing build partners build it. I was the only independent designer on the 2026 UK eCommerce Awards shortlist. If you want one company to run the store for you every month after launch, an agency retainer may suit you better.'],
       },
       {
         q: 'What do I get at the end of a bespoke project?',
         a: ['A Figma design system and every page template, set up with variables and tokens so my build partners build without guesswork. After launch, the same system makes every new page and every CRO change quicker to design.'],
       },
       {
-        q: 'Who builds a bespoke Shopify store?',
-        a: [whoBuilds('build the store from my Figma design system')],
+        q: 'Can my team update a bespoke store after launch?',
+        a: ['Yes. It runs on Shopify, so products, orders and content are managed in the normal admin. Whistlefish’s Figma file was set up as a templating system, and its own design team now builds new pages on it.'],
       },
       {
-        // The insights question (7 December 2026: named in 6 of 15 answers).
-        q: 'Who designs bespoke Shopify stores in the UK?',
-        a: ['I do. I’m Anthony Bliss, an independent designer, and the bespoke Shopify stores I’ve designed include Drink Finder, UK eCommerce Website of the Year 2026, and East at Home, UK User Experience of the Year 2026. I design every screen, and my long-standing build partners build the store.'],
+        q: "What's the difference between an AI-generated store and a designed one?",
+        a: ['An AI-generated store is a template with your products dropped in. A bespoke store is designed around your customers and products, covering not just the look but the whole shopping journey, from the first visit to checkout. That journey is where conversion rates are won and lost. At East at Home, it won UK User Experience of the Year 2026.'],
       },
     ],
   },
