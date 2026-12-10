@@ -191,9 +191,10 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
             {p.routing.intro && <p class="t-body mt-loose text-muted">{p.routing.intro}</p>}
           </div>
         </div>
-        <ul class="flex flex-col gap-section-sm lg:gap-large lg:pt-section">
+        <!-- Between routes: the same space on phones as on desktop (Anthony, 10 December 2026: 64px above and below each rule was too much). -->
+        <ul class="flex flex-col gap-large lg:pt-section">
           {p.routing.routes.map((r, i) => (
-            <li class:list={['flex flex-col gap-6', i > 0 && 'border-t border-line pt-section-sm lg:pt-large']}>
+            <li class:list={['flex flex-col gap-6', i > 0 && 'border-t border-line pt-large']}>
               <h3 class="t-h6 text-ink">{r.situation}</h3>
               <p class="t-body text-muted">{r.body}</p>
               {r.links.length > 0 && (

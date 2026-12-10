@@ -44,7 +44,7 @@ export const BESPOKE: ServicePage = {
     // Keyword eyebrow first in the H1, then a claim the big line carries by itself. Both 2026 winners were bespoke stores.
     heading: 'Bespoke stores that won Website and UX of the Year.',
     intro:
-      'A bespoke Shopify store has every template designed from scratch around your products and customers, instead of adapted from a theme. I design it in Figma as a complete design system, with a clickable prototype, and my long-standing build partners build it. You work with me, an independent designer, not an agency team. Bespoke store design starts from £10,000 + VAT. Two of my bespoke stores won at the UK eCommerce Awards 2026: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year.',
+      'A bespoke Shopify store has every template designed from scratch around your products and customers, instead of adapted from a theme. I design it in Figma as a complete design system, with a clickable prototype, and my long-standing build partners build it. Bespoke store design starts from £10,000 + VAT. Two of my bespoke stores won at the UK eCommerce Awards 2026: Drink Finder, UK eCommerce Website of the Year, and East at Home, UK User Experience of the Year.',
     cta: { label: 'Start a bespoke project', href: '#start-a-project' },
     ...serviceHero(URLS.bespoke),
     caption: 'Hartnack & Co. The step-by-step product builder.',
