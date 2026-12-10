@@ -22,7 +22,11 @@ export type Extra =
       link?: Link;
       note?: string;
       faq?: boolean; // also goes in the FAQPage schema (heading = question, paragraphs and outro = answer)
+      /** A bar per project in weeks, as the chart in the redesign timeline article. `both` = design and build together. */
+      timeline?: { label: string; rows: { name: string; design?: number; after?: number; both?: number }[]; caption?: string };
     }
+  /** Big blue numbers beside a photo that runs to the screen edge, as the sector pages. Each figure carries its window and source. */
+  | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
   | { kind: 'logos'; after: Slot; id?: string; eyebrow?: string; heading: string; logos: { name: string; src: string; href?: string }[] }
   | { kind: 'todo'; after: Slot; title: string; note: string };
@@ -44,6 +48,9 @@ export interface ServicePage {
     eyebrow: string; heading: string; intro?: string;
     items: { client: string; title: string; body: string; screen?: ImageMetadata; video?: string; alt?: string }[];
   };
+  /** The buyer's problems as questions, each answered with what was designed for a named store, with its recording
+   *  (as the food and drink page). Shown in the innovations slot. `innovation` = a slug on /innovations/ for its still and recording. */
+  problems?: { eyebrow: string; heading: string; intro?: string; items: { q: string; a: string; screen?: ImageMetadata; video?: string; alt?: string; innovation?: string }[]; link?: Link };
   testimonial?: { heading: string; quote: string; cite: string };
   price: { eyebrow: string; heading: string; notes: string[]; cta: Link; caption: string; rows: [string, string][] };
   comparison?: {

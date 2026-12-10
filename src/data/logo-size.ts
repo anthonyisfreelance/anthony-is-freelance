@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const LOGO_BOX = { w: 120, h: 37 };
+const TALL_LOGO_MAX = 64;
 
 /** Width and height for a logo in public/ (e.g. "/logos/fuzzball.svg"), contained in the quote logo box. */
 export function quoteLogoSize(src: string) {
@@ -14,5 +15,11 @@ export function quoteLogoSize(src: string) {
   } catch {}
   let h = LOGO_BOX.h, w = h * ratio;
   if (w > LOGO_BOX.w) { w = LOGO_BOX.w; h = w / ratio; }
+  // A square or stacked logo (narrower than 2:1) came out tiny in a 37px-high box (Anthony, 10 December 2026:
+  // East West Apparel was 40px wide). It gets the same area as a wide logo filling the box, up to 64px high.
+  if (ratio < 2) {
+    h = Math.min(TALL_LOGO_MAX, Math.sqrt((LOGO_BOX.w * LOGO_BOX.h) / ratio));
+    w = h * ratio;
+  }
   return { w: Math.round(w), h: Math.round(h) };
 }

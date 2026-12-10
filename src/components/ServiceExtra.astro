@@ -3,7 +3,9 @@
 // or a dashed "to come" marker for a section that still needs content.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { Image } from 'astro:assets';
 import Heading from './Heading.astro';
+import SectionIntro from './SectionIntro.astro';
 import TextLink from './TextLink.astro';
 import type { Extra } from '../data/service-pages/types';
 // afterTrust: the section straight after the trust facts. Below 1024px the trust group's own rule is the divider, so this one's is dropped.
@@ -11,6 +13,15 @@ interface Props { item: Extra; afterTrust?: boolean }
 const { item: x, afterTrust = false } = Astro.props;
 const rule = afterTrust ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section';
 const cell = 't-label tracking-[0.02em]';
+// Results (kind 'results'): the big blue numbers beside a photo running to the screen edge, as the sector pages.
+// Timeline chart: each bar's width is its weeks against the longest project, which fills 75% of the track.
+const tl = x.kind === 'text' && x.timeline
+  ? (() => {
+      const rows = x.timeline!.rows.map((r) => ({ ...r, total: (r.both ?? 0) + (r.design ?? 0) + (r.after ?? 0) }));
+      const max = Math.max(...rows.map((r) => r.total));
+      return { ...x.timeline!, rows: rows.map((r) => ({ ...r, width: ((r.total / max) * 75).toFixed(1) })) };
+    })()
+  : undefined;
 // Each logo fills its tile, 48px in (32px on phones) from whichever edge it reaches first. Width and height come from the viewBox.
 const logos = x.kind === 'logos'
   ? x.logos.map((l) => {
@@ -26,6 +37,30 @@ const logos = x.kind === 'logos'
         <p class="t-badge flex items-center gap-2 text-ink"><span class="size-2 bg-blue" aria-hidden="true"></span>Section to come</p>
         <h2 class="t-h5 uppercase text-ink">{x.title}</h2>
         <p class="t-body text-muted">{x.note}</p>
+      </div>
+    </div>
+  </section>
+) : x.kind === 'results' ? (
+  <section id={x.id} class="px-margin pt-section lg:px-0">
+    <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">
+      <div class="flex flex-col gap-large lg:pl-margin">
+        <SectionIntro eyebrow={x.eyebrow} heading={x.heading} split={false} />
+        <div class="flex flex-col gap-4">
+          <h3 class="t-label border-b border-line pb-4 tracking-[0.02em] text-ink">{x.title}</h3>
+          <dl class="grid grid-cols-2 gap-large">
+            {x.items.map((r) => (
+              <div class="flex flex-col gap-4">
+                <dd class="t-number order-1">{r.number}</dd>
+                <dt class="t-h7 order-2 text-ink">{r.label}</dt>
+                <dd class="t-label order-3 border-t border-line pt-2 tracking-[0.02em] text-muted">{r.caption}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {x.link && <p><TextLink href={x.link.href}>{x.link.label}</TextLink></p>}
+      </div>
+      <div class="relative order-first aspect-[3/2] max-lg:-mx-margin lg:order-none lg:aspect-[4/5]">
+        <Image src={x.image} alt={x.imageAlt ?? ''} widths={[480, 720, 1000, 1400]} width={Math.min(1400, x.image.width)} sizes="(min-width: 1024px) 50vw, 100vw" quality={75} class="absolute inset-0 size-full object-cover" />
       </div>
     </div>
   </section>
@@ -49,6 +84,31 @@ const logos = x.kind === 'logos'
                 </li>
               ))}
             </ul>
+          )}
+          {tl && (
+            <figure class="tl-chart border-t border-line pt-loose text-muted">
+              <ul class="tl-key" aria-hidden="true">
+                {tl.rows.some((r) => r.design) && <li><span class="tl-swatch tl-design"></span>Design</li>}
+                {tl.rows.some((r) => r.after) && <li><span class="tl-swatch tl-after"></span>Build, content and launch</li>}
+                {tl.rows.some((r) => r.both) && <li><span class="tl-swatch tl-both"></span>Design and build together</li>}
+              </ul>
+              <div class="tl-rows" role="img" aria-label={tl.label}>
+                {tl.rows.map((r) => (
+                  <div class="tl-row">
+                    <span class="tl-name">{r.name}</span>
+                    <span class="tl-track">
+                      <span class="tl-bar" style={`width:${r.width}%`}>
+                        {r.both ? <span class="tl-both" style={`flex:${r.both}`}></span> : null}
+                        {r.design ? <span class="tl-design" style={`flex:${r.design}`}></span> : null}
+                        {r.after ? <span class="tl-after" style={`flex:${r.after}`}></span> : null}
+                      </span>
+                      <span class="tl-total">{r.total} weeks</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {tl.caption && <figcaption class="t-small">{tl.caption}</figcaption>}
+            </figure>
           )}
           {(x.outro || x.link) && (
             <div class="flex flex-col gap-6 border-t border-line pt-loose">
