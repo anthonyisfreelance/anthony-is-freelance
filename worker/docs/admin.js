@@ -309,11 +309,13 @@ function statusOf(d) {
   return ['draft', 'Draft'];
 }
 
-// The line under the project: the one address this document's emails go to (client.contact).
+// The line under the project: the address this document's emails go to (client.contact), plus any
+// addresses copied in on invoices (client.invoiceCc).
 function sendsTo(d) {
   const c = d.client?.contact || {};
   if (!c.email) return '<span class="none">No contact email</span>';
-  return `${c.name ? `<span>To ${esc(c.name)}</span>` : ''}<span>${esc(c.email)}</span>`;
+  const cc = d.type === 'invoice' ? (d.client?.invoiceCc || []).filter(Boolean) : [];
+  return `${c.name ? `<span>To ${esc(c.name)}</span>` : ''}<span>${esc(c.email)}</span>${cc.map((e) => `<span>Copy to ${esc(e)}</span>`).join('')}`;
 }
 
 // Every document gets one visible next step (blue) and a "···" menu for the rest, so a row never
