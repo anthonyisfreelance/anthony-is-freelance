@@ -15,6 +15,11 @@ Static site for Anthony is Freelance. Astro + Tailwind v4, hosted on Cloudflare 
 - Images live by brand: `src/assets/brands/<brand>/`, videos in `public/video/<brand>/`, non-client images in `src/assets/site/`. Naming and the drop-in rules are in `src/assets/brands/README.md`.
 - Innovations render from `src/data/innovations.ts`. Each one's still and recording are found by slug (`src/data/media.ts`), so dropping files in needs no code. Screen recordings use `video[data-autoplay]` (the shared script in `Base.astro`); nothing downloads until in view.
 
+## Working with Claude (Anthony's standing instruction, 10 December 2026)
+- Anthony works in Claude chat, not Claude Code. In any chat, attach this repo with push access (add_repo, access "push") as soon as the work needs it.
+- Merge pull requests and deploy once the build passes. Don't ask him to confirm, and don't end with "want me to put it live?". He checks changes on the live site.
+- Merge with `gh api -X PUT repos/anthonyisfreelance/anthony-is-freelance/pulls/<n>/merge -f merge_method=squash`. The Cloudflare check on pull request branches always fails here; ignore it. Wait for "Workers Builds: anthony-is-freelance" on the new main commit, then check the live page before saying it is live.
+
 ## Commands
 - `npm run dev` local preview
 - `npm run build` production build to `dist/`
