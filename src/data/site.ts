@@ -85,7 +85,8 @@ export const TURNSTILE_SITEKEY = '0x4AAAAAAGCKK8ZDXY-ZBn6Y';
 // No counts or dates, so nothing needs keeping up to date.
 // No developer names on sales pages (1 December 2026). The "Built by" credit on each case study names who built it.
 export const BUILD_PARTNERS = 'my long-standing build partners';
-export const BUILD_CLOSE = "I stay on through the build and check every screen before launch. Already have a developer or agency? I'll work with them.";
+// Brought into line with the signed-off build wording (step 7, 7 December 2026) on 10 December 2026: he is there from first call to launch.
+export const BUILD_CLOSE = 'You deal with me from the first call to launch, and I check every screen before it goes live, so for you it is one project. Your own developer or agency can build it instead.';
 /** The "Who builds it" row: the partners, this page's job, then the shared close. */
 export const whoBuilds = (job: string) => `My long-standing build partners ${job}. ${BUILD_CLOSE}`;
 

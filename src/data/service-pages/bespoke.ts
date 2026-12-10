@@ -189,7 +189,7 @@ export const BESPOKE: ServicePage = {
       // The step 7 build wording (signed off 7 December 2026). Insights: 50 design only flags on 7 December.
       {
         q: 'Who builds a bespoke Shopify store?',
-        a: ['My long-standing build partners build it from my Figma design system, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project, and you get a finished, built store. Your own developer or agency can build it instead.'],
+        a: ['My long-standing build partners build it from my Figma design system. You deal with me from the first call to launch, and I check every screen before it goes live. We scope it together, price it together and run it together, so for you it is one project, and you get a finished, built store. Your own developer or agency can build it instead.'],
       },
       // Insights: "I have £10k to £20k for a Shopify redesign. Agency or freelancer?", 6 of 15 on 7 December.
       {
