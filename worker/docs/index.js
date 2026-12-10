@@ -558,14 +558,17 @@ async function admin(request, env, url, parts, ctx) {
       doc.state = { ...(doc.state || {}), status: 'sent', sentAt: doc.state?.sentAt || now };
       const [bytes] = await renderPdfs(env, [renderInvoice(doc, { base, settings, pdf: true })]);
       const file = await savePdf(env, { kind: 'invoice', name: `${fileBase(doc, 'Invoice')}.pdf`, base64: toBase64(bytes), date: doc.issued });
+      // client.invoiceCc: extra addresses copied in on invoices only, such as an accounts team.
+      const cc = [...new Set((doc.client?.invoiceCc || []).map((e) => String(e).trim().toLowerCase()).filter((e) => e && e !== c.email.toLowerCase()))];
       await sendEmail(env, {
         to: [c.email],
+        ...(cc.length ? { cc } : {}),
         ...invoiceEmail({ base, doc, total: invoiceTotals(doc).total }),
         attachments: [{ fileId: file.id }],
       });
       doc.state.fileId = file.id;
       await putDoc(env, doc);
-      return json({ ok: true, message: `Invoice sent to ${c.email} and saved to Drive.` });
+      return json({ ok: true, message: `Invoice sent to ${[c.email, ...cc].join(' and ')} and saved to Drive.` });
     }
     case 'withdraw': {
       // The link stops working for the client (admin can still open it). Signed contracts stay.
