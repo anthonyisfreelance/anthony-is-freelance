@@ -15,7 +15,8 @@ export const MIGRATIONS: ServicePage = {
   },
   hero: {
     eyebrow: 'Shopify migration',
-    heading: 'Move to Shopify, and fix what held you back.',
+    // Running order step 5b (draft 10 December 2026, for his changes): keyword eyebrow first in the H1, then the claim, as the CRO page (#538, #540).
+    heading: 'Award-winning Shopify migrations.',
     intro:
       "A Shopify migration moves your store from another platform, such as Magento, WooCommerce, BigCommerce or Wix, onto Shopify. I design the new store, so the move fixes what the old platform held back instead of copying it across. A migration is priced and timed as a theme customisation or a bespoke design, depending on which the new store needs. Drink Finder's move lifted website sales 34%, September to February against the year before, and the store won UK eCommerce Website of the Year 2026.",
     cta: { label: 'Start a migration project', href: '#start-a-project' },
@@ -34,7 +35,7 @@ export const MIGRATIONS: ServicePage = {
     ],
   },
   fit: {
-    heading: 'Who a Shopify migration is right for',
+    heading: 'Is a Shopify migration right for my store?',
     items: [
       'Your platform is holding back the checkout, the speed or the day-to-day running of the store.',
       'Your team spends more time fighting the platform than running the shop.',
@@ -89,8 +90,12 @@ export const MIGRATIONS: ServicePage = {
   },
   price: {
     eyebrow: 'Shopify migration price',
-    heading: 'How much does moving to Shopify cost?',
-    notes: [PRICE_NOTE],
+    heading: 'What does a Shopify migration cost?',
+    notes: [
+      PRICE_NOTE,
+      'A migration is priced as the design the new store needs: a theme customisation from £5,000 + VAT, or a bespoke design from £10,000 + VAT.',
+      'My build partner prices the build and the move from the same brief, at the same time, so you know the full cost before anything starts.',
+    ],
     cta: QUOTE,
     caption: 'Migrations at a glance',
     rows: [
@@ -112,6 +117,44 @@ export const MIGRATIONS: ServicePage = {
     ],
   },
   extras: [
+    // Running order step 5b (draft 10 December 2026, for his changes): the owner's questions in the owner's words.
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'move-without-losing-sales',
+      eyebrow: 'Moving to Shopify without losing sales',
+      heading: 'How do I move my store to Shopify without losing sales?',
+      paragraphs: [
+        "Sales lost in a migration are usually lost in three places: old links that stop working, regulars who can't find what they used to buy, and a store that goes quiet while the move happens. I plan for all three before any design starts.",
+      ],
+      list: [
+        { title: 'Keep what already sells.', body: 'I review your current store and its GA4 data first, so the new store protects the journeys that already sell instead of guessing at them.' },
+        { title: 'Every old link goes somewhere.', body: 'The new navigation and collections are planned with the redirect map in mind. Every old URL gets a 301 redirect to its new home, tested before the switch.' },
+        { title: 'Your store keeps trading.', body: 'The old store stays open while the new one is designed and built. The switch happens on launch day.' },
+        { title: 'Measure it straight away.', body: 'I compare conversion with the old store at one, three and seven days after launch, so anything that slipped is found in days, not months.' },
+      ],
+      outro: [
+        'This is how Drink Finder moved from a bespoke platform to Shopify, with more than 5,000 products. Comparing the six months since launch, September to February, with the same period the year before, website sales rose 34% and customers 32% (EPoS till data, marketplaces excluded). The store won UK eCommerce Website of the Year 2026.',
+      ],
+      link: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
+      faq: true,
+    },
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'rebuild-or-move',
+      eyebrow: 'Rebuild or move across',
+      heading: 'Do I have to rebuild my store to move to Shopify?',
+      paragraphs: [
+        "Your products, customers and order history move across. Your design doesn't. Shopify runs on themes, so the templates from WooCommerce, Magento or any other platform can't come with you, and the storefront is rebuilt either way.",
+        'So the real question is how far to take the new design. A premium theme customised to your brand is the quicker route. A bespoke design, built around your range and your customers, suits a store that has outgrown templates.',
+      ],
+      outro: [
+        'Drink Finder went bespoke. With more than 5,000 products, I designed its mobile navigation from scratch, so a customer gets from the home screen to a Spanish Rioja or an organic Cornish wine in a few taps.',
+      ],
+      link: { label: 'Drink Finder case study', href: URLS.caseStudies.drinkFinder },
+      faq: true,
+    },
     {
       kind: 'table',
       after: 'included',
