@@ -1342,7 +1342,7 @@ await test('content gaps: the Claude request uses structured outputs, never a fo
   assert.deepEqual(WRITE_SCHEMA.required, ['entries']);
   const report = { items: [], replies: [], left_out: [] };
   assert.deepEqual(readGapsReport({ content: [{ type: 'thinking', thinking: '...' }, { type: 'text', text: JSON.stringify(report) }] }), report, 'thinking blocks are skipped');
-  assert.throws(() => readGapsReport({ content: [{ type: 'text', text: 'no json' }], stop_reason: 'max_tokens' }), /ran out of room/);
+  assert.throws(() => readGapsReport({ content: [{ type: 'text', text: 'no json' }], stop_reason: 'max_tokens' }), /hit its length limit before it finished/);
 });
 
 await test('content gaps: cost from tokens, what the sorter reads and what the write-up reads', () => {
@@ -1497,6 +1497,8 @@ await test('content gaps: the page says what to do, links every source and lists
   assert.doesNotMatch(html, /<details class="ga-more" id="results" open/);
   assert.match(gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, opened: true } }), /<details class="ga-more" id="results" open/, 'open after marking something done');
   assert.match(html, /More from this scan<small>1 other idea/);
+  const failed = gapsPage({ base: '', shell: ({ body }) => body, data: { ...data, scan: { id: 3, status: 'failed', error: 'Boom <b>', started_at: '2026-12-10T08:15:00.000Z', finished_at: '2026-12-10T08:19:00.000Z' } } });
+  assert.match(failed, /Your new scan \(Thursday 10 December at 08:19\) didn(&#39;|')t finish\.<\/b> Nothing is lost: the list below is still the one from Wednesday 9 December\. Press Scan again to try once more\. <span class="gap-why-failed">What went wrong: Boom &lt;b&gt;<\/span>/);
   assert.match(html, /Left out by the filter<small>3 questions, grouped by the reason/);
   assert.match(html, /New stores with no sales yet · 1[\s\S]*Hire, agency and price questions \(your service pages own these\) · 1[\s\S]*Not sorted by the scan · 1/);
   assert.match(html, /<a class="src" href="\/admin\/brands\/me\/\?prompt=4#answers"><span><b>Who does UX audits\?/, 'an insights question links to its answers, in the same tab');

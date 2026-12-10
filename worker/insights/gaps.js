@@ -617,7 +617,7 @@ export function readGapsReport(json) {
         return JSON.parse(m[0]);
       } catch {}
     }
-    throw new Error(json?.stop_reason === 'max_tokens' ? 'Claude ran out of room before finishing.' : 'Claude did not return its report.');
+    throw new Error(json?.stop_reason === 'max_tokens' ? 'Claude hit its length limit before it finished sorting the questions.' : 'Claude did not return its report.');
   }
 }
 
@@ -1251,7 +1251,12 @@ function scanPanel(scan) {
 
 function statusBlock({ scan, done, scanning }) {
   const out = [];
-  if (scan?.status === 'failed') out.push(`<p class="gap-status error"><b>The last scan didn't finish.</b> ${esc(scan.error || 'No reason was given.')}</p>`);
+  // A failed scan changes nothing: the list below is the last good one, and says so.
+  if (scan?.status === 'failed') {
+    const when = scan.finished_at || scan.started_at;
+    const last = done?.finished_at || done?.started_at;
+    out.push(`<p class="gap-status error"><b>Your new scan${when ? ` (${esc(longDay(when))} at ${esc(clock(when))})` : ''} didn't finish.</b> Nothing is lost: ${last ? `the list below is still the one from ${esc(longDay(last))}` : 'no list has been made yet'}. Press Scan again to try once more. <span class="gap-why-failed">What went wrong: ${esc(scan.error || 'no reason was given.')}</span></p>`);
+  }
   // Notes belong to the list they came with, so they wait while a new scan is under way.
   if (!scanning) for (const n of done?.data?.notes || []) out.push(`<p class="gap-status">${esc(n)}</p>`);
   return out.join('');
@@ -1479,6 +1484,7 @@ export const GAPS_CSS = `
 .gap-status { max-width: 640px; margin-top: 12px; padding: 12px 16px; border-left: 2px solid var(--blue); background: #f7f7f7; font: 400 15px/1.5 var(--serif); }
 .gap-status.error { border-left-color: var(--red); }
 .gap-status + .btn-row, .gap-intro + .btn-row { margin-top: 20px; }
+.gap-why-failed { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .gap-status .ghost { margin-left: 8px; vertical-align: baseline; }
 .scan { max-width: 760px; margin-top: 24px; padding: 24px; border: 1px solid var(--line); background: var(--paper); }
 .scan-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin: 0 0 16px; }
