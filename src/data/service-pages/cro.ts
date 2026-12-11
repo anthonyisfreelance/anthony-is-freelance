@@ -2,7 +2,10 @@
 import { URLS, whoBuilds } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
+import { ALL_ARTICLES as ARTICLE_RECORDS } from '../articles';
 import { card, hubPrice, ROUTING_EYEBROW, PRICE_NOTE, QUOTE, ALL_ARTICLES, ARTICLE } from './shared';
+
+const salesDropArticle = ARTICLE_RECORDS.find((a) => a.href === '/articles/why-sales-drop-after-shopify-redesign/');
 
 export const CRO: ServicePage = {
   meta: {
@@ -151,22 +154,36 @@ export const CRO: ServicePage = {
       faq: true,
     },
     // Signed off 9 December 2026 with the H1: the top question in the 8 December content gaps scan.
-    {
-      kind: 'text',
-      after: 'included',
-      id: 'sales-drop-after-redesign',
-      eyebrow: 'Sales down after a redesign',
-      heading: 'Why did my sales drop after a new theme or redesign?',
-      paragraphs: [
-        'A new theme or a redesign changes dozens of things at once, so a drop in sales usually means something that was quietly working got lost in the change. It might be the delivery information, the reviews, a route into the range, or a cart that now asks one question too many.',
-        'I check the tracking first, because a theme change can break it, and then the drop is in the reporting, not the sales. Then I compare the weeks before and after the change in your GA4 data, by device, and go through the new journey screen by screen to find what changed for the customer.',
-      ],
-      outro: [
-        "It's why I review the live store before I redesign anything. At East at Home, each design decision protects a conversion rate that already worked, or gives shoppers a reason to add one more jar.",
-      ],
-      link: { label: 'East at Home case study', href: URLS.caseStudies.eastAtHome },
-      faq: true,
-    },
+    // While the article "Why Can Sales Drop After a Shopify Redesign?" is unlisted, this section answers in full. Once the
+    // article is published it hands the question to it (Anthony, 11 December 2026: link them so they don't compete).
+    salesDropArticle && !salesDropArticle.unlisted
+      ? {
+          kind: 'text',
+          after: 'included',
+          id: 'sales-drop-after-redesign',
+          eyebrow: 'Sales down after a redesign',
+          heading: 'Sales down after a new theme or redesign?',
+          paragraphs: [
+            'A new theme or a redesign changes dozens of things at once, so a drop in sales usually means something that was quietly working got lost in the change. I compare the weeks before and after in your GA4 data, by device, then go through the new journey screen by screen to find the step that changed.',
+          ],
+          link: { label: 'Why can sales drop after a Shopify redesign?', href: salesDropArticle.href },
+        }
+      : {
+        kind: 'text',
+        after: 'included',
+        id: 'sales-drop-after-redesign',
+        eyebrow: 'Sales down after a redesign',
+        heading: 'Why did my sales drop after a new theme or redesign?',
+        paragraphs: [
+          'A new theme or a redesign changes dozens of things at once, so a drop in sales usually means something that was quietly working got lost in the change. It might be the delivery information, the reviews, a route into the range, or a cart that now asks one question too many.',
+          'I check the tracking first, because a theme change can break it, and then the drop is in the reporting, not the sales. Then I compare the weeks before and after the change in your GA4 data, by device, and go through the new journey screen by screen to find what changed for the customer.',
+        ],
+        outro: [
+          "It's why I review the live store before I redesign anything. At East at Home, each design decision protects a conversion rate that already worked, or gives shoppers a reason to add one more jar.",
+        ],
+        link: { label: 'East at Home case study', href: URLS.caseStudies.eastAtHome },
+        faq: true,
+      },
     { kind: 'todo', after: 'process', title: 'Selling more without pushing', note: 'Innovations section, off for now. Multi-buy buttons, quantity savings and the other selling features were judged design details, not innovations. Waiting on your yes to show them unlabelled.' },
   ],
   cta: { eyebrow: 'Start a Shopify CRO project', heading: 'Tell me where customers leave.' },
