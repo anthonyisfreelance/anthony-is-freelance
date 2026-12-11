@@ -27,10 +27,14 @@ export interface Article {
   cardDate?: boolean;
   /** The article's hero loop (public path). Plays over the tile on cards and in the featured slot, not in the menus. */
   video?: string;
+  /** Built for review but not published: its page exists with noindex, and it is left out of every list, menu, feed and the sitemap. */
+  unlisted?: boolean;
 }
 
-// Newest first.
-export const ARTICLES_LIST: Article[] = [
+// Newest first. ARTICLES_LIST (below) is the published list; ALL_ARTICLES adds the ones built for review.
+export const ALL_ARTICLES: Article[] = [
+  // Built for Anthony's review on 11 December 2026, not yet published (content gaps, claude/article-queue.md item 1).
+  { title: 'How to Redesign a Shopify Store Without Losing Sales', href: '/articles/redesign-shopify-store-without-losing-sales/', date: '2026-12-11', category: 'design-and-ux', excerpt: 'A Shopify redesign should lift your sales, and done properly it does.', unlisted: true },
   { title: 'How Long Does a Shopify Redesign Take? Real Timelines From My Projects', href: '/articles/how-long-does-a-shopify-redesign-take/', date: '2026-12-02', category: 'ecommerce-strategy', excerpt: 'A Shopify redesign takes about eight weeks from kick-off to launch for a theme customisation, and four to five months for a bespoke store with its own build.', video: '/video/articles/how-long-does-a-shopify-redesign-take/hero.mp4' },
   { title: 'Shopify Product Quiz Design: How I Simplified Fuzzball’s Quiz', href: '/articles/shopify-product-quiz-design/', date: '2026-11-20', category: 'design-and-ux', excerpt: 'I simplified Fuzzball’s Shopify product quiz by giving every screen one type of answer, cutting the questions that didn’t change the plan and adding a way to skip.', video: '/video/articles/shopify-product-quiz-design/hero.mp4' },
   { title: 'Shopify Product Discovery: How I Designed It for 5,000 Products', href: '/articles/shopify-product-discovery/', date: '2026-11-13', category: 'design-and-ux', excerpt: 'I designed product discovery for Drink Finder, a Cornish wine and spirits merchant with about 5,000 products on Shopify, around the way its customers shop: a menu that starts with the drink, search that helps before you type, a switch that adds comparison details to every product card, and clear multi-buy offers.', video: '/video/articles/shopify-product-discovery/hero.mp4' },
@@ -57,6 +61,7 @@ export const ARTICLES_LIST: Article[] = [
   { title: 'Microinteractions in Shopify Website Design', href: '/articles/microinteractions-in-shopify-website-design/', date: '2025-02-17', category: 'design-and-ux', excerpt: 'In today’s digital-first world, user experience (UX) and user interface (UI) design are essential for keeping users engaged.', video: '/video/articles/microinteractions-in-shopify-website-design/hero.mp4' },
   { title: '6 Strategies for your Homeware & Lifestyle Shopify Store', href: '/articles/strategies-for-your-homeware-lifestyle-shopify-store/', date: '2024-01-18', category: 'design-and-ux', excerpt: 'For this article I am going to be diving in and sharing the knowledge & experience I have as a Shopify Designer.' },
 ];
+export const ARTICLES_LIST: Article[] = ALL_ARTICLES.filter((a) => !a.unlisted);
 
 export const categoryLabel = (id: ArticleCategory) => ARTICLE_CATEGORIES.find((c) => c.id === id)!.label;
 

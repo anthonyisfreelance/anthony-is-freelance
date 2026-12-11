@@ -18,7 +18,7 @@ import ArticleCover from '../../components/ArticleCover.astro';
 import ArticlesSection from '../../components/ArticlesSection.astro';
 import Contact from '../../components/home/Contact.astro';
 import { SITE, ENTITY, URLS } from '../../data/site';
-import { ARTICLES_LIST, ARTICLES_PAGE, categoryLabel, formatDate, type Article } from '../../data/articles';
+import { ALL_ARTICLES, ARTICLES_LIST, ARTICLES_PAGE, categoryLabel, formatDate, type Article } from '../../data/articles';
 import { articleImage, versioned } from '../../data/media';
 import photo from '../../assets/site/anthony.jpg';
 
@@ -63,7 +63,7 @@ export async function getStaticPaths() {
   const files = import.meta.glob<{ default: Content }>('../../data/article-content/*.json', { eager: true });
   return Object.entries(files).map(([path, mod]) => {
     const slug = path.split('/').pop()!.replace('.json', '');
-    const article = ARTICLES_LIST.find((a) => a.href === `/articles/${slug}/`)!;
+    const article = ALL_ARTICLES.find((a) => a.href === `/articles/${slug}/`)!;
     return { params: { slug }, props: { slug, article, content: mod.default } };
   });
 }
@@ -111,7 +111,7 @@ const stickyHeading: Record<Article['category'], string> = {
 };
 const sticky = { heading: stickyHeading[article.category], line: 'I designed the UK eCommerce Website of the Year 2026. Tell me about your store.', image: photo };
 ---
-<Base title={c.seoTitle} description={c.description} image={ogImage} ogType="article" sticky={sticky}>
+<Base title={c.seoTitle} description={c.description} image={ogImage} ogType="article" sticky={sticky} noindex={article.unlisted}>
   <Schema
     slot="head"
     title={c.seoTitle}

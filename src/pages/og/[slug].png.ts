@@ -3,7 +3,7 @@
 // surface. The article page shows the same picture as its hero, so the page and the thumbnail match.
 import type { APIRoute } from 'astro';
 import sharp from 'sharp';
-import { ARTICLES_LIST, articleSlug, type Article } from '../../data/articles';
+import { ALL_ARTICLES, articleSlug, type Article } from '../../data/articles';
 import { COVER_MARKS, MARK_POSITION } from '../../data/article-covers';
 import { articleTilePath } from '../../data/media';
 import { existsSync } from 'node:fs';
@@ -12,7 +12,7 @@ const W = 1200;
 const H = 675;
 
 export function getStaticPaths() {
-  return ARTICLES_LIST.map((article) => ({ params: { slug: articleSlug(article) }, props: { article } }));
+  return ALL_ARTICLES.map((article) => ({ params: { slug: articleSlug(article) }, props: { article } }));
 }
 
 export const GET: APIRoute = async ({ props }) => {
