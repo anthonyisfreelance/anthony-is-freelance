@@ -392,6 +392,23 @@
   .prose-article ol { list-style: decimal; }
   .prose-article li + li { margin-top: 12px; }
   .prose-article .table-wrap { overflow-x: auto; }
+  /* A checklist readers can tick (11 December 2026): real checkboxes, no script. Not saved; it's for reading along. */
+  .prose-article ul.checklist { list-style: none; padding-left: 0; }
+  .prose-article ul.checklist li + li { margin-top: 0; border-top: 1px solid var(--c-border); }
+  .prose-article ul.checklist label { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; cursor: pointer; }
+  .prose-article ul.checklist input {
+    appearance: none; flex-shrink: 0; width: 22px; height: 22px; margin-top: 4px;
+    border: 1.5px solid var(--c-muted); border-radius: 3px; background: transparent; cursor: pointer;
+    display: grid; place-content: center;
+  }
+  .prose-article ul.checklist input::after {
+    content: ''; width: 11px; height: 6px; border: solid var(--c-surface); border-width: 0 0 2px 2px;
+    transform: translateY(-2px) rotate(-45deg); opacity: 0;
+  }
+  .prose-article ul.checklist input:checked { background: var(--c-text); border-color: var(--c-text); }
+  .prose-article ul.checklist input:checked::after { opacity: 1; }
+  .prose-article ul.checklist input:checked + span { color: var(--c-muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .prose-article ul.checklist input:focus-visible { outline: 2px solid var(--c-text); outline-offset: 3px; }
   /* Timeline chart (2 December 2026): one bar per project in weeks, design solid, everything after it
      in the line colour, design and build together striped. Pure CSS, the table above is its data.
      Also used on service pages (the migration timeline, 10 December 2026), so the rules hang off the chart itself. */
