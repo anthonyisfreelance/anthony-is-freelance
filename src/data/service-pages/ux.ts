@@ -49,6 +49,9 @@ export const UX: ServicePage = {
   proof: {
     heading: 'Key Shopify UX design projects',
     link: { label: 'View all Shopify UX design work', href: `${URLS.work}#shopify-ux-design` },
+    // Running order step 5c (11 December 2026): one link to the food and drink page beside the East at Home and
+    // Drink Finder cards. Sector anchor, never "Shopify designer".
+    sectorLink: { label: 'Shopify design for food and drink brands', href: URLS.sectors.foodAndDrink },
     cards: [card('East at Home'), card('Whistlefish'), card('Drink Finder')],
   },
   routing: {

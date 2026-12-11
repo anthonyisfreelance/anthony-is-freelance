@@ -161,7 +161,14 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
       <div class="border-t border-line pt-section">
         <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:justify-between lg:gap-gutter">
           <h2 class="t-h2 text-ink lg:w-half">{p.proof.heading}</h2>
-          {p.proof.link && <TextLink href={p.proof.link.href}>{p.proof.link.label}</TextLink>}
+          {p.proof.sectorLink ? (
+            <div class="flex flex-col items-start gap-4 lg:flex-row lg:flex-wrap lg:justify-end lg:gap-x-grid">
+              <TextLink href={p.proof.sectorLink.href}>{p.proof.sectorLink.label}</TextLink>
+              {p.proof.link && <TextLink href={p.proof.link.href}>{p.proof.link.label}</TextLink>}
+            </div>
+          ) : (
+            p.proof.link && <TextLink href={p.proof.link.href}>{p.proof.link.label}</TextLink>
+          )}
         </div>
         <ul class:list={['cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-large)]', proofCols]}>
           {p.proof.cards.map((c, i) => {

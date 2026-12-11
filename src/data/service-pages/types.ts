@@ -47,6 +47,8 @@ export interface ServicePage {
   proof?: {
     heading: string;
     link?: Link;
+    /** A second link beside `link`, bottom right (the food and drink page from the UX page, step 5c, 11 December 2026). */
+    sectorLink?: Link;
     cards: { client: string; meta: string; claim: string; proof: string; href: string; image?: ImageMetadata; badge?: ImageMetadata; badgeAlt?: string }[];
   };
   routing: { eyebrow: string; heading: string; intro?: string; routes: { situation: string; body: string; links: Link[] }[]; note?: string };
