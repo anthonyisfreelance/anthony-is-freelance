@@ -1,0 +1,114 @@
+{
+  "seoTitle": "Why Do Sales Drop After a Shopify Redesign? (And How to Avoid It)",
+  "description": "Why Shopify sales drop after a redesign, how to tell if yours has, and how a UX review before the design starts keeps what customers already rely on.",
+  "published": "2026-12-11",
+  "modified": "2026-12-11",
+  "standfirst": "Sales drop after a Shopify redesign when the new store takes away something customers relied on: a trust point, the delivery message, an offer, or the brand’s own energy. It is avoidable. Done properly, a redesign lifts sales.",
+  "hero": {
+    "file": "tile.png",
+    "alt": "Whistlefish birthday cards and a Dovecote Northumberland fragrance collection on mobile"
+  },
+  "faqHeading": "Shopify redesign questions.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "Why do sales drop after a Shopify redesign?",
+      "id": "why-do-sales-drop"
+    },
+    {
+      "type": "html",
+      "html": "<p>Sales drop after a Shopify redesign because the new store removed something that was quietly working. Owners rarely see it coming, because the thing that went was easy to dismiss in a design meeting: a line of text, a badge, a colour that felt too loud.</p><p>I saw it happen during my years at a Shopify agency, and it is one of the questions owners ask most often on the Shopify Community: “our sales dropped after the new theme, why?” These are the usual causes:</p><ul><li><strong>Trust near the button went.</strong> Reviews, delivery and returns, and payment options moved down the page or into a tab.</li><li><strong>The delivery message moved.</strong> When it arrives and what it costs is answered later than it used to be.</li><li><strong>The routes regulars used changed.</strong> A menu item, a collection or a search they relied on was renamed or removed.</li><li><strong>The offers disappeared.</strong> Multi-buys, bundles or thresholds that made people buy more didn’t make it into the new design.</li><li><strong>The cart asks more.</strong> One more question or one more step than before.</li></ul>"
+    },
+    {
+      "type": "h2",
+      "text": "A redesign done properly lifts sales",
+      "id": "a-redesign-done-properly-lifts-sales"
+    },
+    {
+      "type": "html",
+      "html": "<p>A Shopify redesign that keeps what works and fixes what doesn’t should lift your sales. After East at Home’s redesign, revenue and the conversion rate both rose, comparing the eight months since launch with the same months the year before.</p>"
+    },
+    {
+      "type": "figures",
+      "items": [
+        {
+          "number": "82%",
+          "label": "more revenue at East at Home",
+          "caption": "The eight months since launch, October to June, against the same period the year before. GA4, UK sessions."
+        },
+        {
+          "number": "14%",
+          "label": "higher conversion rate",
+          "caption": "Same window and source."
+        }
+      ]
+    },
+    {
+      "type": "html",
+      "html": "<p>The brief was to protect a conversion rate that already worked, then grow the basket. Every design decision either kept something that sold or gave shoppers a reason to add one more.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "Start with a UX review of the store you have",
+      "id": "start-with-a-ux-review"
+    },
+    {
+      "type": "html",
+      "html": "<p>A UX review of your live store is the first step of a safe redesign, because it shows what isn’t working and, just as importantly, what is. Some people call it a UX audit. I go through the analytics first, to see who shops and where they drop off, then the whole journey screen by screen, at the screen size customers use most.</p><p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every bespoke store I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "The redesign that took the brand out",
+      "id": "the-redesign-that-took-the-brand-out"
+    },
+    {
+      "type": "html",
+      "html": "<p>Years ago, at a Shopify agency, I designed a store where the client asked us to strip things back. Some of the trust points we’d planned in the wireframes came out. So did the sales tactics they felt were too harsh: the bold colour, the offers, the push to buy.</p><p>The new store looked calmer, and the conversion rate dipped. The client put the colour and the sales tactics back, because that was the brand their customers knew, and the conversion rate rose again.</p><p>Customers were buying the brand as it was, bold colour and all. Tidy that away, and you can tidy away sales with it.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "What if your redesign is also a rebrand?",
+      "id": "what-if-your-redesign-is-also-a-rebrand"
+    },
+    {
+      "type": "html",
+      "html": "<p>A redesign that comes with a rebrand can change who you sell to, and that changes what a good result looks like. If you’re a discount brand moving upmarket, your conversion rate may fall while order value rises, and that can be exactly what you wanted.</p><p>Decide it on purpose before the design starts, and judge the new store by revenue and order value as well as conversion rate.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "How to tell if a redesign has cost you sales",
+      "id": "how-to-tell-if-a-redesign-has-cost-you-sales"
+    },
+    {
+      "type": "html",
+      "html": "<p>To tell whether a redesign has cost you sales, compare like with like. Put the weeks after launch against the same weeks the year before, not the weeks just before launch, and make sure a sale or a campaign isn’t flattering either side.</p><ul><li><strong>Split by device.</strong> Most stores sell on phones, and a drop on mobile can hide inside a steady desktop.</li><li><strong>Find the step.</strong> Look at add to basket, checkout starts and orders separately. The step that fell is the one the redesign changed.</li><li><strong>Look at that step on a phone.</strong> Go through it as a customer and compare it with the old store. What’s missing is usually obvious once you know where to look.</li></ul><p>I check conversion at one, three and seven days after every launch, so anything that slipped is found in days, not months. If your sales have already dipped, the fix is usually smaller than a second redesign: <a href=\"/shopify-website-design/shopify-conversion-rate-optimisation/\">Shopify CRO</a> finds the step and fixes that.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "Keep your regulars while you modernise",
+      "id": "keep-your-regulars"
+    },
+    {
+      "type": "html",
+      "html": "<p>The best Shopify redesigns feel new to first-time visitors and familiar to regulars. At Drink Finder, Jon Wigmore put it best:</p><blockquote><p>Ant was incredibly accommodating, ensuring the site received a modern upgrade without alienating our core customers.</p><cite><a href=\"/testimonials/#drink-finder\">Jon Wigmore, Marketing &amp; E-Commerce, Constantine Stores Ltd, home of Drink Finder · 2026</a></cite></blockquote><p>That is the job of a redesign: a better store for new customers, without taking anything away from the ones you already have. If you’re planning one, start with a review of the store you have.</p>"
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Why do sales drop after a Shopify redesign?",
+      "html": "<p>Usually because the new store removed something customers relied on: trust near the button, the delivery message, the routes regulars used, the offers that made them buy more, or a short cart. A UX review before the design starts shows what those are, so they stay.</p>"
+    },
+    {
+      "q": "Will a redesign lower my Shopify conversion rate?",
+      "html": "<p>Not if it keeps what already works. Done properly, a redesign lifts the conversion rate. At East at Home it rose 14% over the eight months after launch, October to June against the year before (GA4, UK sessions).</p>"
+    },
+    {
+      "q": "Should I do a UX review before a Shopify redesign?",
+      "html": "<p>Yes. A UX review shows what isn’t working and what is, so the redesign fixes the first and keeps the second. It is the cheapest way to take the risk out of a redesign.</p>"
+    },
+    {
+      "q": "Why might my conversion rate fall after a rebrand?",
+      "html": "<p>A rebrand that moves a store upmarket often brings fewer, bigger orders, so the conversion rate can fall while revenue holds or rises. Decide that on purpose, and judge the new store by revenue and order value as well as conversion rate.</p>"
+    }
+  ]
+}
