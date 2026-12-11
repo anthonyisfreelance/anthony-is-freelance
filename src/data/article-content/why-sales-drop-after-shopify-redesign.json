@@ -17,7 +17,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Sales can drop after a Shopify redesign when the new store removes something that was quietly working. Owners rarely see it coming, because the thing that went was easy to dismiss in a design meeting: a line of text, a badge, a colour that felt too loud.</p><p>I saw it happen during my years at a Shopify agency, and it is one of the questions owners ask most often on the Shopify Community: “our sales dropped after the new theme, why?” When it happens, these are the usual causes:</p><ul><li><strong>Trust near the button went.</strong> Reviews, delivery and returns, and payment options moved down the page or into a tab.</li><li><strong>The delivery message moved.</strong> When it arrives and what it costs is answered later than it used to be.</li><li><strong>The routes regulars used changed.</strong> A menu item, a collection or a search they relied on was renamed or removed.</li><li><strong>The offers disappeared.</strong> Multi-buys, bundles or thresholds that made people buy more didn’t make it into the new design.</li><li><strong>The cart asks more.</strong> One more question or one more step than before.</li></ul>"
+      "html": "<p>Sales can drop after a Shopify redesign when the new store removes something that was quietly working. Owners rarely see it coming, because the thing that went was easy to dismiss in a design meeting: a line of text, a badge, a colour that felt too loud.</p><p>I saw it happen during my years at a Shopify agency, and it is one of the questions owners ask most often on the Shopify Community: <a href=\"https://community.shopify.com/t/help-significant-sales-drop-after-changing-theme/325387\">“significant sales drop after changing theme”</a> When it happens, these are the usual causes:</p><ul><li><strong>Trust near the button went.</strong> Reviews, delivery and returns, and payment options moved down the page or into a tab.</li><li><strong>The delivery message moved.</strong> When it arrives and what it costs is answered later than it used to be.</li><li><strong>The routes regulars used changed.</strong> A menu item, a collection or a search they relied on was renamed or removed.</li><li><strong>The offers disappeared.</strong> Multi-buys, bundles or thresholds that made people buy more didn’t make it into the new design.</li><li><strong>The cart asks more.</strong> One more question or one more step than before.</li></ul>"
     },
     {
       "type": "video",
@@ -35,7 +35,7 @@
     },
     {
       "type": "html",
-      "html": "<p>A Shopify redesign that keeps what works and fixes what doesn’t should lift your sales. After East at Home’s redesign, revenue and the conversion rate both rose, comparing the eight months since launch with the same months the year before.</p>"
+      "html": "<p>A <a href=\"/shopify-website-design/\">Shopify redesign</a> that keeps what works and fixes what doesn’t should lift your sales. After <a href=\"/work/east-at-home/\">East at Home’s redesign</a>, revenue and the conversion rate both rose, comparing the eight months since launch with the same months the year before.</p>"
     },
     {
       "type": "figures",
@@ -72,7 +72,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Before a Shopify redesign starts, check your tracking, because you can only protect what you can see. Two free tools cover most of it:</p><ul><li><strong>GA4, with ecommerce tracking.</strong> It should record add to basket, checkout starts and purchases, so you can see which step of the journey works and which loses people. Without those, you only see the end result.</li><li><strong>Microsoft Clarity.</strong> Heatmaps and session recordings show what people tap, what they scroll past and where they hesitate. It is often where the surprises come from.</li></ul><p>Keep a few months of data before the redesign, so there is something to compare against. Then check on launch day that both still record on the new store, because the comparison only works if before and after are counted the same way.</p>"
+      "html": "<p>Before a Shopify redesign starts, check your tracking, because you can only protect what you can see. Two free tools cover most of it:</p><ul><li><strong>GA4, with <a href=\"https://developers.google.com/analytics/devguides/collection/ga4/ecommerce\">ecommerce tracking</a>.</strong> It should record add to basket, checkout starts and purchases, so you can see which step of the journey works and which loses people. Without those, you only see the end result.</li><li><strong><a href=\"https://clarity.microsoft.com/shopify\">Microsoft Clarity</a>.</strong> Heatmaps and session recordings show what people tap, what they scroll past and where they hesitate. It is often where the surprises come from.</li></ul><p>Keep a few months of data before the redesign, so there is something to compare against. Then check on launch day that both still record on the new store, because the comparison only works if before and after are counted the same way.</p>"
     },
     {
       "type": "image",
@@ -100,7 +100,7 @@
     },
     {
       "type": "html",
-      "html": "<p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every bespoke store I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
+      "html": "<p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every <a href=\"/shopify-website-design/bespoke-shopify-store-builds/\">bespoke store</a> I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
     },
     {
       "type": "video",
@@ -127,7 +127,7 @@
     },
     {
       "type": "html",
-      "html": "<p>A redesign that comes with a rebrand can change who you sell to, and that changes what a good result looks like. If you’re a discount brand moving upmarket, your conversion rate may fall while order value rises, and that can be exactly what you wanted.</p><p>Decide it on purpose before the design starts, and judge the new store by revenue and order value as well as conversion rate.</p>"
+      "html": "<p>A redesign that comes with a rebrand can change who you sell to, and that changes what a good result looks like. If you’re a discount brand moving upmarket, your conversion rate may fall while order value rises, and that can be exactly what you wanted.</p><p>Decide it on purpose before the design starts, and judge the new store by revenue and order value as well as conversion rate. What counts as <a href=\"/articles/good-conversion-rate-shopify/\">a good conversion rate</a> depends on what you sell and who to.</p>"
     },
     {
       "type": "h2",
@@ -145,7 +145,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Before a Shopify redesign starts, run through this checklist. Tick each one off as you go.</p><ul class=\"checklist\"><li><label><input type=\"checkbox\"><span>GA4 records add to basket, checkout starts and purchases.</span></label></li><li><label><input type=\"checkbox\"><span>Microsoft Clarity is recording, so you can see what people use and what they ignore.</span></label></li><li><label><input type=\"checkbox\"><span>There are a few months of data to compare against.</span></label></li><li><label><input type=\"checkbox\"><span>A UX review has listed what works and what doesn’t.</span></label></li><li><label><input type=\"checkbox\"><span>Everything customers use is on the new design, even if it looks different.</span></label></li><li><label><input type=\"checkbox\"><span>If the redesign comes with a rebrand, you’ve decided how you’ll judge it: revenue and order value as well as conversion rate.</span></label></li><li><label><input type=\"checkbox\"><span>The comparison is planned: the same weeks the year before, checked at one, three and seven days after launch.</span></label></li></ul>"
+      "html": "<p>Before a Shopify redesign starts, run through this checklist. Tick each one off as you go. Most of it happens in the first weeks of the project, before any design starts. Here’s <a href=\"/articles/how-long-does-a-shopify-redesign-take/\">how long a Shopify redesign takes</a> from start to finish.</p><ul class=\"checklist\"><li><label><input type=\"checkbox\"><span>GA4 records add to basket, checkout starts and purchases.</span></label></li><li><label><input type=\"checkbox\"><span>Microsoft Clarity is recording, so you can see what people use and what they ignore.</span></label></li><li><label><input type=\"checkbox\"><span>There are a few months of data to compare against.</span></label></li><li><label><input type=\"checkbox\"><span>A UX review has listed what works and what doesn’t.</span></label></li><li><label><input type=\"checkbox\"><span>Everything customers use is on the new design, even if it looks different.</span></label></li><li><label><input type=\"checkbox\"><span>If the redesign comes with a rebrand, you’ve decided how you’ll judge it: revenue and order value as well as conversion rate.</span></label></li><li><label><input type=\"checkbox\"><span>The comparison is planned: the same weeks the year before, checked at one, three and seven days after launch.</span></label></li></ul>"
     },
     {
       "type": "h2",
@@ -154,7 +154,7 @@
     },
     {
       "type": "html",
-      "html": "<p>The best Shopify redesigns feel new to first-time visitors and familiar to regulars. At Drink Finder, Jon Wigmore put it best:</p><blockquote><p>Ant was incredibly accommodating, ensuring the site received a modern upgrade without alienating our core customers.</p><cite><a href=\"/testimonials/#drink-finder\">Jon Wigmore, Marketing &amp; E-Commerce, Constantine Stores Ltd, home of Drink Finder · 2026</a></cite></blockquote>"
+      "html": "<p>The best Shopify redesigns feel new to first-time visitors and familiar to regulars. At <a href=\"/work/drink-finder/\">Drink Finder</a>, Jon Wigmore put it best:</p><blockquote><p>Ant was incredibly accommodating, ensuring the site received a modern upgrade without alienating our core customers.</p><cite><a href=\"/testimonials/#drink-finder\">Jon Wigmore, Marketing &amp; E-Commerce, Constantine Stores Ltd, home of Drink Finder · 2026</a></cite></blockquote>"
     },
     {
       "type": "video",
