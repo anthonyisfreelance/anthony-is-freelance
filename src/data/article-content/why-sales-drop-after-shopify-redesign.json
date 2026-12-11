@@ -6,7 +6,7 @@
   "standfirst": "Sales can drop after a Shopify redesign when the new store takes away something customers relied on: a trust point, the delivery message, an offer, or the brand’s own energy. It is avoidable. Done properly, a redesign lifts sales.",
   "hero": {
     "file": "tile.png",
-    "alt": "Whistlefish birthday cards and a Dovecote Northumberland fragrance collection on mobile, scrolling down to the products and back"
+    "alt": "Whistlefish and Dovecote Northumberland Shopify collection pages on mobile, scrolling down to the products and back"
   },
   "faqHeading": "Shopify redesign questions.",
   "blocks": [
@@ -21,12 +21,11 @@
     },
     {
       "type": "video",
-      "file": "/video/east-at-home/work-04.mp4",
-      "poster": "east-at-home-bag-poster.jpg",
-      "width": 750,
-      "height": 1638,
-      "phone": true,
-      "alt": "The East at Home bag on mobile, with a progress bar towards free delivery and a free recipe book",
+      "file": "/video/articles/why-sales-drop-after-shopify-redesign/east-at-home-basket.mp4",
+      "poster": "east-at-home-basket-poster.jpg",
+      "width": 1080,
+      "height": 1080,
+      "alt": "East at Home Shopify basket on mobile, with a free delivery progress bar, multipack savings and payment options above the checkout button",
       "caption": "East at Home’s bag shows what the next item unlocks: free delivery at £35, then a free recipe book at £50. Small details like this are the easiest to lose in a redesign."
     },
     {
@@ -59,12 +58,11 @@
     },
     {
       "type": "video",
-      "file": "/video/east-at-home/dinner-question-cards.mp4",
-      "poster": "east-at-home-cards-poster.jpg",
-      "width": 750,
-      "height": 1638,
-      "phone": true,
-      "alt": "East at Home curry sauces on mobile, each card showing heat, dietary information, reviews and price",
+      "file": "/video/articles/why-sales-drop-after-shopify-redesign/east-at-home-product-cards.mp4",
+      "poster": "east-at-home-product-cards-poster.jpg",
+      "width": 1080,
+      "height": 1080,
+      "alt": "East at Home Shopify collection on mobile, each curry sauce card showing heat level, dietary information, reviews and price",
       "caption": "East at Home’s product cards answer the dinner questions before the click: how hot, is it vegan, did others like it, and what does it cost."
     },
     {
@@ -77,22 +75,40 @@
       "html": "<p>Before a Shopify redesign starts, check your tracking, because you can only protect what you can see. Two free tools cover most of it:</p><ul><li><strong>GA4, with ecommerce tracking.</strong> It should record add to basket, checkout starts and purchases, so you can see which step of the journey works and which loses people. Without those, you only see the end result.</li><li><strong>Microsoft Clarity.</strong> Heatmaps and session recordings show what people tap, what they scroll past and where they hesitate. It is often where the surprises come from.</li></ul><p>Keep a few months of data before the redesign, so there is something to compare against. Then check on launch day that both still record on the new store, because the comparison only works if before and after are counted the same way.</p>"
     },
     {
+      "type": "image",
+      "file": "ga4-dashboard.webp",
+      "alt": "GA4 dashboard from a Shopify UX review, showing devices, screen sizes, visitors by country and the purchase journey funnel from sessions to purchases",
+      "caption": "A GA4 summary from one of my UX reviews: devices, screen sizes, where visitors come from and the purchase journey funnel. This is the before picture a redesign is judged against."
+    },
+    {
       "type": "h2",
       "text": "Start with a UX review of the store you have",
       "id": "start-with-a-ux-review"
     },
     {
       "type": "html",
-      "html": "<p>A UX review of your live store is the first step of a safe redesign, because it shows what isn’t working and, just as importantly, what is. Some people call it a UX audit. I go through the analytics first, to see who shops and where they drop off, then the whole journey screen by screen, at the screen size customers use most.</p><p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every bespoke store I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
+      "html": "<p>A UX review of your live store is the first step of a safe redesign, because it shows what isn’t working and, just as importantly, what is. Some people call it a UX audit. I go through the analytics first, to see who shops and where they drop off, then the whole journey screen by screen, at the screen size customers use most.</p>"
     },
     {
       "type": "video",
-      "file": "/video/whistlefish/image-first-product-cards.mp4",
-      "poster": "whistlefish-cards-poster.jpg",
-      "width": 750,
-      "height": 1638,
-      "phone": true,
-      "alt": "Whistlefish greeting cards on mobile, with one-line names, the multi-buy offer and Add buttons",
+      "file": "/video/articles/shopify-ux-review/drinkfind-ux-review.mp4",
+      "poster": "drink-finder-ux-review-poster.jpg",
+      "width": 1280,
+      "height": 862,
+      "alt": "The Drink Finder Shopify UX review in Miro, mapping the purchase journey screen by screen with colour-coded notes",
+      "caption": "The Drink Finder UX review in Miro: the whole purchase journey, screen by screen, at the screen sizes that mattered most."
+    },
+    {
+      "type": "html",
+      "html": "<p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every bespoke store I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
+    },
+    {
+      "type": "video",
+      "file": "/video/articles/why-sales-drop-after-shopify-redesign/whistlefish-product-cards.mp4",
+      "poster": "whistlefish-product-cards-poster.jpg",
+      "width": 1080,
+      "height": 1080,
+      "alt": "Whistlefish greeting cards on a Shopify collection page on mobile, with one-line names, the multi-buy offer and Add buttons",
       "caption": "Nobody chooses a Whistlefish card by its name, so names were cut to one line and the picture leads. Knowing how customers actually shop tells you what to keep and what can go."
     },
     {
@@ -142,13 +158,12 @@
     },
     {
       "type": "video",
-      "file": "/video/dovecote/shop-by-scent.mp4",
-      "poster": "dovecote-shop-by-scent-poster.jpg",
-      "width": 750,
-      "height": 1638,
-      "phone": true,
-      "alt": "Dovecote Northumberland’s Shop by Fragrance on mobile, from the scent families into a fragrance",
-      "caption": "Dovecote Northumberland’s customers come back for a scent they love, but the scents were hidden in a dropdown on each product. Now they shop by fragrance from the menu."
+      "file": "/video/articles/why-sales-drop-after-shopify-redesign/drink-finder-menu.mp4",
+      "poster": "drink-finder-menu-poster.jpg",
+      "width": 1080,
+      "height": 1080,
+      "alt": "Drink Finder Shopify mobile menu, from the home screen through wine, whisky, rum and gin to a wine region",
+      "caption": "Drink Finder’s mobile menu was designed from scratch for more than 5,000 products, so regulars still get to a Spanish Rioja in a few taps."
     },
     {
       "type": "html",

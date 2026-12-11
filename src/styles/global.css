@@ -450,7 +450,8 @@
     vertical-align: top;
   }
   .prose-article tbody tr:last-child td { border-bottom: 1px solid var(--c-border); }
-  .prose-article figure { margin-top: 2em; margin-bottom: 2em; }
+  /* More room above an image or recording than below it, so it doesn't crowd the paragraph before (11 December 2026). */
+  .prose-article figure { margin-top: calc(var(--stack-large) + var(--stack-loose)); margin-bottom: var(--stack-large); }
   /* Figma "Article/H4": sentence case, 22px phones, 26px desktop. */
   /* h3.as-h4 and h3.as-h5: old article headings that skipped a level, moved up to h3 but kept looking as they did (14 November 2026). */
   .prose-article h4, .prose-article h3.as-h4 {
