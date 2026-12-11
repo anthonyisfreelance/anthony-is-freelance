@@ -6,7 +6,7 @@
   "standfirst": "Sales can drop after a Shopify redesign when the new store takes away something customers relied on: a trust point, the delivery message, an offer, or the brand’s own energy. It is avoidable. Done properly, a redesign lifts sales.",
   "hero": {
     "file": "tile.png",
-    "alt": "Whistlefish birthday cards and a Dovecote Northumberland fragrance collection on mobile"
+    "alt": "Whistlefish birthday cards and a Dovecote Northumberland fragrance collection on mobile, scrolling down to the products and back"
   },
   "faqHeading": "Shopify redesign questions.",
   "blocks": [
@@ -18,6 +18,16 @@
     {
       "type": "html",
       "html": "<p>Sales can drop after a Shopify redesign when the new store removes something that was quietly working. Owners rarely see it coming, because the thing that went was easy to dismiss in a design meeting: a line of text, a badge, a colour that felt too loud.</p><p>I saw it happen during my years at a Shopify agency, and it is one of the questions owners ask most often on the Shopify Community: “our sales dropped after the new theme, why?” When it happens, these are the usual causes:</p><ul><li><strong>Trust near the button went.</strong> Reviews, delivery and returns, and payment options moved down the page or into a tab.</li><li><strong>The delivery message moved.</strong> When it arrives and what it costs is answered later than it used to be.</li><li><strong>The routes regulars used changed.</strong> A menu item, a collection or a search they relied on was renamed or removed.</li><li><strong>The offers disappeared.</strong> Multi-buys, bundles or thresholds that made people buy more didn’t make it into the new design.</li><li><strong>The cart asks more.</strong> One more question or one more step than before.</li></ul>"
+    },
+    {
+      "type": "video",
+      "file": "/video/east-at-home/work-04.mp4",
+      "poster": "east-at-home-bag-poster.jpg",
+      "width": 750,
+      "height": 1638,
+      "phone": true,
+      "alt": "The East at Home bag on mobile, with a progress bar towards free delivery and a free recipe book",
+      "caption": "East at Home’s bag shows what the next item unlocks: free delivery at £35, then a free recipe book at £50. Small details like this are the easiest to lose in a redesign."
     },
     {
       "type": "h2",
@@ -48,6 +58,16 @@
       "html": "<p>The brief was to protect a conversion rate that already worked, then grow the basket. Every design decision either kept something that sold or gave shoppers a reason to add one more.</p>"
     },
     {
+      "type": "video",
+      "file": "/video/east-at-home/dinner-question-cards.mp4",
+      "poster": "east-at-home-cards-poster.jpg",
+      "width": 750,
+      "height": 1638,
+      "phone": true,
+      "alt": "East at Home curry sauces on mobile, each card showing heat, dietary information, reviews and price",
+      "caption": "East at Home’s product cards answer the dinner questions before the click: how hot, is it vegan, did others like it, and what does it cost."
+    },
+    {
       "type": "h2",
       "text": "Make sure you can see what’s working",
       "id": "make-sure-you-can-see-whats-working"
@@ -64,6 +84,16 @@
     {
       "type": "html",
       "html": "<p>A UX review of your live store is the first step of a safe redesign, because it shows what isn’t working and, just as importantly, what is. Some people call it a UX audit. I go through the analytics first, to see who shops and where they drop off, then the whole journey screen by screen, at the screen size customers use most.</p><p>That gives the redesign two lists. The parts customers use stay, even if they look dated, and get better. The parts they don’t use can go. Taking out only what nobody uses keeps the risk to your existing customers small.</p><p>The review surprises me on almost every bespoke store I design. On one I’m working on now, it showed that shoppers ignore parts of the collection page you would expect them to use. Those parts won’t make it into the new design, and the space goes to what customers actually reach for.</p><p>More on what a review covers in <a href=\"/articles/shopify-ux-review/\">What Is a Shopify UX Review</a>, and how I run them on the <a href=\"/freelance-ux-ui-designer/\">Shopify UX design</a> page.</p>"
+    },
+    {
+      "type": "video",
+      "file": "/video/whistlefish/image-first-product-cards.mp4",
+      "poster": "whistlefish-cards-poster.jpg",
+      "width": 750,
+      "height": 1638,
+      "phone": true,
+      "alt": "Whistlefish greeting cards on mobile, with one-line names, the multi-buy offer and Add buttons",
+      "caption": "Nobody chooses a Whistlefish card by its name, so names were cut to one line and the picture leads. Knowing how customers actually shop tells you what to keep and what can go."
     },
     {
       "type": "h2",
@@ -99,7 +129,7 @@
     },
     {
       "type": "html",
-      "html": "<p>Before a Shopify redesign starts, run through this checklist:</p><ol><li>GA4 records add to basket, checkout starts and purchases.</li><li>Microsoft Clarity is recording, so you can see what people use and what they ignore.</li><li>There are a few months of data to compare against.</li><li>A UX review has listed what works and what doesn’t.</li><li>Everything customers use is on the new design, even if it looks different.</li><li>If the redesign comes with a rebrand, you’ve decided how you’ll judge it: revenue and order value as well as conversion rate.</li><li>The comparison is planned: the same weeks the year before, checked at one, three and seven days after launch.</li></ol>"
+      "html": "<p>Before a Shopify redesign starts, run through this checklist. Tick each one off as you go.</p><ul class=\"checklist\"><li><label><input type=\"checkbox\"><span>GA4 records add to basket, checkout starts and purchases.</span></label></li><li><label><input type=\"checkbox\"><span>Microsoft Clarity is recording, so you can see what people use and what they ignore.</span></label></li><li><label><input type=\"checkbox\"><span>There are a few months of data to compare against.</span></label></li><li><label><input type=\"checkbox\"><span>A UX review has listed what works and what doesn’t.</span></label></li><li><label><input type=\"checkbox\"><span>Everything customers use is on the new design, even if it looks different.</span></label></li><li><label><input type=\"checkbox\"><span>If the redesign comes with a rebrand, you’ve decided how you’ll judge it: revenue and order value as well as conversion rate.</span></label></li><li><label><input type=\"checkbox\"><span>The comparison is planned: the same weeks the year before, checked at one, three and seven days after launch.</span></label></li></ul>"
     },
     {
       "type": "h2",
@@ -108,7 +138,21 @@
     },
     {
       "type": "html",
-      "html": "<p>The best Shopify redesigns feel new to first-time visitors and familiar to regulars. At Drink Finder, Jon Wigmore put it best:</p><blockquote><p>Ant was incredibly accommodating, ensuring the site received a modern upgrade without alienating our core customers.</p><cite><a href=\"/testimonials/#drink-finder\">Jon Wigmore, Marketing &amp; E-Commerce, Constantine Stores Ltd, home of Drink Finder · 2026</a></cite></blockquote><p>That is the job of a redesign: a better store for new customers, without taking anything away from the ones you already have. If you’re planning one, start with a review of the store you have.</p>"
+      "html": "<p>The best Shopify redesigns feel new to first-time visitors and familiar to regulars. At Drink Finder, Jon Wigmore put it best:</p><blockquote><p>Ant was incredibly accommodating, ensuring the site received a modern upgrade without alienating our core customers.</p><cite><a href=\"/testimonials/#drink-finder\">Jon Wigmore, Marketing &amp; E-Commerce, Constantine Stores Ltd, home of Drink Finder · 2026</a></cite></blockquote>"
+    },
+    {
+      "type": "video",
+      "file": "/video/dovecote/shop-by-scent.mp4",
+      "poster": "dovecote-shop-by-scent-poster.jpg",
+      "width": 750,
+      "height": 1638,
+      "phone": true,
+      "alt": "Dovecote Northumberland’s Shop by Fragrance on mobile, from the scent families into a fragrance",
+      "caption": "Dovecote Northumberland’s customers come back for a scent they love, but the scents were hidden in a dropdown on each product. Now they shop by fragrance from the menu."
+    },
+    {
+      "type": "html",
+      "html": "<p>That is the job of a redesign: a better store for new customers, without taking anything away from the ones you already have. If you’re planning one, start with a review of the store you have.</p>"
     }
   ],
   "faqs": [
@@ -136,5 +180,6 @@
       "q": "Why might my conversion rate fall after a rebrand?",
       "html": "<p>A rebrand that moves a store upmarket often brings fewer, bigger orders, so the conversion rate can fall while revenue holds or rises. Decide that on purpose, and judge the new store by revenue and order value as well as conversion rate.</p>"
     }
-  ]
+  ],
+  "heroVideo": "/video/articles/why-sales-drop-after-shopify-redesign/hero.mp4"
 }
