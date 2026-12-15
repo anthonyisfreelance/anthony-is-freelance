@@ -180,7 +180,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
     // The quotes and who builds, in the wording agreed for the site on 1 December 2026 (one fixed quote for the design and
     // one for the build, given together; long-standing build partners), in the third person and without naming the developers.
-    note: 'The starting prices here are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. You see the full cost before anything starts, and we run the design and build as one project. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
+    note: 'The starting prices here are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. From there we run the design and build as one project. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
@@ -195,7 +195,7 @@ export const FOOD_AND_DRINK: SectorPage = {
       },
       {
         q: 'How much does a food and drink Shopify website cost?',
-        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. My build partner prices the build from the same brief, at the same time, so you know the full cost of design and build before anything starts.'],
+        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. My build partner prices the build from the same brief, at the same time as I price the design.'],
       },
       {
         q: 'Should a food and drink brand hire a freelancer or an agency?',

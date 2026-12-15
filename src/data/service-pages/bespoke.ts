@@ -135,7 +135,7 @@ export const BESPOKE: ServicePage = {
     notes: [
       'Bespoke store design starts from £10,000 + VAT.',
       'The final price depends on how many templates you need, how complex the products are (configurators, bundles, subscriptions), and whether the brand needs refining first.',
-      'My build partner prices the build from the same brief, at the same time, so you know the full cost before anything starts.',
+      'My build partner prices the build from the same brief, at the same time as I price the design.',
       'Prices checked November 2026. Every project gets a fixed quote once the scope is agreed.',
     ],
     faq: true,
@@ -189,7 +189,7 @@ export const BESPOKE: ServicePage = {
       // The step 7 build wording (signed off 7 December 2026). Insights: 50 design only flags on 7 December.
       {
         q: 'Who builds a bespoke Shopify store?',
-        a: ['My long-standing build partners build it from my Figma design system. You deal with me from the first call to launch, and I check every screen before it goes live. We price the design and build together and run them as one project, and you get a finished, built store. Your own developer or agency can build it instead.'],
+        a: ['My long-standing build partners build it from my Figma design system. You deal with me from the first call to launch, and I check every screen before it goes live. We price the design and build together and run them as one project.'],
       },
       // Insights: "I have £10k to £20k for a Shopify redesign. Agency or freelancer?", 6 of 15 on 7 December.
       {
