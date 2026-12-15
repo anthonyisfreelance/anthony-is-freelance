@@ -275,7 +275,7 @@ export const HUB_FAQS = {
     },
     {
       q: 'Does your price include the developer?',
-      a: [`You get one fixed quote for the design and one for the build, together, before anything starts. The starting prices on this page are the design quote. I design every screen, my long-standing build partners build it, and I check every screen before launch. Your own team or agency can build it instead.`],
+      a: [`The starting prices on this page are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. You see the full cost before anything starts, and from there it is one project with one timeline. Your own team or agency can build it instead.`],
     },
     {
       q: 'What do you need from me before you can quote?',
