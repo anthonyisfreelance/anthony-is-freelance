@@ -275,7 +275,7 @@ export const HUB_FAQS = {
     },
     {
       q: 'Does your price include the developer?',
-      a: [`The starting prices on this page are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. From there we run the design and build as one project.`],
+      a: [`The starting prices on this page are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. From there we run the design and build as one seamless project.`],
     },
     {
       q: 'What do you need from me before you can quote?',
