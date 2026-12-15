@@ -1,10 +1,11 @@
 // The invoice page. Two layouts from one template:
 //   kind "stage"     a project payment stage (deposit, stage, final), lines with amounts;
 //   kind "itemised"  hourly work, one row per day with hours, priced at the invoice's rate.
-// Every invoice shows its issue date, due date, payment reference, 20% VAT and bank details.
+// Every invoice shows its issue date, due date, payment reference, VAT (20%, or none when the
+// invoice is set "noVat") and bank details.
 
 import {
-  esc, money, vatOf, fmtDate, eyebrow, masthead, legalFooter, shell, topBar, downloadLink, COPY_SCRIPT, COMPANY,
+  esc, money, vatOf, plusVat, vatRow, fmtDate, eyebrow, masthead, legalFooter, shell, topBar, downloadLink, COPY_SCRIPT, COMPANY,
 } from './shared.js';
 
 export function invoiceTotals(inv) {
@@ -20,7 +21,7 @@ export function invoiceTotals(inv) {
   } else {
     for (const l of inv.lines || []) subtotal += Number(l.amount) || 0;
   }
-  const vat = vatOf(subtotal);
+  const vat = vatOf(subtotal, inv);
   return { rate, hours, subtotal, vat, total: subtotal + vat };
 }
 
@@ -43,6 +44,7 @@ export function renderInvoice(inv, { base, settings, pdf = false }) {
   const from = [COMPANY.name, 'Unit 3 Building B, Green Court', 'Truro Business Park, Threemilestone', 'Truro TR4 9LF', `VAT No. ${COMPANY.vat}`];
 
   const itemised = inv.kind === 'itemised';
+  const vatLabel = vatRow(inv);
   const table = itemised
     ? `<table>
         <thead><tr><th class="w-date">Date</th><th>Description</th><th class="r w-detail">Hours</th><th class="r w-amt">Amount</th></tr></thead>
@@ -54,7 +56,7 @@ export function renderInvoice(inv, { base, settings, pdf = false }) {
           .join('')}</tbody>
         <tfoot>
           <tr><td></td><td>Subtotal</td><td class="r">${t.hours}</td><td class="r">${money(t.subtotal, pennies)}</td></tr>
-          <tr><td></td><td>VAT at 20%</td><td></td><td class="r">${money(t.vat, pennies)}</td></tr>
+          <tr><td></td><td>${vatLabel}</td><td></td><td class="r">${money(t.vat, pennies)}</td></tr>
           <tr class="grand"><td></td><td>Total due</td><td></td><td class="r amt">${money(t.total, pennies)}</td></tr>
         </tfoot>
       </table>`
@@ -65,7 +67,7 @@ export function renderInvoice(inv, { base, settings, pdf = false }) {
           .join('')}</tbody>
         <tfoot>
           <tr><td>Subtotal</td><td class="r">${money(t.subtotal, pennies)}</td></tr>
-          <tr><td>VAT at 20%</td><td class="r">${money(t.vat, pennies)}</td></tr>
+          <tr><td>${vatLabel}</td><td class="r">${money(t.vat, pennies)}</td></tr>
           <tr class="grand"><td>Total due</td><td class="r amt">${money(t.total, pennies)}</td></tr>
         </tfoot>
       </table>`;
@@ -99,7 +101,7 @@ export function renderInvoice(inv, { base, settings, pdf = false }) {
   <section class="sec full" aria-labelledby="h-items">
     <div class="money-head">
       <h2 id="h-items">${eyebrow('Charges')}What this invoice covers</h2>
-      ${itemised ? `<p>${money(t.rate)} per hour + VAT</p>` : inv.quoteNumber ? `<p class="ref">Quote ${esc(inv.quoteNumber)}</p>` : ''}
+      ${itemised ? `<p>${money(t.rate)} per hour${plusVat(inv)}</p>` : inv.quoteNumber ? `<p class="ref">Quote ${esc(inv.quoteNumber)}</p>` : ''}
     </div>
     <div class="table-wrap">${table}</div>
     ${itemised ? '' : (inv.lines || []).filter((l) => l.detail).map((l) => `<p class="note">${esc(l.detail)}</p>`).join('')}

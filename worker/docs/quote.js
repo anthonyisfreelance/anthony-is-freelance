@@ -3,7 +3,7 @@
 // (rate, with optional estimated hours).
 
 import {
-  esc, money, vatOf, fmtDate, today, eyebrow, masthead, legalFooter, shell, topBar, downloadLink, stageBlocks,
+  esc, money, vatOf, plusVat, inclVat, vatRow, fmtDate, today, eyebrow, masthead, legalFooter, shell, topBar, downloadLink, stageBlocks,
   ARROW, ICON_TICK, COMPANY, PAYMENT_DAYS,
 } from './shared.js';
 
@@ -13,7 +13,7 @@ export function quoteTotals(q) {
   let subtotal;
   if (q.pricing?.type === 'fixed') subtotal = Number(q.pricing.fixed) || 0;
   else subtotal = hours * rate;
-  const vat = vatOf(subtotal);
+  const vat = vatOf(subtotal, q);
   return { rate, hours, subtotal, vat, total: subtotal + vat };
 }
 
@@ -25,7 +25,8 @@ export function stageAmounts(q) {
     // The last stage takes any rounding remainder, so the stages always add up to the subtotal.
     const net = i === stages.length - 1 ? subtotal - given : Math.round((subtotal * s.percent) / 100);
     given += net;
-    return { ...s, net, vat: vatOf(net), gross: net + vatOf(net) };
+    const vat = vatOf(net, q);
+    return { ...s, net, vat, gross: net + vat };
   });
 }
 
@@ -33,9 +34,10 @@ export const stageLabel = (s) => `${s.label}, ${s.percent}%`;
 
 export function pricingSummary(q) {
   const t = quoteTotals(q);
-  if (q.pricing?.type === 'fixed') return `Fixed price of ${money(t.subtotal)} + VAT`;
-  if (q.pricing?.type === 'hourly') return `Hourly at ${money(t.rate)} per hour + VAT, invoiced monthly after the work is done`;
-  return `Scoped at ${t.hours} hours, ${money(t.subtotal)} + VAT`;
+  const v = plusVat(q);
+  if (q.pricing?.type === 'fixed') return `Fixed price of ${money(t.subtotal)}${v}`;
+  if (q.pricing?.type === 'hourly') return `Hourly at ${money(t.rate)} per hour${v}, invoiced monthly after the work is done`;
+  return `Scoped at ${t.hours} hours, ${money(t.subtotal)}${v}`;
 }
 
 // The three steps of starting a project, and which one the client is on:
@@ -58,7 +60,7 @@ export function nextSteps(q, { step, depositInvoice } = {}) {
   let three;
   if (!deposit) three = { state: state(3), title: 'Book the kick-off', text: 'We agree dates for each phase and get started.' };
   else if (paid) three = { state: 'complete', title: 'Deposit paid', text: `${depositInvoice.paidAt ? `Paid ${fmtDate(depositInvoice.paidAt, 'long')}. ` : ''}Next, we book the kick-off call.` };
-  else three = { state: state(3), title: 'Pay the deposit', text: `${money(deposit.gross)} including VAT${at === 3 ? ' by bank transfer' : ''}, then we book the kick-off call.` };
+  else three = { state: state(3), title: 'Pay the deposit', text: `${money(deposit.gross)}${inclVat(q)}${at === 3 ? ' by bank transfer' : ''}, then we book the kick-off call.` };
   if (at === 1) three.label = 'Then';
 
   const title = at === 1 ? 'Ready to start' : at === 2 ? 'Sign the contract' : paid ? 'All set' : deposit ? 'Pay the deposit' : 'Signed and ready';
@@ -84,7 +86,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
 
   const scopeLabel = { scoped: 'Scoped at', fixed: 'Pricing', hourly: 'Rate' }[type];
   const scopeValue = { scoped: `${t.hours} hours`, fixed: 'Fixed price', hourly: `${money(t.rate)} per hour` }[type];
-  const totalLabel = type === 'hourly' ? 'Estimate, inc. VAT' : 'Total, inc. VAT';
+  const totalLabel = `${type === 'hourly' ? 'Estimate' : 'Total'}${inclVat(q, true)}`;
 
   const facts = `
   <dl class="facts${t.subtotal ? '' : ' four'}">
@@ -134,7 +136,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   <section class="sec full page-start" aria-labelledby="h-costs">
     <div class="money-head">
       <h2 id="h-costs">${eyebrow('Costs')}Costs and payment</h2>
-      <p>${type === 'fixed' ? 'Fixed price' : `${money(t.rate)} per hour + VAT`}</p>
+      <p>${type === 'fixed' ? 'Fixed price' : `${money(t.rate)} per hour${plusVat(q)}`}</p>
     </div>
     <div class="table-wrap">
       <table>
@@ -142,7 +144,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
         <tbody>${costRows}</tbody>
         ${t.subtotal ? `<tfoot>
           <tr><td>${type === 'hourly' ? 'Estimate' : 'Subtotal'}</td>${showHours ? `<td class="r">${t.hours || ''}</td>` : ''}<td class="r">${money(t.subtotal)}</td></tr>
-          <tr><td>VAT at 20%</td>${showHours ? '<td></td>' : ''}<td class="r">${money(t.vat)}</td></tr>
+          <tr><td>${vatRow(q)}</td>${showHours ? '<td></td>' : ''}<td class="r">${money(t.vat)}</td></tr>
           <tr class="grand"><td>Total</td>${showHours ? '<td></td>' : ''}<td class="r amt">${money(t.total)}</td></tr>
         </tfoot>` : ''}
       </table>
@@ -152,9 +154,9 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     <h3 class="sub-h">Payment stages</h3>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Stage</th><th class="r w-detail">Ex. VAT</th><th class="r w-amt">Inc. VAT</th></tr></thead>
+        <thead><tr><th>Stage</th>${q.noVat ? '' : '<th class="r w-detail">Ex. VAT</th>'}<th class="r w-amt">${q.noVat ? 'Amount' : 'Inc. VAT'}</th></tr></thead>
         <tbody>${stages
-          .map((s) => `<tr><td>${esc(`${stageLabel(s)}, ${s.due.charAt(0).toLowerCase()}${s.due.slice(1)}`)}</td><td class="r">${money(s.net)}</td><td class="r">${money(s.gross)}</td></tr>`)
+          .map((s) => `<tr><td>${esc(`${stageLabel(s)}, ${s.due.charAt(0).toLowerCase()}${s.due.slice(1)}`)}</td>${q.noVat ? '' : `<td class="r">${money(s.net)}</td>`}<td class="r">${money(s.gross)}</td></tr>`)
           .join('')}</tbody>
       </table>
     </div>` : ''}
@@ -192,7 +194,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     ['Hours', hoursNote],
     ['Design only', q.builtBy ? `${q.builtBy} builds the site. Development isn't included.` : "Development isn't included."],
     q.fromClient && ['From you', q.fromClient],
-    ['Payment', `Invoices are payable within ${PAYMENT_DAYS} days by bank transfer. Prices exclude VAT, added at 20%.`],
+    ['Payment', `Invoices are payable within ${PAYMENT_DAYS} days by bank transfer. ${q.noVat ? 'No VAT is charged, as the work is outside the scope of UK VAT.' : 'Prices exclude VAT, added at 20%.'}`],
     ['Contract', 'Accepting this quote opens the standard design services contract, signed online.'],
     q.validUntil && ['Validity', `This quote is valid until ${fmtDate(q.validUntil, 'long')}.`],
     ...(q.smallPrint || []),

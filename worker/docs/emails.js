@@ -12,7 +12,7 @@
 // Mail and iOS; Gmail and Outlook fall back to Arial Narrow / Arial, which keeps the same shape.
 // Images and fonts come from the main site (public/email/, public/fonts/).
 
-import { esc, money, fmtDate, COMPANY, PAYMENT_DAYS } from './shared.js';
+import { esc, money, fmtDate, COMPANY, PAYMENT_DAYS, inclVat } from './shared.js';
 
 const SITE = 'https://anthonyis.uk';
 const BLUE = '#0059FF';
@@ -326,7 +326,7 @@ ${p(`Here's the quote for ${esc(doc.title)}.`)}
 ${facts([
   ['Quote', doc.number],
   ['Valid until', valid],
-  total ? ['Total, inc. VAT', money(total)] : null,
+  total ? [`Total${inclVat(doc, true)}`, money(total)] : null,
 ])}
 ${emailNote ? p(esc(emailNote)) : ''}
 ${button(link, 'Review and accept the quote')}
@@ -341,7 +341,7 @@ export function signedEmail({ base, doc, sig, deposit }) {
   const link = `${base}/quote/${doc.token}/contract/`;
   const steps = deposit
     ? [
-        [`${deposit.label} invoice`, `${money(deposit.gross)} including VAT, sent shortly. Payable within ${PAYMENT_DAYS} days.`],
+        [`${deposit.label} invoice`, `${money(deposit.gross)}${inclVat(doc)}, sent shortly. Payable within ${PAYMENT_DAYS} days.`],
         ['Kick-off call', `Booked once the ${deposit.label.toLowerCase()} is paid.`],
         ['Work begins', 'On the dates in the project schedule.'],
       ]
@@ -372,7 +372,7 @@ ${p("Thanks for signing, I'm really looking forward to getting started. The sign
 ${facts([
   ['Contract', `${doc.number}, ${doc.title}`],
   ['Signed', `${fmtDate(sig.signedAt, 'long')} by ${sig.name}`],
-  deposit ? [`${deposit.label}, inc. VAT`, money(deposit.gross)] : null,
+  deposit ? [`${deposit.label}${inclVat(doc, true)}`, money(deposit.gross)] : null,
 ])}
 ${numbered('What happens next', steps)}
 ${button(link, 'View the signed contract')}
@@ -391,7 +391,7 @@ export function invoiceEmail({ base, doc, total }) {
     subject: `Invoice ${doc.number}: ${project}`,
     text: `Hi ${firstName(c.name)},
 
-Invoice ${doc.number} for ${project} is attached: ${amount} including VAT, due by ${due}.
+Invoice ${doc.number} for ${project} is attached: ${amount}${inclVat(doc)}, due by ${due}.
 
 View the invoice online, with the bank details ready to copy:
 ${link}
@@ -402,7 +402,7 @@ Thanks,
 ${textSig}`,
     html: layout({
       title: `Invoice ${doc.number}`,
-      preheader: `${amount} including VAT, due by ${due}.`,
+      preheader: `${amount}${inclVat(doc)}, due by ${due}.`,
       head: ['Invoice', doc.number],
       body: `${p(`Hi ${esc(firstName(c.name))},`)}
 ${p(`Invoice ${esc(doc.number)} for ${esc(project)} is attached.`)}
@@ -410,7 +410,7 @@ ${facts([
   ['Invoice', doc.number],
   ['Due by', due],
   ['Reference', doc.number],
-  ['Amount due, inc. VAT', amount],
+  [`Amount due${inclVat(doc, true)}`, amount],
 ])}
 ${button(link, 'View the invoice')}
 ${p(`The online version has the bank details ready to copy. Please use <b style="font-family:${DISPLAY};font-weight:500">${esc(doc.number)}</b> as the payment reference.`)}
@@ -476,7 +476,7 @@ export function signedNotice({ base, doc, sig, to, invoice, deposit }) {
   const lines = [
     `${sig.name} (${sig.position}, ${sig.legalName}) signed the contract for ${doc.title}.`,
     `The signed contract and quote are saved in Drive and emailed to ${to.join(', ')} from your Gmail.`,
-    invoice ? `The ${deposit.label.toLowerCase()} invoice ${invoice.number} (${money(deposit.gross, { pennies: true })} inc. VAT) is drafted. Check it and send it from the admin page.` : '',
+    invoice ? `The ${deposit.label.toLowerCase()} invoice ${invoice.number} (${money(deposit.gross, { pennies: true })}${doc.noVat ? ', no VAT' : ' inc. VAT'}) is drafted. Check it and send it from the admin page.` : '',
   ].filter(Boolean);
   return {
     subject: `Signed: ${doc.client?.name} (${doc.number})`,
