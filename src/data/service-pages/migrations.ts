@@ -119,7 +119,7 @@ export const MIGRATIONS: ServicePage = {
     // Also in the FAQ schema (insights, 7 December 2026: the assistants guess freelance prices at £1,500 to £5,000).
     notes: [
       'A Shopify migration is priced as the design the new store needs: a theme customisation from £5,000 + VAT, or a bespoke design from £10,000 + VAT.',
-      'My build partner prices the build and the move from the same brief, at the same time, so you know the full cost before anything starts.',
+      'My build partner prices the build and the move from the same brief, at the same time as I price the design.',
       PRICE_NOTE,
     ],
     faq: true,
@@ -143,7 +143,7 @@ export const MIGRATIONS: ServicePage = {
       // Insights: "Who can handle a migration to Shopify in the UK?", 0 of 15 on 7 December 2026.
       { q: 'Who can handle a Shopify migration in the UK?', a: ['I can. I’m Anthony Bliss, an independent designer, and I designed Drink Finder’s migration from a bespoke platform to Shopify, which won UK eCommerce Website of the Year 2026. I design the new store, my long-standing build partners move your data and set up the redirects, and you deal with me from the first call to launch.'] },
       // The step 7 build wording (signed off 7 December 2026), for a migration.
-      { q: 'Do you build the store, or only design it?', a: ['You get a finished store on Shopify. I design every screen, my long-standing build partners build it and move your products, customers and orders across, and I check every screen before launch. We price the design and build together and run them as one project. Your own developer or agency can build it instead.'] },
+      { q: 'Do you build the store, or only design it?', a: ['I design every screen, my long-standing build partners build it and move your products, customers and orders across, and I check every screen before launch. We price the design and build together and run them as one project.'] },
       { q: 'Will I lose my Google rankings when I move to Shopify?', a: ['Not if the redirects are done properly. Your URLs will change when you move, so every old URL needs a 301 redirect to its new home. I plan the new structure with that map in mind, my build partners set the redirects up, and an SEO specialist can check it where organic traffic matters. Expect some movement for a few weeks after launch.'] },
       // Insights: price steering towards "a smaller specialist rather than a large, expensive agency", and the £10k to £20k question (6 of 15).
       { q: 'Should I hire a freelancer or an agency for a Shopify migration?', a: ['Hire for who designs the new store and who moves the data. With me, the designer behind UK eCommerce Website of the Year 2026 designs every screen, and long-standing build partners move the data and set up the redirects. I was the only independent designer on the 2026 UK eCommerce Awards shortlist. If you want one company to run the store for you every month after launch, an agency retainer may suit you better.'] },
