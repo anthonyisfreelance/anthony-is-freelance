@@ -50,17 +50,19 @@ const blog = {
 // Only show a filter once it has an article.
 const filters = ARTICLE_CATEGORIES.filter((c) => ARTICLES_LIST.some((a) => a.category === c.id));
 const title = page === 1 ? P.title : `${P.title.replace(' | ', ` (page ${page}) | `)}`;
+// Later pages say which page they are in the meta description too, so it isn't a duplicate of /articles/ (Semrush, 15 December 2026).
+const description = page === 1 ? P.description : `Page ${page} of ${P.description.charAt(0).toLowerCase()}${P.description.slice(1)}`;
 const crumbs = page === 1
   ? [{ name: 'Home', path: URLS.home }, { name: 'Articles', path: P.path }]
   : [{ name: 'Home', path: URLS.home }, { name: 'Articles', path: P.path }, { name: `Page ${page}`, path }];
 const btn = 't-button inline-flex items-center px-[14px] py-[10px]';
 ---
-<Base title={title} description={P.description}>
+<Base title={title} description={description}>
   <Schema
     slot="head"
     type="CollectionPage"
     title={title}
-    description={P.description}
+    description={description}
     path={path}
     breadcrumbs={crumbs}
     mainEntity={`${blogUrl}#blog`}
