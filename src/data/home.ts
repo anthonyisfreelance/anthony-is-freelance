@@ -242,7 +242,7 @@ export const FAQS = {
     {
       q: 'How much does a freelance Shopify designer cost?',
       a: [
-        'A store design starts from £5,000 + VAT for a theme customisation and £10,000 + VAT for a bespoke store. Smaller projects, like branding or a CRO project, start from £3,000 + VAT. One call, one brief, one timeline. My build partner and I price your store from the same brief, at the same time, so you know the full cost before anything starts. I design every screen, my long-standing build partners build it, and I check every screen before launch.',
+        'A store design starts from £5,000 + VAT for a theme customisation and £10,000 + VAT for a bespoke store. Smaller projects, like branding or a CRO project, start from £3,000 + VAT. My build partner prices the build from the same brief, at the same time, so you know the full cost of design and build before anything starts. I design every screen, my long-standing build partners build it, and I check every screen before launch.',
         'A theme customisation redesigns inside a premium theme, so the price depends on how far the theme needs pushing and how many templates change. A bespoke design starts from scratch, so it depends on how many page templates and bespoke sections you need, and also whether the brand needs refining first.',
         `Each [service](${URLS.services}) page has more granular details.`,
       ],
@@ -263,7 +263,7 @@ export const FAQS = {
     {
       q: 'Do you build the store as well as design it?',
       a: [
-        `Yes. You get a finished, built store. I design every screen, my long-standing build partners build it, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project. Your own developer or agency can build it instead.`,
+        `Yes. You get a finished, built store. I design every screen, my long-standing build partners build it, and I check every screen before launch. We price the design and build together and run them as one project. Your own developer or agency can build it instead.`,
       ],
     },
     {

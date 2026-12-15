@@ -3,10 +3,10 @@
 // Voice (7 December 2026): first person, as on the rest of the site, and talking to the reader ("you", "your store").
 // It was third person from 27 November ("Anthony", "him"); he found that inconsistent with every other page.
 // The one exception is the hero intro: its first two sentences name him ("Anthony Bliss designs..."), as at launch,
-// because he found that stronger as a brand claim. The intro ends on the step 7 line, "One call, one brief, one timeline." (he found the longer who-builds-it ending odd in the hero; that detail lives in the prices note and the FAQs). No "him" anywhere.
+// because he found that stronger as a brand claim. The intro ends "You get the whole store, designed and built." (he found the longer who-builds-it ending odd in the hero; that detail lives in the prices note and the FAQs). "One call, one brief, one timeline." was cut on 15 December 2026: he said counting lines read as AI. No "him" anywhere.
 // Every line is still a fact from the two case studies: no slogans, nothing that couldn't be checked.
-// Who builds it follows the wording signed off for running order step 7: count the things there is one of
-// (one call, one brief, one timeline, one project), never the quotes. Never "separately", "one quote" or "one invoice".
+// Who builds it: say plainly that the build partner prices from the same brief, at the same time, and that it runs as one project.
+// No counting lists (cut 15 December 2026, he said they read as AI), and never count the quotes. Never "separately", "one quote" or "one invoice".
 //
 // Six rules keep this page off the homepage's broad terms (agreed 27 November 2026):
 //   1. "Designer" always has the sector attached. Never "Shopify designer UK" or "Shopify expert".
@@ -49,7 +49,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     // No eyebrow on sector page H1s: the sector claim is the whole heading (27 November 2026).
     heading: 'Shopify designer for food and drink brands',
     intro:
-      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get the whole store, designed and built. One call, one brief, one timeline.',
+      'Anthony Bliss designs the UK’s best food and drink stores on Shopify, and the judges agree. In 2026 Drink Finder won UK eCommerce Website of the Year and East at Home won UK User Experience of the Year. You get the whole store, designed and built.',
     cta: { label: 'Start a food and drink project', href: '#start-a-project' },
     image: heroImage,
     video: '/video/sectors/food-and-drink-hero',
@@ -180,7 +180,7 @@ export const FOOD_AND_DRINK: SectorPage = {
     ],
     // The quotes and who builds, in the wording agreed for the site on 1 December 2026 (one fixed quote for the design and
     // one for the build, given together; long-standing build partners), in the third person and without naming the developers.
-    note: 'The starting prices here are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. You see the full cost before anything starts, and from there it is one project with one timeline. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
+    note: 'The starting prices here are for the design. My build partner prices the build from the same brief, at the same time, and can join the first call. You see the full cost before anything starts, and we run the design and build as one project. Email runs on Klaviyo, and apps are kept to a minimum. Prices checked November 2026.',
   },
   faqs: {
     eyebrow: 'Food and drink Shopify FAQs',
@@ -195,11 +195,11 @@ export const FOOD_AND_DRINK: SectorPage = {
       },
       {
         q: 'How much does a food and drink Shopify website cost?',
-        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. One call, one brief, one timeline. My build partner and I price your store from the same brief, at the same time, so you know the full cost before anything starts.'],
+        a: ['Design starts from £5,000 + VAT for a theme customisation or a Shopify migration, and £10,000 + VAT for a bespoke store. My build partner prices the build from the same brief, at the same time, so you know the full cost of design and build before anything starts.'],
       },
       {
         q: 'Should a food and drink brand hire a freelancer or an agency?',
-        a: ['Hire for who designs the screens. I design every screen myself, my long-standing build partners build it, and I check every screen before launch. We scope it together, price it together and run it together, so for you it is one project. I was the only independent designer on the 2026 UK eCommerce Awards shortlist and came away with two wins. Agencies also bring me in to lead the design on their own projects.'],
+        a: ['Hire for who designs the screens. I design every screen myself, my long-standing build partners build it, and I check every screen before launch. We price the design and build together and run them as one project. I was the only independent designer on the 2026 UK eCommerce Awards shortlist and came away with two wins. Agencies also bring me in to lead the design on their own projects.'],
       },
       {
         q: 'Can a store migrate to Shopify without losing its regulars?',
