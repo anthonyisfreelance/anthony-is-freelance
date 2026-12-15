@@ -54,8 +54,11 @@ const person = {
   sameAs: ENTITY.sameAs,
 };
 
+// Both types: Organization so tools that look for an Organization on the homepage find it (Ahrefs AI
+// Discoverability, 15 December 2026), and the same type the inner pages give this @id; ProfessionalService
+// for the local business details.
 const business = {
-  '@type': 'ProfessionalService',
+  '@type': ['Organization', 'ProfessionalService'],
   '@id': b.id,
   name: b.name,
   legalName: b.legalName,
