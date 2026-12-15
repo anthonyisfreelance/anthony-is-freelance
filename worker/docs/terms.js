@@ -7,7 +7,7 @@
 // in the terms; the confidential-project option is removed; clause 3 reworded around keeping work
 // in scope; clause 14.4 trimmed to what the law requires.
 
-export const CONTRACT_VERSION = '1.1, November 2026';
+export const CONTRACT_VERSION = '1.2, December 2026';
 
 const lowerFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
@@ -38,7 +38,9 @@ export function termsFor(q = {}) {
       'The Designer decides how, when and where the Services are carried out, and provides its own equipment, software and workspace.',
     ]],
     ['Fees and Payment', [
-      'Fees are set out in the Quote. All fees exclude VAT, which is added at the UK rate.',
+      q.noVat
+        ? 'Fees are set out in the Quote. The Services are outside the scope of UK VAT, so no VAT is charged.'
+        : 'Fees are set out in the Quote. All fees exclude VAT, which is added at the UK rate.',
       pricing,
       'Payment stages are set out in the Quote. Any deposit books the project in, so it is payable before work begins and is non-refundable.',
       'Invoices are payable within 14 days of the invoice date by bank transfer to the account shown on the invoice, quoting the invoice number.',

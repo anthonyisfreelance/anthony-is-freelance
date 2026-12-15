@@ -32,7 +32,16 @@ export function money(pence, { pennies = false } = {}) {
     maximumFractionDigits: 2,
   })}`;
 }
-export const vatOf = (pence) => Math.round(pence * VAT_RATE);
+// A document set "noVat": true is outside the scope of UK VAT (a client outside the UK, confirmed
+// with the accountant): no VAT is added and the wording drops "+ VAT". Invoices drafted from such a
+// quote carry the flag on.
+export const vatOf = (pence, doc) => (doc?.noVat ? 0 : Math.round(pence * VAT_RATE));
+// " + VAT" after a price, or nothing when no VAT applies.
+export const plusVat = (doc) => (doc?.noVat ? '' : ' + VAT');
+// " including VAT" / ", inc. VAT" after a total, or nothing when no VAT applies.
+export const inclVat = (doc, short = false) => (doc?.noVat ? '' : short ? ', inc. VAT' : ' including VAT');
+// The VAT row in a costs table.
+export const vatRow = (doc) => (doc?.noVat ? 'VAT, outside the scope of UK VAT' : 'VAT at 20%');
 
 const TZ = 'Europe/London';
 export function fmtDate(iso, style = 'short') {

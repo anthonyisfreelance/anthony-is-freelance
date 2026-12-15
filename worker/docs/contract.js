@@ -5,7 +5,7 @@
 
 import {
   esc, money, fmtDate, fmtDateTime, today, eyebrow, masthead, legalFooter, shell, topBar, backLink, downloadLink,
-  stageBlocks, STAGE_CSS, ARROW, COMPANY,
+  stageBlocks, STAGE_CSS, ARROW, COMPANY, plusVat,
 } from './shared.js';
 import { quoteTotals, stageAmounts, stageLabel, pricingSummary, nextSteps, afterSigningAction } from './quote.js';
 import { termsFor, OPTIONAL, OPTIONAL_NAMES, CONTRACT_VERSION } from './terms.js';
@@ -47,9 +47,9 @@ export function scheduleRows(q) {
     ['Start date', c.startDate ? fmtDate(c.startDate, 'long') : 'Agreed at the project kick-off'],
     ['Pricing', pricingSummary(q)],
     ['Payment stages', stages.length
-      ? stages.map((st) => `${stageLabel(st)}: ${money(st.net)} + VAT, ${st.due.charAt(0).toLowerCase()}${st.due.slice(1)}`).join('. ')
+      ? stages.map((st) => `${stageLabel(st)}: ${money(st.net)}${plusVat(q)}, ${st.due.charAt(0).toLowerCase()}${st.due.slice(1)}`).join('. ')
       : 'Invoiced monthly, after the work is done'],
-    ['Hourly rate', `${money(t.rate)} per hour + VAT`],
+    ['Hourly rate', `${money(t.rate)} per hour${plusVat(q)}`],
     ['Amends', c.revisionRounds || 'Two rounds of amends'],
     ['Completion point', c.completionPoint || 'Delivery of the final designs'],
     ['Additional terms', opt || 'None'],

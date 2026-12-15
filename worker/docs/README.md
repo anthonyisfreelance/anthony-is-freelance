@@ -143,8 +143,11 @@ Quote:
 }
 ```
 
-Money is in pence. VAT is always 20%. Optional contract clauses: A third-party development,
-B contractor status, C competitor restriction.
+Money is in pence. VAT is 20%, unless the quote sets `"noVat": true` for work outside the scope of
+UK VAT (a US client, confirmed by the accountant in December 2026). Then the quote, contract,
+invoices and emails charge no VAT and drop "+ VAT", and invoices drafted from the quote carry the
+flag. Optional contract clauses: A third-party development, B contractor status, C competitor
+restriction.
 
 House rules for every quote:
 

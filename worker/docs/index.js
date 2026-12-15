@@ -26,7 +26,7 @@
 // limits per IP, POSTs only from this site, signing only from the client's own email domain with a
 // one-time code, admin login by emailed code with a notice on every login, and a Withdraw switch.
 
-import { esc, money, fmtDateTime, today, addDays, shell, masthead, eyebrow, COMPANY, PAYMENT_DAYS } from './shared.js';
+import { esc, money, fmtDateTime, today, addDays, shell, masthead, eyebrow, COMPANY, PAYMENT_DAYS, plusVat } from './shared.js';
 import { renderQuote, quoteTotals, stageAmounts, stageLabel } from './quote.js';
 import { renderContract, signedContractPage, fingerprintSource } from './contract.js';
 import { renderInvoice, invoiceTotals } from './invoice.js';
@@ -367,6 +367,7 @@ async function createStageInvoice(env, quote, index) {
     title: quote.title,
     project: quote.title,
     kind: 'stage',
+    ...(quote.noVat ? { noVat: true } : {}),
     rate: quote.pricing?.rate || 8000,
     quoteToken: quote.token,
     quoteNumber: quote.number,
@@ -381,7 +382,7 @@ async function createStageInvoice(env, quote, index) {
     },
     lines: [{
       description: stageLabel(stage),
-      detail: `${stage.percent}% of the ${money(quoteTotals(quote).subtotal)} + VAT project total, ${stage.due.charAt(0).toLowerCase()}${stage.due.slice(1)}. Quote ${quote.number}.`,
+      detail: `${stage.percent}% of the ${money(quoteTotals(quote).subtotal)}${plusVat(quote)} project total, ${stage.due.charAt(0).toLowerCase()}${stage.due.slice(1)}. Quote ${quote.number}.`,
       amount: stage.net,
     }],
     state: { status: 'draft', createdAt: new Date().toISOString() },
