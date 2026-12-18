@@ -110,7 +110,7 @@ export const BRANDS = {
 
 export const SERVICES = {
   eyebrow: 'Shopify website design services',
-  heading: 'One designer, eight ways to help your store.',
+  heading: 'Where I can help your store.',
   link: { label: 'View all Shopify design services', href: URLS.services },
   // One line each, so it sits on one line at 375px.
   items: [
