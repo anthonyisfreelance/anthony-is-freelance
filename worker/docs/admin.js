@@ -4,6 +4,7 @@
 import { esc, money, fmtDate, eyebrow, masthead, shell, today, taxYear, COPY_SCRIPT } from './shared.js';
 import { quoteTotals, stageAmounts } from './quote.js';
 import { invoiceTotals } from './invoice.js';
+import { reminderDate } from './reminders.js';
 
 // Layout follows the Figma admin page: every row shares one set of column widths, so each column
 // starts on the same line, and the buttons run Open, the next step (blue), other actions, then the
@@ -303,7 +304,10 @@ function statusOf(d) {
     return ['draft', 'Draft'];
   }
   if (s.status === 'paid') return ['paid', `Paid ${fmtDate(s.paidAt)}`];
-  if (s.sentAt && d.due && d.due < new Date().toISOString().slice(0, 10)) return ['overdue', `Overdue, due ${fmtDate(d.due)}`];
+  if (s.sentAt && d.due && d.due < today()) {
+    const note = s.reminderSentAt ? `, reminder sent ${fmtDate(s.reminderSentAt)}` : s.noReminder ? ', no reminder' : `, reminder ${fmtDate(reminderDate(d.due))}`;
+    return ['overdue', `Overdue, due ${fmtDate(d.due)}${note}`];
+  }
   if (s.viewedAt) return ['viewed', `Viewed ${fmtDate(s.viewedAt)}`];
   if (s.sentAt) return ['sent', `Sent ${fmtDate(s.sentAt)}`];
   return ['draft', 'Draft'];
@@ -352,7 +356,15 @@ function docActions(d, base) {
     return { primary: '', more: [openLink(link, 'Open quote', 'textbtn'), contract, copyLink(link)] };
   }
   if (!s.sentAt) return { primary: btn(d, 'send-invoice', 'Send invoice', { kind: PRIMARY, extra: `${SEND_WAIT}${checkSend(d)}` }), more: [open, copyLink(link), withdraw] };
-  if (s.status !== 'paid') return { primary: btn(d, 'mark-paid', 'Mark paid', { kind: PRIMARY, extra: 'data-wait="Marking as paid…"' }), more: [open, btn(d, 'send-invoice', 'Send again', { kind: 'textbtn', extra: `data-wait="Emailing it again…"${checkSend(d)}` }), copyLink(link), withdraw] };
+  if (s.status !== 'paid') {
+    // The one overdue reminder (reminders.js) can be stopped, or sent now once the invoice is due.
+    const reminder = s.reminderSentAt ? ''
+      : s.noReminder ? btn(d, 'allow-reminder', 'Send the reminder after all', { kind: 'textbtn', extra: 'data-wait="Saving…"' })
+      : btn(d, 'no-reminder', "Don't send a reminder", { kind: 'textbtn', extra: 'data-wait="Saving…"' });
+    const now = !s.reminderSentAt && !s.noReminder && d.due && d.due < today()
+      ? btn(d, 'send-reminder', 'Send the reminder now', { kind: 'textbtn', extra: `data-wait="Emailing the reminder from your Gmail…"${checkSend(d)}` }) : '';
+    return { primary: btn(d, 'mark-paid', 'Mark paid', { kind: PRIMARY, extra: 'data-wait="Marking as paid…"' }), more: [open, now, btn(d, 'send-invoice', 'Send again', { kind: 'textbtn', extra: `data-wait="Emailing it again…"${checkSend(d)}` }), reminder, copyLink(link), withdraw] };
+  }
   return { primary: '', more: [open, copyLink(link)] };
 }
 
