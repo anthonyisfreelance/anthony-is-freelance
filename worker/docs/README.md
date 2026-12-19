@@ -78,6 +78,22 @@ link is unguessable. Every document is one A4 sheet, the same on screen and in t
 5. Anthony checks the invoice and presses **Send invoice**: the PDF goes into Invoices > `26:27`
    (tax year ends 31 January) and to the client. Later stages are one click each from the admin page.
 
+## Overdue reminders
+
+`reminders.js`, run by the worker's cron. Each unpaid invoice gets one gentle reminder, on the first
+working day after its due date, at 9:30am UK time, to the same addresses as the invoice, with the PDF
+attached again. Working days skip weekends and bank holidays in England and Wales, and nothing goes
+from 24 December to 1 January (those wait for the first working day of January). There is no
+reminder before the due date and never a second one.
+
+- Mark paid stops it. In admin, an overdue row shows the reminder date, or when it went.
+- The invoice's ··· menu has "Don't send a reminder" (undo with "Send the reminder after all") and,
+  once overdue, "Send the reminder now".
+- The invoice records `state.reminderSentAt` (and `state.noReminder` when switched off).
+- Set `DOCS_REMINDERS` to `off` in Cloudflare to stop all reminders.
+- Client emails greet a shared mailbox ("Accounts", "Accounts Payable", "Finance" and the like) with
+  "Hello," rather than by that name (`greeting` in `emails.js`).
+
 ## Settings
 
 Worker (Cloudflare dashboard > Worker > Settings > Variables and secrets). Add them as secrets:

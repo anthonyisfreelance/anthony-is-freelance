@@ -26,7 +26,7 @@
 // limits per IP, POSTs only from this site, signing only from the client's own email domain with a
 // one-time code, admin login by emailed code with a notice on every login, and a Withdraw switch.
 
-import { esc, money, fmtDateTime, today, addDays, shell, masthead, eyebrow, COMPANY, PAYMENT_DAYS, plusVat } from './shared.js';
+import { esc, money, fmtDate, fmtDateTime, today, addDays, shell, masthead, eyebrow, COMPANY, PAYMENT_DAYS, plusVat } from './shared.js';
 import { renderQuote, quoteTotals, stageAmounts, stageLabel } from './quote.js';
 import { renderContract, signedContractPage, fingerprintSource } from './contract.js';
 import { renderInvoice, invoiceTotals } from './invoice.js';
@@ -34,6 +34,7 @@ import { renderAdmin, renderLogin } from './admin.js';
 import { renderLeads, leadAction, newLead, leadFileName, isLead, expired, replyDefaults } from './leads.js';
 import { getDoc, putDoc, createDoc, listDocs, removeLead, getSettings, savePdf, sendEmail, nextInvoiceSeq, BridgeError } from './bridge.js';
 import { renderPdfs, toBase64 } from './pdf.js';
+import { sendReminder, reminderDate } from './reminders.js';
 import { resend } from './mail.js';
 import { seal, unseal, hmac, sha256Hex, newCode, newToken, getCookie, cookie, same } from './auth.js';
 import { page as html, headers, allowed, codeAllowed, cachedPdf } from './security.js';
@@ -582,6 +583,22 @@ async function admin(request, env, url, parts, ctx) {
       if (doc.state) delete doc.state.withdrawnAt;
       await putDoc(env, doc);
       return json({ ok: true, message: `${doc.number} restored. Its link works again.` });
+    }
+    case 'no-reminder':
+    case 'allow-reminder': {
+      if (doc.type !== 'invoice') break;
+      const off = body.action === 'no-reminder';
+      doc.state = { ...(doc.state || {}), noReminder: off };
+      if (!off) delete doc.state.noReminder;
+      await putDoc(env, doc);
+      return json({ ok: true, message: off ? `No reminder will be sent for ${doc.number}.` : `${doc.number} will get its reminder on ${fmtDate(reminderDate(doc.due), 'long')}, or the next morning if that has passed.` });
+    }
+    case 'send-reminder': {
+      if (doc.type !== 'invoice' || !doc.state?.sentAt || doc.state.status === 'paid') break;
+      if (doc.state.reminderSentAt) return json({ ok: false, error: `The reminder for ${doc.number} has already gone.` }, 409);
+      if (!doc.client?.contact?.email) return json({ ok: false, error: 'This invoice has no client email (client.contact.email).' }, 400);
+      await sendReminder(env, doc, { base });
+      return json({ ok: true, message: `Reminder for ${doc.number} sent from your Gmail.` });
     }
     case 'mark-paid': {
       if (doc.type !== 'invoice') break;

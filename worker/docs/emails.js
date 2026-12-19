@@ -35,6 +35,16 @@ export const PERSON = {
 
 export const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || 'there';
 
+// The greeting on client emails. A shared mailbox has no person behind it, so "Accounts",
+// "Accounts Payable" or accounts@… gets "Hello," rather than "Hi Accounts," (Anthony,
+// 19 December 2026: there isn't anyone called Accounts).
+const ROLE = /^(accounts?|accounts? payable|ap|finance|billing|invoices?|admin|info|hello|team|office|enquiries|sales|support|payments?|purchasing|bookkeeping)$/i;
+export function greeting(c = {}) {
+  const name = String(c.name || '').trim();
+  if (!name || ROLE.test(name) || ROLE.test(firstName(name))) return 'Hello,';
+  return `Hi ${firstName(name)},`;
+}
+
 /* ---------- Building blocks ---------- */
 
 // layout, p, note, facts, codeBlock, button, signOff, firstName, textSig and DISPLAY are also used by
@@ -304,7 +314,7 @@ export function quoteEmail({ base, doc, total }) {
   const emailNote = String(doc.emailNote || '').trim();
   return {
     subject: `Your quote: ${doc.title}`,
-    text: `Hi ${firstName(c.name)},
+    text: `${greeting(c)}
 
 Here's the quote for ${doc.title}.
 
@@ -321,7 +331,7 @@ ${textSig}`,
       title: `Quote: ${doc.title}`,
       preheader: `Review the quote and sign the contract online. Valid until ${valid}.`,
       head: ['Quote', doc.number],
-      body: `${p(`Hi ${esc(firstName(c.name))},`)}
+      body: `${p(esc(greeting(c)))}
 ${p(`Here's the quote for ${esc(doc.title)}.`)}
 ${facts([
   ['Quote', doc.number],
@@ -352,7 +362,7 @@ export function signedEmail({ base, doc, sig, deposit }) {
       ];
   return {
     subject: `Signed contract: ${doc.title}`,
-    text: `Hi ${firstName(sig.name)},
+    text: `${greeting(sig)}
 
 Thanks for signing, I'm really looking forward to getting started. The signed contract and the quote are attached for your records.
 
@@ -367,7 +377,7 @@ ${textSig}`,
       title: `Signed contract: ${doc.title}`,
       preheader: 'The signed contract and quote are attached for your records.',
       head: ['Contract', 'Signed'],
-      body: `${p(`Hi ${esc(firstName(sig.name))},`)}
+      body: `${p(esc(greeting(sig)))}
 ${p("Thanks for signing, I'm really looking forward to getting started. The signed contract and the quote are attached for your records.")}
 ${facts([
   ['Contract', `${doc.number}, ${doc.title}`],
@@ -389,7 +399,7 @@ export function invoiceEmail({ base, doc, total }) {
   const project = doc.project || doc.title;
   return {
     subject: `Invoice ${doc.number}: ${project}`,
-    text: `Hi ${firstName(c.name)},
+    text: `${greeting(c)}
 
 Invoice ${doc.number} for ${project} is attached: ${amount}${inclVat(doc)}, due by ${due}.
 
@@ -404,7 +414,7 @@ ${textSig}`,
       title: `Invoice ${doc.number}`,
       preheader: `${amount}${inclVat(doc)}, due by ${due}.`,
       head: ['Invoice', doc.number],
-      body: `${p(`Hi ${esc(firstName(c.name))},`)}
+      body: `${p(esc(greeting(c)))}
 ${p(`Invoice ${esc(doc.number)} for ${esc(project)} is attached.`)}
 ${facts([
   ['Invoice', doc.number],
@@ -414,6 +424,48 @@ ${facts([
 ])}
 ${button(link, 'View the invoice')}
 ${p(`The online version has the bank details ready to copy. Please use <b style="font-family:${DISPLAY};font-weight:500">${esc(doc.number)}</b> as the payment reference.`)}
+${signOff()}`,
+    }),
+  };
+}
+
+// The one reminder for an unpaid invoice, sent on the first working day after it falls due
+// (reminders.js). Gentle on purpose: no late-payment wording.
+export function reminderEmail({ base, doc, total }) {
+  const c = doc.client?.contact || {};
+  const link = `${base}/invoice/${doc.token}/`;
+  const due = fmtDate(doc.due, 'long');
+  const amount = money(total, { pennies: true });
+  return {
+    subject: `Reminder: invoice ${doc.number} was due on ${due}`,
+    text: `${greeting(c)}
+
+Just a gentle reminder that invoice ${doc.number} for ${amount}${inclVat(doc)} was due on ${due}.
+
+View the invoice online, with the bank details ready to copy:
+${link}
+
+Please use ${doc.number} as the payment reference. There's a PDF copy attached.
+
+If you've already paid, please ignore this email.
+
+Thanks,
+${textSig}`,
+    html: layout({
+      title: `Reminder: invoice ${doc.number}`,
+      preheader: `${amount}${inclVat(doc)}, due on ${due}. If you've already paid, please ignore this email.`,
+      head: ['Invoice', doc.number],
+      body: `${p(esc(greeting(c)))}
+${p(`Just a gentle reminder that invoice ${esc(doc.number)} was due on ${esc(due)}.`)}
+${facts([
+  ['Invoice', doc.number],
+  ['Due', due],
+  ['Reference', doc.number],
+  [`Amount due${inclVat(doc, true)}`, amount],
+])}
+${button(link, 'View the invoice')}
+${p(`The online version has the bank details ready to copy. Please use <b style="font-family:${DISPLAY};font-weight:500">${esc(doc.number)}</b> as the payment reference.`)}
+${p("If you've already paid, please ignore this email.")}
 ${signOff()}`,
     }),
   };

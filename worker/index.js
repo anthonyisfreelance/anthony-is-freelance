@@ -20,6 +20,7 @@
 import { enquiry } from './enquiry.js';
 import { docs, adminSession } from './docs/index.js';
 import { insights, insightsSession, insightsCron } from './insights/index.js';
+import { remindersCron } from './docs/reminders.js';
 
 // Pages removed for good: a 410 tells Google they're gone on purpose, so they drop out quickly.
 // Every path here must also be in run_worker_first in wrangler.jsonc, or the worker never sees it.
@@ -86,9 +87,11 @@ export default {
     return env.ASSETS.fetch(request);
   },
 
-  // Every minute (wrangler.jsonc triggers): the insights run queue and weekly runs.
+  // Every minute (wrangler.jsonc triggers): the insights run queue and weekly runs, and the overdue
+  // invoice reminders (worker/docs/reminders.js, which only acts at 9:30am UK on working days).
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(insightsCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[insights] cron', e)));
+    ctx.waitUntil(remindersCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[docs] reminders', e)));
   },
 };
 

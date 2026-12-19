@@ -11,7 +11,7 @@ import { renderContract, signedContractPage } from './contract.js';
 import { renderInvoice, invoiceTotals } from './invoice.js';
 import { renderAdmin } from './admin.js';
 import { renderLeads, newLead, replyDefaults, NEWS_WORDING } from './leads.js';
-import { enquiryReceivedEmail, enquiryNotice, leadReplyEmail, quoteEmail, signedEmail, invoiceEmail, signCodeEmail, loginCodeEmail, loginNotice, signedNotice, signatureHtml, PERSON } from './emails.js';
+import { enquiryReceivedEmail, enquiryNotice, leadReplyEmail, quoteEmail, signedEmail, invoiceEmail, reminderEmail, signCodeEmail, loginCodeEmail, loginNotice, signedNotice, signatureHtml, PERSON } from './emails.js';
 
 export const SAMPLE_QUOTE = 'SAMPLEquote';
 const SIGNED = 'SAMPLEsigned';
@@ -266,6 +266,7 @@ const SAMPLES = [
   { slug: 'email-quote', group: 'Emails', label: 'Quote email', note: 'To the client, from your Gmail, with the PDF attached.', email: () => quoteEmail({ base: sampleBase, doc: quote(), total: quoteTotals(quote()).total }) },
   { slug: 'email-signed', group: 'Emails', label: 'Signed contract email', note: 'To the client, with both PDFs attached.', email: () => signedEmail({ base: sampleBase, doc: signedQuote(), sig: signedQuote().state.signature, deposit: stageAmounts(signedQuote())[0] }) },
   { slug: 'email-invoice', group: 'Emails', label: 'Invoice email', note: 'To the client, with the PDF attached.', email: () => invoiceEmail({ base: sampleBase, doc: invoice(), total: invoiceTotals(invoice()).total }) },
+  { slug: 'email-reminder', group: 'Emails', label: 'Overdue reminder', note: 'The one reminder, on the first working day after the invoice falls due, with the PDF attached again. Not sent from 24 December to 1 January.', email: () => reminderEmail({ base: sampleBase, doc: invoice(), total: invoiceTotals(invoice()).total }) },
   { slug: 'email-code', group: 'Emails', label: 'Signing code', note: 'To the person signing.', email: () => signCodeEmail({ code: '482915', name: CLIENT.contact.name, doc: quote() }) },
   { slug: 'email-login', group: 'Emails', label: 'Admin login code', note: 'To you.', email: () => loginCodeEmail({ code: '730164', ip: '192.0.2.10', place: 'Truro, GB' }) },
   { slug: 'email-login-notice', group: 'Emails', label: 'New login notice', note: 'To you, after each admin login.', email: () => loginNotice({ when: '13 November 2026, 09:12 GMT', ip: '192.0.2.10', place: 'Truro, GB', ua: 'Chrome on macOS' }) },
