@@ -97,6 +97,7 @@ export const MIGRATIONS: ServicePage = {
       caption: 'Who does what in a Shopify migration',
       head: ['Task', 'Who'],
       rows: [
+        ['Who you deal with, from the first call to launch', 'Me'],
         ['UX review and new store design', 'Me'],
         ['Navigation, collections and URL structure', 'Me, with my build partners'],
         ['Products, customers and order history moved across', 'My build partners'],
@@ -144,7 +145,6 @@ export const MIGRATIONS: ServicePage = {
       { q: 'Who can handle a Shopify migration in the UK?', a: ['I can. I’m Anthony Bliss, an independent designer, and I designed Drink Finder’s migration from a bespoke platform to Shopify, which won UK eCommerce Website of the Year 2026. I design the new store, my long-standing build partners move your data and set up the redirects, and you deal with me from the first call to launch.'] },
       // The step 7 build wording (signed off 7 December 2026), for a migration.
       { q: 'Do you build the store, or only design it?', a: ['I design every screen, my long-standing build partners build it and move your products, customers and orders across, and I check every screen before launch. We price the design and build together and run them as one project.'] },
-      { q: 'Will I lose my Google rankings when I move to Shopify?', a: ['Not if the redirects are done properly. Your URLs will change when you move, so every old URL needs a 301 redirect to its new home. I plan the new structure with that map in mind, my build partners set the redirects up, and an SEO specialist can check it where organic traffic matters. Expect some movement for a few weeks after launch.'] },
       // Insights: price steering towards "a smaller specialist rather than a large, expensive agency", and the £10k to £20k question (6 of 15).
       { q: 'Should I hire a freelancer or an agency for a Shopify migration?', a: ['Hire for who designs the new store and who moves the data. With me, the designer behind UK eCommerce Website of the Year 2026 designs every screen, and long-standing build partners move the data and set up the redirects. I was the only independent designer on the 2026 UK eCommerce Awards shortlist. If you want one company to run the store for you every month after launch, an agency retainer may suit you better.'] },
       { q: 'Should I redesign when I migrate, or move first?', a: ['Redesign on the way. Moving like-for-like and redesigning later means two launches, two rounds of risk to your rankings, and paying twice for the same templates.'] },
@@ -192,11 +192,32 @@ export const MIGRATIONS: ServicePage = {
       flip: true, // photo on the left, to mix it up (Anthony, 10 December 2026)
       link: { label: 'Drink Finder case study', href: URLS.caseStudies.drinkFinder },
     },
+    // Moved out of the FAQ list into its own section (service pages test, step 10, 21 December 2026). Laid out as the
+    // first section, a short answer then titled points, so it reads as one of the page's main questions. No figure and
+    // no recovery time: the page has no rankings proof. Every point is a fact already on the page (process, who does what).
+    {
+      kind: 'text',
+      after: 'included',
+      id: 'google-rankings',
+      eyebrow: 'Shopify migration SEO',
+      heading: 'Will I lose my Google rankings when I move to Shopify?',
+      paragraphs: [
+        "A Shopify migration won't cost you your Google rankings if the redirects are done properly. Your URLs will change when you move, so every old URL needs a 301 redirect to its new home.",
+      ],
+      list: [
+        { title: 'The new structure is planned around the map.', body: 'I plan the new navigation and collections first, with the redirect map in mind.' },
+        { title: 'My build partners set the redirects up.', body: 'Every old URL gets its 301, and the redirects are tested before the switch.' },
+        { title: 'An SEO specialist checks it where it matters.', body: 'If your store relies on organic traffic, I can introduce an SEO specialist to check it before and after launch.' },
+      ],
+      outro: ['Expect some movement for a few weeks after launch.'],
+      faq: true,
+    },
     {
       kind: 'text',
       after: 'included',
       id: 'rebuild-or-move',
-      eyebrow: 'Rebuild or move across',
+      // Was 'Rebuild or move across'. The service's own phrase, in no visible copy before (service pages test, step 10, 21 December 2026).
+      eyebrow: 'Shopify migration design',
       heading: 'Do I have to rebuild my store to move to Shopify?',
       paragraphs: [
         "Your products, customers and order history move across. Your design doesn't. Shopify runs on themes, so the templates from your old platform can't come with you, and the storefront is rebuilt either way.",
