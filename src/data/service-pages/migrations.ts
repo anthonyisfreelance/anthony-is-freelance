@@ -35,7 +35,8 @@ export const MIGRATIONS: ServicePage = {
   hero: {
     eyebrow: 'Shopify migration',
     // Keyword eyebrow first in the H1, then a claim the big line carries by itself (9 December 2026). Drink Finder was a migration and won it.
-    heading: 'The Shopify migration that won Website of the Year.',
+    // 21 December 2026, Anthony: 'The Shopify migration that won Website of the Year.' read like a case study header. The line now talks to the owner.
+    heading: 'Move to Shopify with the designer behind Website of the Year.',
     intro:
       // Talks to the owner (Anthony, 10 December 2026: the old intro read like a summary of the page). The definition lives in the FAQs.
       'Your old platform is holding the store back, and moving feels like a risk. I design your new Shopify store around how your customers shop, so the move fixes what held you back. My long-standing build partners bring your products, customers and orders across from WooCommerce, Magento, Wix or a bespoke build, and redirect every old link. Your old store keeps trading until launch day. That’s how Drink Finder moved to Shopify, and it won UK eCommerce Website of the Year 2026.',
@@ -109,7 +110,7 @@ export const MIGRATIONS: ServicePage = {
     },
   },
   testimonial: {
-    heading: 'East West Apparel on their move to Shopify. Moved, and selling more.',
+    heading: 'East West Apparel on their move to Shopify.',
     quote:
       'Ant was great to work with, personable, very professional, accommodating, punctual, creative and intune. I am very pleased with the outcome of our website and the increase in sales because of it. I highly recommend working with him and intend to do so when the time is right again.',
     cite: 'Jamie Lee, Owner, East West Apparel',
@@ -158,7 +159,7 @@ export const MIGRATIONS: ServicePage = {
       kind: 'text',
       after: 'included',
       id: 'move-without-losing-sales',
-      eyebrow: 'Moving to Shopify without losing sales',
+      eyebrow: 'Shopify migration planning', // was 'Moving to Shopify without losing sales', which repeated the heading (21 December 2026)
       heading: 'How do I move my store to Shopify without losing sales?',
       paragraphs: [
         "Sales lost in a migration are usually lost in three places: old links that stop working, regulars who can't find what they used to buy, and a store that goes quiet while the move happens. I plan for all three before any design starts.",
@@ -236,7 +237,7 @@ export const MIGRATIONS: ServicePage = {
       kind: 'problems',
       after: 'proof',
       id: 'problems',
-      eyebrow: 'Shopify migration problems, solved',
+      eyebrow: 'Shopify migration UX', // was 'Shopify migration problems, solved' (21 December 2026)
       heading: 'What is your old platform costing you?',
       intro: 'A migration is the moment to fix what customers disliked about the old store. Eight problems the old platforms had, and what I designed to fix each one.',
       items: [
