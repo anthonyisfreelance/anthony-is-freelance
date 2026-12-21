@@ -126,6 +126,8 @@ export async function docs(request, env, ctx) {
     }
 
     if (doc.type === 'quote') {
+      // A quote sent for review (doc.forReview) has no contract to open until accepting is switched on.
+      if (doc.forReview && !doc.state?.signedAt && rest.startsWith('contract')) return Response.redirect(`${base}/quote/${token}/`, 302);
       // Pressing Accept on the quote opens the contract: the first time the client does, note it.
       if (rest === 'contract' && !isAdmin && doc.state?.sentAt && !doc.state.acceptedAt && !doc.state.signedAt) {
         doc.state.acceptedAt = new Date().toISOString();
@@ -247,6 +249,7 @@ async function sign(request, env, url, token, step) {
   }
 
   if (signed) return json({ ok: false, error: 'This contract is already signed.' }, 409);
+  if (doc.forReview) return json({ ok: false, error: `This quote is for review and can't be accepted yet. Please email ${COMPANY.email}.` }, 409);
   if (doc.validUntil && doc.validUntil < today()) return json({ ok: false, error: `This quote has expired. Please email ${COMPANY.email}.` }, 410);
 
   if (step === 'code') {
@@ -523,16 +526,34 @@ async function admin(request, env, url, parts, ctx) {
       if (doc.type !== 'quote') break;
       const c = doc.client?.contact || {};
       if (!c.email) return json({ ok: false, error: 'This quote has no client email (client.contact.email).' }, 400);
-      doc.state = { ...(doc.state || {}), status: 'sent', sentAt: doc.state?.sentAt || now };
-      const [bytes] = await renderPdfs(env, [renderQuote(doc, { base, pdf: true })]);
-      const file = await savePdf(env, { kind: 'quote', name: `${fileBase(doc, 'Quote')}.pdf`, base64: toBase64(bytes) });
+      if (doc.sendVia) return json({ ok: false, error: `This quote goes out in the same email as ${doc.sendVia}. Send that one.` }, 400);
+      // Quotes that go out together (doc.sendWith lists the other quotes' tokens): one email, with
+      // every PDF attached. Each must be an open quote for the same contact.
+      const others = [];
+      for (const t of doc.sendWith || []) {
+        const o = await getDoc(env, String(t), { fresh: true });
+        if (!o || o.deleted || o.type !== 'quote') return json({ ok: false, error: 'A quote listed in sendWith was not found.' }, 400);
+        if (o.state?.withdrawnAt || o.state?.signedAt) return json({ ok: false, error: `${o.number} is withdrawn or signed, so it can't go out with this quote.` }, 400);
+        if (String(o.client?.contact?.email || '').toLowerCase() !== String(c.email).toLowerCase()) return json({ ok: false, error: `${o.number} is for a different contact, so it can't go out with this quote.` }, 400);
+        others.push(o);
+      }
+      const all = [doc, ...others];
+      for (const q of all) q.state = { ...(q.state || {}), status: 'sent', sentAt: q.state?.sentAt || now };
+      const pdfs = await renderPdfs(env, all.map((q) => renderQuote(q, { base, pdf: true })));
+      const files = [];
+      for (let n = 0; n < all.length; n++) {
+        files.push(await savePdf(env, { kind: 'quote', name: `${fileBase(all[n], 'Quote')}.pdf`, base64: toBase64(pdfs[n]) }));
+      }
       await sendEmail(env, {
         to: [c.email],
-        ...quoteEmail({ base, doc, total: quoteTotals(doc).total }),
-        attachments: [{ fileId: file.id }],
+        ...quoteEmail({ base, doc, total: quoteTotals(doc).total, others: others.map((q) => ({ doc: q, total: quoteTotals(q).total })) }),
+        attachments: files.map((f) => ({ fileId: f.id })),
       });
-      doc.state.quoteFileId = file.id;
-      await putDoc(env, doc);
+      for (let n = 0; n < all.length; n++) {
+        all[n].state.quoteFileId = files[n].id;
+        await putDoc(env, all[n]);
+      }
+      if (others.length) return json({ ok: true, message: `${all.map((q) => q.number).join(' and ')} sent to ${c.email} in one email and saved to Drive.` });
       return json({ ok: true, message: `Quote sent to ${c.email} and saved to Drive.` });
     }
     case 'finalise': {

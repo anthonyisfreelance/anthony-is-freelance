@@ -175,6 +175,16 @@ House rules for every quote:
 - **Pages:** keep "within Shopify's constraints" on account pages.
 - **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
   facts, for something this client needs to know before opening the quote (a VAT question, say).
+  A blank line in it starts a new paragraph.
+- **For review:** `"forReview": true` sends a quote to look over. The page, PDF and email have no
+  Accept button, the contract link goes back to the quote, and signing is refused. To let the client
+  accept, remove the flag (or issue the final quote).
+- **Quotes in one email:** when a client asks for options, the lead quote lists the others' tokens
+  in `"sendWith": ["…"]`, and each of those sets `"sendVia": "<lead quote number>"`. Sending the
+  lead quote sends one email with every quote's facts, button and PDF, and marks them all sent. A
+  `sendVia` quote has no Send button of its own. All must be for the same contact. Optional on each:
+  `"option": { "name": "Price A", "covers": "All templates" }` for its label in the email, and
+  `"emailTitle"` on the lead quote for the subject line.
 
 Invoice (`kind` "stage" with `lines`, or "itemised" with `items` priced at `rate`):
 

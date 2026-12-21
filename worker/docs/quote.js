@@ -80,6 +80,8 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   const type = q.pricing?.type || 'scoped';
   const signed = Boolean(q.state?.signedAt);
   const expired = !signed && q.validUntil && q.validUntil < today();
+  // A quote sent to look over (q.forReview): no Accept button until Anthony switches accepting on.
+  const review = Boolean(q.forReview) && !signed;
   const stages = stageAmounts(q);
   const contact = q.client?.contact || {};
   const num = (i) => String(i + 1).padStart(2, '0');
@@ -177,7 +179,12 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
       <p class="contact">Questions? Email <b>${COMPANY.email}</b></p>`;
   }
 
-  const next = `
+  const next = review ? `
+  <section class="sec full page-start" aria-labelledby="h-next">
+    <h2 id="h-next">${eyebrow('Next step')}For review</h2>
+    <div class="prose"><p>This quote is for review, so there is nothing to accept or sign yet. When you're ready to go ahead, reply to the email it came with and I'll send the final quote to accept online.</p></div>
+    <div class="act">${expired ? `<div class="status error">This quote expired on ${esc(fmtDate(q.validUntil, 'long'))}<span>Email <b>${COMPANY.email}</b> for an updated quote.</span></div>` : `<p class="contact">Questions? Email <b>${COMPANY.email}</b></p>`}</div>
+  </section>` : `
   <section class="sec full page-start" aria-labelledby="h-next">
     <h2 id="h-next">${eyebrow(steps.eyebrow)}${esc(steps.title)}</h2>
     ${stageBlocks(steps.items)}
@@ -195,7 +202,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     ['Design only', q.builtBy ? `${q.builtBy} builds the site. Development isn't included.` : "Development isn't included."],
     q.fromClient && ['From you', q.fromClient],
     ['Payment', `Invoices are payable within ${PAYMENT_DAYS} days by bank transfer. ${q.noVat ? 'No VAT is charged, as the work is outside the scope of UK VAT.' : 'Prices exclude VAT, added at 20%.'}`],
-    ['Contract', 'Accepting this quote opens the standard design services contract, signed online.'],
+    ['Contract', review ? 'When you go ahead, the final quote opens the standard design services contract, signed online.' : 'Accepting this quote opens the standard design services contract, signed online.'],
     q.validUntil && ['Validity', `This quote is valid until ${fmtDate(q.validUntil, 'long')}.`],
     ...(q.smallPrint || []),
   ].filter(Boolean);
