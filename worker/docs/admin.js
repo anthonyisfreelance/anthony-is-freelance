@@ -301,7 +301,7 @@ function statusOf(d) {
     if (s.signedAt) return ['signed', `Signed ${fmtDate(s.signedAt)}`];
     if (s.viewedAt) return ['viewed', `Viewed ${fmtDate(s.viewedAt)}`];
     if (s.sentAt) return ['sent', `Sent ${fmtDate(s.sentAt)}`];
-    return ['draft', 'Draft'];
+    return ['draft', d.sendVia ? `Draft, goes with ${d.sendVia}` : 'Draft'];
   }
   if (s.status === 'paid') return ['paid', `Paid ${fmtDate(s.paidAt)}`];
   if (s.sentAt && d.due && d.due < today()) {
@@ -349,8 +349,11 @@ function docActions(d, base) {
   const withdraw = btn(d, 'withdraw', 'Withdraw', { kind: 'textbtn', extra: 'data-confirm="Sure? Press again" data-wait="Withdrawing…"' });
   if (s.withdrawnAt) return { primary: btn(d, 'restore', 'Restore', { extra: 'data-wait="Restoring…"' }), more: [open] };
   if (d.type === 'quote') {
-    if (!s.signedAt && !s.sentAt) return { primary: btn(d, 'send-quote', 'Send quote', { kind: PRIMARY, extra: `${SEND_WAIT}${checkSend(d)}` }), more: [open, copyLink(link), withdraw] };
-    if (!s.signedAt) return { primary: '', more: [open, btn(d, 'send-quote', 'Send again', { kind: 'textbtn', extra: `${SEND_WAIT}${checkSend(d)}` }), copyLink(link), withdraw] };
+    // Quotes that go out in one email: the lead quote (sendWith) has the Send button, and a quote
+    // that travels with it (sendVia) has none.
+    const sendLabel = d.sendWith?.length ? `Send ${d.sendWith.length + 1} quotes` : 'Send quote';
+    if (!s.signedAt && !s.sentAt) return { primary: d.sendVia ? '' : btn(d, 'send-quote', sendLabel, { kind: PRIMARY, extra: `${SEND_WAIT}${checkSend(d)}` }), more: [open, copyLink(link), withdraw] };
+    if (!s.signedAt) return { primary: '', more: [open, d.sendVia ? '' : btn(d, 'send-quote', 'Send again', { kind: 'textbtn', extra: `${SEND_WAIT}${checkSend(d)}` }), copyLink(link), withdraw] };
     const contract = openLink(`${link}contract/`, 'Open contract', 'textbtn');
     if (!s.finalisedAt) return { primary: btn(d, 'finalise', 'Finish signing', { kind: PRIMARY, extra: 'data-wait="Making the signed PDFs, saving to Drive and emailing…"' }), more: [openLink(link, 'Open quote', 'textbtn'), contract, copyLink(link)] };
     return { primary: '', more: [openLink(link, 'Open quote', 'textbtn'), contract, copyLink(link)] };

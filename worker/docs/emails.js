@@ -306,22 +306,29 @@ ${quoted}`,
 
 /* ---------- Client emails (sent from Anthony's Gmail) ---------- */
 
-export function quoteEmail({ base, doc, total }) {
+export function quoteEmail({ base, doc, total, others = [] }) {
   const c = doc.client?.contact || {};
   const link = `${base}/quote/${doc.token}/`;
   const valid = fmtDate(doc.validUntil, 'long');
-  // An optional line for this quote only (doc.emailNote), shown under the key facts.
-  const emailNote = String(doc.emailNote || '').trim();
+  // Optional wording for this quote only (doc.emailNote), shown under the key facts. A blank line
+  // starts a new paragraph.
+  const notes = String(doc.emailNote || '').split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+  if (others.length) return quotesEmail({ base, doc, total, others, notes });
+  // A quote sent to look over (doc.forReview) has no Accept button yet, so the email doesn't ask for one.
+  const review = Boolean(doc.forReview);
+  const close = review
+    ? 'This quote is for review, so there is nothing to accept or sign yet.'
+    : "When you're happy with it, press Accept. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.";
   return {
     subject: `Your quote: ${doc.title}`,
     text: `${greeting(c)}
 
 Here's the quote for ${doc.title}.
 
-Review and accept the quote online:
+${review ? 'Review the quote online' : 'Review and accept the quote online'}:
 ${link}
-${emailNote ? `\n${emailNote}\n` : ''}
-When you're happy with it, press Accept. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.
+${notes.length ? `\n${notes.join('\n\n')}\n` : ''}
+${close}
 
 The quote is valid until ${valid}, and there's a PDF copy attached for your records. Any questions, just reply to this email.
 
@@ -329,7 +336,7 @@ Thanks,
 ${textSig}`,
     html: layout({
       title: `Quote: ${doc.title}`,
-      preheader: `Review the quote and sign the contract online. Valid until ${valid}.`,
+      preheader: review ? `A quote to look over. Valid until ${valid}.` : `Review the quote and sign the contract online. Valid until ${valid}.`,
       head: ['Quote', doc.number],
       body: `${p(esc(greeting(c)))}
 ${p(`Here's the quote for ${esc(doc.title)}.`)}
@@ -338,10 +345,62 @@ ${facts([
   ['Valid until', valid],
   total ? [`Total${inclVat(doc, true)}`, money(total)] : null,
 ])}
-${emailNote ? p(esc(emailNote)) : ''}
-${button(link, 'Review and accept the quote')}
-${p("When you're happy with it, press Accept. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.")}
+${notes.map((n) => p(esc(n))).join('\n')}
+${button(link, review ? 'Review the quote' : 'Review and accept the quote')}
+${p(esc(close))}
 ${p('There’s a PDF copy attached for your records. Any questions, just reply to this email.')}
+${signOff()}`,
+    }),
+  };
+}
+
+// Two or more quotes in one email (the lead quote's sendWith), for a client who asked for options.
+// Each quote gets its own facts and button, and every PDF is attached. `option` on a quote is its
+// short name and what it covers: { name: 'Price A', covers: 'All templates' }.
+function quotesEmail({ base, doc, total, others, notes }) {
+  const c = doc.client?.contact || {};
+  const all = [{ doc, total }, ...others];
+  const valid = fmtDate(doc.validUntil, 'long');
+  const title = doc.emailTitle || doc.title;
+  const review = all.every((x) => x.doc.forReview);
+  const two = all.length === 2;
+  const name = (q) => q.option?.name || q.number;
+  const covers = (q) => q.option?.covers || q.title;
+  const linkOf = (q) => `${base}/quote/${q.token}/`;
+  const intro = `Here are the ${two ? 'two ' : ''}quotes for ${title}.`;
+  const close = review
+    ? `${two ? 'Both quotes are' : 'These quotes are'} for review, so there is nothing to accept or sign yet.`
+    : "When you're happy with one, press Accept on it. The contract opens straight after, and you can sign it online in a couple of minutes. No printing or scanning.";
+  const pdfs = `There's a PDF copy of each attached for your records. Any questions, just reply to this email.`;
+  return {
+    subject: `Your quotes: ${title}`,
+    text: `${greeting(c)}
+
+${intro}
+${notes.length ? `\n${notes.join('\n\n')}\n` : ''}
+${all.map((x) => `${name(x.doc)}, ${covers(x.doc)}${x.total ? `: ${money(x.total)}${inclVat(x.doc)}` : ''}\n${linkOf(x.doc)}`).join('\n\n')}
+
+${close}
+
+The quotes are valid until ${valid}. ${pdfs}
+
+Thanks,
+${textSig}`,
+    html: layout({
+      title: `Quotes: ${title}`,
+      preheader: `${all.length} quotes to look over. Valid until ${valid}.`,
+      head: ['Quotes', `${all.length} options`],
+      body: `${p(esc(greeting(c)))}
+${p(esc(intro))}
+${notes.map((n) => p(esc(n))).join('\n')}
+${all.map((x) => `${facts([
+  [name(x.doc), covers(x.doc)],
+  ['Quote', x.doc.number],
+  x.total ? [`Total${inclVat(x.doc, true)}`, money(x.total)] : null,
+])}
+${button(linkOf(x.doc), `${review ? 'Review' : 'Review and accept'} ${name(x.doc)}`)}`).join('\n')}
+${p(esc(close))}
+${p(esc(`The quotes are valid until ${valid}. ${pdfs}`))}
 ${signOff()}`,
     }),
   };
