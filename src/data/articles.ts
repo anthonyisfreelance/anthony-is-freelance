@@ -78,16 +78,8 @@ export const articleSlug = (a: Article) => a.href.split('/').filter(Boolean).pop
 export const MOST_READ = ['shopify-product-card-design', '25-biggest-brands-using-shopify-in-2025'];
 export const mostRead = () => MOST_READ.map((slug) => ARTICLES_LIST.find((a) => articleSlug(a) === slug)!).filter(Boolean);
 
-/**
- * Cards per page on the landing page. Page 1 shows the latest article large, then this many cards;
- * later pages show this many cards. 24 fills every row at three columns (desktop) and two (phones).
- */
-export const ARTICLES_PER_PAGE = 24;
-/** How many landing pages there are (the latest article sits above page 1's cards). */
-export const articlePageCount = () => Math.max(1, Math.ceil((ARTICLES_LIST.length - 1) / ARTICLES_PER_PAGE));
-/** The articles on a landing page: page 1 is the latest plus the next 24, page 2 the 24 after that, and so on. */
-export const articlesOnPage = (page: number) =>
-  page === 1 ? ARTICLES_LIST.slice(0, 1 + ARTICLES_PER_PAGE) : ARTICLES_LIST.slice(1 + (page - 1) * ARTICLES_PER_PAGE, 1 + page * ARTICLES_PER_PAGE);
+// The landing page shows every article, with no pagination (Anthony, 22 December 2026). Past 60
+// articles it gets a "load more" button, not pages. That button is not built yet.
 
 
 export const ARTICLES_PAGE = {
