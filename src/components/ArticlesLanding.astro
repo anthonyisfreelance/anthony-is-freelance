@@ -1,7 +1,7 @@
 ---
 // Articles landing page (Figma "Articles landing (image tiles)", 23 October 2026). The latest article
 // leads, then every other article as a card with its tile: three across on desktop, two on phones.
-// 24 per page, the latest counting as one;
+// The latest article, then 24 cards per page;
 // page 1 is /articles/, later pages /articles/page/2/ and on, each self-canonical with real links.
 // Every article on the page is in the HTML; the topic filters only show and hide them.
 import { Image } from 'astro:assets';
@@ -15,13 +15,13 @@ import ArticleFeatured from './ArticleFeatured.astro';
 import ArticleCard from './ArticleCard.astro';
 import Contact from './home/Contact.astro';
 import { SITE, ENTITY, URLS } from '../data/site';
-import { ARTICLES_LIST, ARTICLE_CATEGORIES, ARTICLES_PAGE as P, ARTICLES_PER_PAGE, categoryLabel } from '../data/articles';
+import { ARTICLES_LIST, ARTICLE_CATEGORIES, ARTICLES_PAGE as P, articlePageCount, articlesOnPage, categoryLabel } from '../data/articles';
 import photo from '../assets/site/anthony.jpg';
 
 interface Props { page?: number }
 const { page = 1 } = Astro.props;
-const pages = Math.max(1, Math.ceil(ARTICLES_LIST.length / ARTICLES_PER_PAGE));
-const items = ARTICLES_LIST.slice((page - 1) * ARTICLES_PER_PAGE, page * ARTICLES_PER_PAGE);
+const pages = articlePageCount();
+const items = articlesOnPage(page);
 const latest = page === 1 ? items[0] : undefined;
 const rows = page === 1 ? items.slice(1) : items;
 const pageHref = (n: number) => (n === 1 ? P.path : `${P.path}page/${n}/`);
