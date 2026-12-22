@@ -1,0 +1,100 @@
+{
+  "seoTitle": "Can You Use Shopify B2B Without Plus? What Each Plan Gets in 2027",
+  "description": "Shopify B2B now works on Basic, Grow and Advanced. What each plan includes, what stays on Plus, and how one trade set-up works on a live store.",
+  "published": "2026-12-22",
+  "modified": "2026-12-22",
+  "standfirst": "Yes. Since April 2026, Shopify B2B has been included on the Basic, Grow and Advanced plans as well as Plus. Customer-specific price lists, deposits and part payments are still Plus only.",
+  "hero": {
+    "file": "tile.png",
+    "alt": "Dovecote Northumberland’s Become a Stockist page on mobile, with the Apply for trade pricing form"
+  },
+  "faqHeading": "Shopify B2B questions.",
+  "blocks": [
+    {
+      "type": "h2",
+      "text": "Can you use Shopify B2B without Plus?",
+      "id": "can-you-use-shopify-b2b-without-plus"
+    },
+    {
+      "type": "html",
+      "html": "<p>You can use Shopify B2B without Plus on the Basic, Grow and Advanced plans. Shopify <a href=\"https://www.shopify.com/news/b2b-for-all\">announced the change</a> on 2 April 2026, at no extra cost. Before then, Shopify’s own B2B was only on Plus. Shopify B2B isn’t available on the Starter or Retail plans.</p><p>Every fact in this article comes from <a href=\"https://help.shopify.com/en/manual/b2b/getting-started/plan-features\">Shopify’s B2B features by plan page</a>, checked on 22 December 2026.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "What Shopify B2B includes on Basic, Grow and Advanced",
+      "id": "what-shopify-b2b-includes"
+    },
+    {
+      "type": "html",
+      "html": "<p>Shopify B2B on Basic, Grow and Advanced covers most of what a brand needs to start selling to trade customers from its existing store:</p><ul><li><strong>Companies and locations.</strong> A trade customer is a company, with its own locations and the people allowed to order for each.</li><li><strong>Trade price lists.</strong> Up to three active catalogues, each with its own prices.</li><li><strong>Quantity rules and volume pricing.</strong> Minimums, maximums, case sizes and price breaks.</li><li><strong>Payment terms.</strong> Net terms, payment reminders, saved cards and purchase order numbers.</li><li><strong>Ordering.</strong> Draft orders that become invoices, a quick order list and easy reorders.</li><li><strong>A trade storefront.</strong> Shopify’s Trade theme, on every plan.</li></ul><p>Two things depend on the plan. Sales staff permissions start on Grow. Showing a market its own storefront starts on Grow, and its own checkout starts on Advanced.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "What is still only on Shopify Plus?",
+      "id": "what-is-still-only-on-shopify-plus"
+    },
+    {
+      "type": "html",
+      "html": "<p>Shopify Plus keeps the B2B features that larger wholesale operations rely on:</p><ul><li>Unlimited catalogues</li><li>Catalogues assigned directly to one company or location, which is how customer-specific pricing works</li><li>Deposits</li><li>Part payments</li><li>Payment requests for each fulfilment</li></ul>"
+    },
+    {
+      "type": "h2",
+      "text": "What the three catalogue limit means",
+      "id": "what-the-three-catalogue-limit-means"
+    },
+    {
+      "type": "html",
+      "html": "<p>The three catalogue limit on Basic, Grow and Advanced counts each catalogue once for every market it is active in. The same catalogue in two B2B markets uses two of the three.</p><p>For a brand with a wholesale price and a hospitality price, three is enough. A brand that agrees prices customer by customer will run out quickly. That is the point to look at Plus, or at a B2B app. <a href=\"https://apps.shopify.com/b2b-wholesale-pricing-discount\">Libautech’s B2B Login Discount</a>, for example, sets wholesale and customer-group prices behind a login.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "How a trade set-up works on a live Shopify store",
+      "id": "how-a-trade-set-up-works-on-a-live-shopify-store"
+    },
+    {
+      "type": "html",
+      "html": "<p>Dovecote Northumberland’s trade customers buy from the same Shopify store as everyone else, and their prices come from a B2B app, BSS B2B. Dovecote hand pours candles and diffusers in Alnwick, and supplies shops, hotels and holiday lets.</p><p>Trade customers apply on the Become a Stockist page, as Wholesale or Hospitality. A VAT number that passes HMRC’s check approves them straight away, and anyone else goes to the Dovecote team. They sign in with a code sent to their email, then see their own prices, minimum quantities, postage and trade-only 5 litre refills.</p>"
+    },
+    {
+      "type": "video",
+      "file": "/video/dovecote/feature.mp4",
+      "poster": "dovecote-become-a-stockist-poster.jpg",
+      "width": 750,
+      "height": 1638,
+      "phone": true,
+      "alt": "The Dovecote Northumberland Become a Stockist page on mobile, choosing Wholesale or Hospitality and applying for trade pricing",
+      "caption": "Dovecote Northumberland’s Become a Stockist page. Trade customers apply as Hospitality or Wholesale, and a VAT number approves them straight away."
+    },
+    {
+      "type": "html",
+      "html": "<p>My build partners built it, and it was planned into the store from the start. The <a href=\"/work/dovecote-northumberland/\">Dovecote Northumberland case study</a> shows the rest of the store.</p>"
+    },
+    {
+      "type": "h2",
+      "text": "When is Shopify Plus worth it for wholesale?",
+      "id": "when-is-shopify-plus-worth-it-for-wholesale"
+    },
+    {
+      "type": "html",
+      "html": "<p>Shopify Plus is worth it for wholesale when you need something on the Plus-only list above. If you don’t, stay on the plan you have and spend the difference elsewhere. I cover the rest of that decision in <a href=\"/articles/benefits-of-shopify-plus/\">Benefits of Shopify Plus</a>.</p><p>If you’re planning a store that sells to both retail and trade, that’s part of my <a href=\"/shopify-website-design/\">Shopify website design services</a>.</p>"
+    }
+  ],
+  "faqs": [
+    {
+      "q": "Is Shopify B2B free on Basic?",
+      "html": "<p>Shopify B2B is included in the Basic plan at no extra cost.</p>"
+    },
+    {
+      "q": "How many catalogues can I have without Shopify Plus?",
+      "html": "<p>Three active catalogue assignments across your active B2B markets. Plus is unlimited.</p>"
+    },
+    {
+      "q": "Can I give one customer their own prices without Shopify Plus?",
+      "html": "<p>Not with Shopify’s own B2B. Assigning a catalogue directly to a company is Plus only. Without Plus, that customer shares one of your three catalogues. A B2B app can do it on a standard plan.</p>"
+    },
+    {
+      "q": "Do I need a separate Shopify store for wholesale?",
+      "html": "<p>No. Trade customers can sign in to the same store and see their own prices, as Dovecote Northumberland’s do.</p>"
+    }
+  ]
+}
