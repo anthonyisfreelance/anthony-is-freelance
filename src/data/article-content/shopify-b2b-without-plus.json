@@ -57,11 +57,10 @@
     },
     {
       "type": "video",
-      "file": "/video/dovecote/feature.mp4",
+      "file": "/video/articles/shopify-b2b-without-plus/dovecote-become-a-stockist.mp4",
       "poster": "dovecote-become-a-stockist-poster.jpg",
-      "width": 750,
-      "height": 1638,
-      "phone": true,
+      "width": 1080,
+      "height": 1080,
       "alt": "The Dovecote Northumberland Become a Stockist page on mobile, choosing Wholesale or Hospitality and applying for trade pricing",
       "caption": "Dovecote Northumberland’s Become a Stockist page. Trade customers apply as Hospitality or Wholesale, and a VAT number approves them straight away."
     },
