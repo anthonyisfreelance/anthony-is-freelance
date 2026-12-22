@@ -1,9 +1,8 @@
 ---
 // Articles landing page (Figma "Articles landing (image tiles)", 23 October 2026). The latest article
 // leads, then every other article as a card with its tile: three across on desktop, two on phones.
-// The latest article, then 24 cards per page;
-// page 1 is /articles/, later pages /articles/page/2/ and on, each self-canonical with real links.
-// Every article on the page is in the HTML; the topic filters only show and hide them.
+// Every article is on this one page, in the HTML: no pagination (Anthony, 22 December 2026), so the
+// topic filters cover the whole list. Past 60 articles it gets a "load more" button, not pages (not built yet).
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Schema from './Schema.astro';
@@ -15,17 +14,13 @@ import ArticleFeatured from './ArticleFeatured.astro';
 import ArticleCard from './ArticleCard.astro';
 import Contact from './home/Contact.astro';
 import { SITE, ENTITY, URLS } from '../data/site';
-import { ARTICLES_LIST, ARTICLE_CATEGORIES, ARTICLES_PAGE as P, articlePageCount, articlesOnPage, categoryLabel } from '../data/articles';
+import { ARTICLES_LIST, ARTICLE_CATEGORIES, ARTICLES_PAGE as P, categoryLabel } from '../data/articles';
 import photo from '../assets/site/anthony.jpg';
 
-interface Props { page?: number }
-const { page = 1 } = Astro.props;
-const pages = articlePageCount();
-const items = articlesOnPage(page);
-const latest = page === 1 ? items[0] : undefined;
-const rows = page === 1 ? items.slice(1) : items;
-const pageHref = (n: number) => (n === 1 ? P.path : `${P.path}page/${n}/`);
-const path = pageHref(page);
+const items = ARTICLES_LIST;
+const latest = items[0];
+const rows = items.slice(1);
+const path = P.path;
 
 const url = new URL(path, SITE).href;
 const blogUrl = new URL(P.path, SITE).href;
@@ -49,13 +44,9 @@ const blog = {
 };
 // Only show a filter once it has an article.
 const filters = ARTICLE_CATEGORIES.filter((c) => ARTICLES_LIST.some((a) => a.category === c.id));
-const title = page === 1 ? P.title : `${P.title.replace(' | ', ` (page ${page}) | `)}`;
-// Later pages say which page they are in the meta description too, so it isn't a duplicate of /articles/ (Semrush, 15 December 2026).
-const description = page === 1 ? P.description : `Page ${page} of ${P.description.charAt(0).toLowerCase()}${P.description.slice(1)}`;
-const crumbs = page === 1
-  ? [{ name: 'Home', path: URLS.home }, { name: 'Articles', path: P.path }]
-  : [{ name: 'Home', path: URLS.home }, { name: 'Articles', path: P.path }, { name: `Page ${page}`, path }];
-const btn = 't-button inline-flex items-center px-[14px] py-[10px]';
+const title = P.title;
+const description = P.description;
+const crumbs = [{ name: 'Home', path: URLS.home }, { name: 'Articles', path: P.path }];
 ---
 <Base title={title} description={description}>
   <Schema
@@ -93,18 +84,6 @@ const btn = 't-button inline-flex items-center px-[14px] py-[10px]';
       <ul class="grid grid-cols-2 gap-x-grid gap-y-large pt-large lg:grid-cols-3 lg:gap-x-grid-lg lg:gap-y-16">
         {rows.map((a) => <li data-tags={a.category}><ArticleCard article={a} meta={false} sizes="(min-width: 1024px) 33vw, 50vw" /></li>)}
       </ul>
-
-      {pages > 1 && (
-        <nav aria-label="Pagination" class="mt-section flex items-center justify-center gap-grid-lg border-t border-line pb-large pt-section">
-          {page > 1
-            ? <a href={pageHref(page - 1)} class={`${btn} bg-white text-[#111]`}>Page {page - 1}</a>
-            : <span aria-disabled="true" class={`${btn} bg-line text-muted`}>Page 1</span>}
-          <p class="t-label text-muted">Page {page} of {pages}</p>
-          {page < pages
-            ? <a href={pageHref(page + 1)} class={`${btn} bg-white text-[#111]`}>Page {page + 1}</a>
-            : <span aria-disabled="true" class={`${btn} bg-line text-muted`}>Page {pages}</span>}
-        </nav>
-      )}
     </section>
 
     <!-- Author and standards -->

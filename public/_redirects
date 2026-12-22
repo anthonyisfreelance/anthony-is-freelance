@@ -66,3 +66,7 @@
 /articles/what-to-look-for-hiring-shopify-designer/          /                             301
 /articles/what-dtc-brands-should-look-for-shopify-designer/  /                             301
 /ux-ui/                                                      /freelance-ux-ui-designer/    301
+
+# Map row 134 (22 December 2026). The articles list is one page again: no pagination, on Anthony's word.
+# /articles/page/2/ listed the oldest articles until then.
+/articles/page/*                                             /articles/                    301
