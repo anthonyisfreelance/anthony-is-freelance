@@ -14,6 +14,7 @@ import ScreenTile from './ScreenTile.astro';
 import { INNOVATIONS_LIST } from '../data/innovations';
 import TrustTiles from './TrustTiles.astro';
 import ServiceExtra from './ServiceExtra.astro';
+import ServiceProof from './ServiceProof.astro';
 import TestimonialSection from './TestimonialSection.astro';
 import Faqs from './home/Faqs.astro';
 import Contact from './home/Contact.astro';
@@ -100,7 +101,7 @@ const innovationIds = [
 ].filter((r) => r && r.slug).map((r) => ({ '@id': `${SITE}/innovations/#${r!.slug}` }));
 const innovationMentions = innovationIds.length ? { mentions: innovationIds } : {};
 ---
-<Base title={p.meta.title} description={p.meta.description} noindex={p.meta.noindex} ogImage={p.hero.image}>
+<Base title={p.meta.title} description={p.meta.description} noindex={p.meta.noindex} ogImage={p.hero.image} sticky={p.sticky && { ...p.sticky, image: p.hero.image }}>
   <Schema slot="head" title={p.meta.title} description={p.meta.description} path={p.meta.path} breadcrumbs={breadcrumbs} faqs={faqSchema} extra={[service]} about={serviceId} mainEntity={serviceId} page={innovationMentions} />
   <Header />
   <main id="main">
@@ -135,14 +136,19 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
       <TrustTiles items={p.trust.map((text) => ({ text }))} />
     </section>
     {after('trust').map((x, i) => <ServiceExtra item={x} afterTrust={i === 0} />)}
+    {/* Proof first: the case studies sit above the lists, so the page opens on work, not text (the UX review page,
+        29 December 2026). ServiceProof.astro is the same markup as the Proof section below. Until the service pages
+        test is read on 1 February 2027 the section below stays as it is, so no live page's HTML changes; after that,
+        both places can use the component. */}
+    {p.proof?.first && <ServiceProof proof={p.proof} />}
 
     <!-- What's included, and who it's for. List items in Label/Eyebrow type (Figma 48277:2856, feedback #131). -->
-    <section id="whats-included" class:list={['px-margin', after('trust').length === 0 ? 'pt-section-sm' : 'pt-section']}>
+    <section id="whats-included" class:list={['px-margin', (after('trust').length === 0 && !p.proof?.first) ? 'pt-section-sm' : 'pt-section']}>
       <div class="grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
         {[p.included, p.fit].map((block, b) => (
           <div id={b === 1 ? 'right-fit' : undefined}>
             {/* Straight after the trust facts, the first heading's rule is dropped below 1024px: the trust group's own rule is the divider. */}
-            <h2 class:list={[h3caps, b === 0 && after('trust').length === 0 ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section']}>{block.heading}</h2>
+            <h2 class:list={[h3caps, b === 0 && after('trust').length === 0 && !p.proof?.first ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section']}>{block.heading}</h2>
             <!-- Boxes sit flush, a hairline above every box but the first (Figma 47997:13593, feedback #273). -->
             <ul class="mt-large flex flex-col lg:mt-10">
               {block.items.map((item, i) => (
@@ -156,7 +162,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {after('included').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Proof -->
-    {p.proof && (
+    {p.proof && !p.proof.first && (
     <section id="proof" class="px-margin pt-section">
       <div class="border-t border-line pt-section">
         <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:justify-between lg:gap-gutter">

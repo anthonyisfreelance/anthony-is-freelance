@@ -48,6 +48,8 @@ export interface ServicePage {
   included: { heading: string; items: string[] };
   fit: { heading: string; items: string[] };
   proof?: {
+    /** Show the cards straight after the hero and its extras, above the lists (29 December 2026). */
+    first?: boolean;
     heading: string;
     link?: Link;
     /** A second link beside `link`, bottom right (the food and drink page from the UX page, step 5c, 11 December 2026). */
@@ -76,4 +78,6 @@ export interface ServicePage {
   /** The start-a-project section at the foot of the page, with a heading for this service. */
   cta?: { eyebrow: string; heading: string };
   extras?: Extra[];
+  /** The sticky bar at the foot of the screen, as on the sector pages: a question, one line, and the button's own label. */
+  sticky?: { heading: string; line: string; button?: string };
 }
