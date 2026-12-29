@@ -23,12 +23,13 @@
 //   - the form's script posts with Accept: application/json and shows the result in place;
 //   - a plain form post gets a 303 to /contact/thanks/ (or back to the form with ?enquiry=error).
 //
-// Spam: a hidden honeypot field ("hp_empty") and a minimum fill time ("t", set by the form's script).
-// Bots that fill the honeypot or submit in under three seconds get a quiet success and no email.
+// Spam: two hidden honeypot fields ("company", the one bots fill, and "hp_empty") and a minimum fill
+// time ("t", set by the form's script). Bots that fill a honeypot or submit in under three seconds get a
+// quiet success and no email.
 // automated() below catches the junk that gets past both. One rule sits over all three (29 December
 // 2026): an enquiry that passes Cloudflare's check is never dropped. If it trips a junk rule it still
 // reaches Anthony, marked as possible spam, because a person can trip one (a phone’s autofill can fill
-// the old honeypot, "company", and testing the form with this site's own address is a junk rule).
+// the "company" honeypot, and testing the form with this site's own address is a junk rule).
 // The form also carries a Cloudflare Turnstile check (sitekey in src/data/site.ts), which the worker confirms with Cloudflare:
 //   - passed: a normal enquiry;
 //   - sent without one (no JavaScript, or the check was blocked): it still reaches Anthony, marked
@@ -167,9 +168,10 @@ export async function enquiry(request, env, ctx) {
   };
 
   // Honeypot, too fast or a junk rule: it looks automated. Whether it is dropped waits for Cloudflare's
-  // check below. The old honeypot ("company") is kept apart: a phone's autofill can fill it for a real
-  // person on a page loaded before the rename, so with a passed check it is an ordinary enquiry. Without
-  // one it is a script posting the old form, and it is dropped as it always was.
+  // check below. The "company" honeypot is kept apart: a phone's autofill can fill it for a real person,
+  // so with a passed check it is an ordinary enquiry. Without one it is a bot filling every box it knows,
+  // and it is dropped as it always was. (The box was out of the form for a few hours on 29 December 2026
+  // and bot spam came straight through, flagged, because those bots do not fill hp_empty.)
   const started = Number(form.get('t'));
   let junk = String(form.get('hp_empty') || '') !== '' || Boolean(started && Date.now() - started < MIN_FILL_MS);
   const oldTrap = String(form.get('company') || '') !== '';
