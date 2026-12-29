@@ -222,3 +222,15 @@ Invoice (`kind` "stage" with `lines`, or "itemised" with `items` priced at `rate
 
 Edit `terms.js` and bump `CONTRACT_VERSION`. Signed contracts are kept as a snapshot of the page at
 the moment of signing, so changes never alter one already signed.
+
+## The link-up with insights (29 December 2026)
+
+Two optional fields on a quote's JSON, set when the quote is made from an enquiry:
+
+- `"lead": "<lead token>"`: the lead this quote came from. Sending the quote moves that lead to Quoted and
+  signing moves it to Won (never backwards, never from Not a fit). The lead's website is also where the
+  client's "before" pictures are taken when the contract is signed.
+- `"client": { "website": "example.co.uk" }`: the client's store, when there is no lead to take it from.
+
+Signing, sending and Mark paid each run their link-up step after the response, and each is caught, so a
+failure there never fails the action. The detail is in `worker/insights/README.md`.

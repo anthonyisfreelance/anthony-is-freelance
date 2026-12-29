@@ -766,3 +766,34 @@ names a site (`sitesIn`, chat.js), the same facts are added for the answer (`sit
 **GA4 counting changes** (`brands.counting_change`, Settings: "GA4 started counting differently on" and "What changed"). A new site, a cookie banner or a new tag changes what Google Analytics counts, so a comparison across that day compares two ways of counting, not two periods. When the day falls between the start of the period before and the end of this one, `countingView` (audit.js, applied in `latestAudit` and `getAudit`) drops every GA4 "before" figure, so no GA4 change shows anywhere (cards, tables, the headline facts, the questions box). Search Console keeps its comparison. `countingNote` says why, beside the numbers on Visits, the Overview journey and the data check.
 
 **Wrong facts needs proof.** For a flag whose description mentions the facts note, the scorer must copy the facts note sentence the answer contradicts (`note_line`); `cleanModelOutput` drops the flag unless that sentence is really in the note. Before this (scorer version 2) it flagged correct statements, such as the award wins.
+
+## The link-up with docs: pictures and the case study pack (29 December 2026)
+
+Steps 2 to 4 of `claude/link-up-build-spec.md`. For Anthony only: nothing here emails a client or changes
+what a client sees, and every hook is caught so it can never fail the thing it hangs off.
+
+- **At signing** (`worker/docs/index.js`, `afterSigned`): the client is found in insights by the quote's
+  key (`brands.docs_key`), by its domain or by its name, or added as check-ins only (no prompts, not
+  scheduled, no API spend). Its "before" pictures are queued. The website comes from `client.website` on
+  the quote, or from the lead the quote names in `lead`. With no website the client is still linked, and
+  the pictures start once an address is added on the Pictures page.
+- **Pictures** (`pictures.js`, `/admin/brands/<slug>/pictures/`): the cron takes one small step a minute.
+  First it finds the pages from the homepage: the homepage, a collection, a product and the basket on
+  Shopify, or the homepage and the three most linked pages elsewhere. Then one whole-page picture a
+  minute, on a phone and a desktop (`captureWhole` in `screen.js`). The page list is saved on the client
+  so every stage photographs the same addresses; he can edit it. Stages: before, launch, d30, d90, now.
+  Launch is queued by itself the day after `launch_date`. Now is the Take now button. The 30 and 90 day
+  stages wait for the check-ins. A picture is tried three times (at once, after half an hour, after
+  twelve hours), then marked as failed with the reason. The address is checked like a stranger's
+  (`safeSite`, `readText`). No scores and no "changed" flag.
+- **Case study pack** (`pack.js`, `/admin/brands/<slug>/pack/`): built on demand from the signed quote
+  (title, scope lines, pages, dates), the invoices, the launch date and the pictures. Copy the brief
+  gives a chat everything it needs to build the unlisted page. A switch records whether the client's
+  written approval is needed (on by default). When Mark paid completes every stage of the signed quote,
+  Anthony gets one notice (`brands.pack_told_at` makes it once). It never writes to the repo.
+- **Lead to quote to won**: a quote with `"lead": "<lead token>"` moves that lead to Quoted when the
+  quote is sent and Won when it is signed. Never backwards, and never from Not a fit.
+- Tables: step 38 in `db.js` (`pictures`, and `docs_key`, `picture_pages`, `needs_approval`,
+  `pack_told_at` on `brands`).
+- Not checked on the live site at the time of writing: a real signing, and a real whole-page picture of
+  a desktop page.
