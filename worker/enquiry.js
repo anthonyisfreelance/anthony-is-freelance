@@ -23,10 +23,13 @@
 //   - the form's script posts with Accept: application/json and shows the result in place;
 //   - a plain form post gets a 303 to /contact/thanks/ (or back to the form with ?enquiry=error).
 //
-// Spam: a hidden honeypot field ("company") and a minimum fill time ("t", set by the form's script).
+// Spam: a hidden honeypot field ("hp_empty") and a minimum fill time ("t", set by the form's script).
 // Bots that fill the honeypot or submit in under three seconds get a quiet success and no email.
-// automated() below catches the junk that gets past both. The form also carries a Cloudflare
-// Turnstile check (sitekey in src/data/site.ts), which the worker confirms with Cloudflare:
+// automated() below catches the junk that gets past both. One rule sits over all three (29 December
+// 2026): an enquiry that passes Cloudflare's check is never dropped. If it trips a junk rule it still
+// reaches Anthony, marked as possible spam, because a person can trip one (a phone’s autofill can fill
+// the old honeypot, "company", and testing the form with this site's own address is a junk rule).
+// The form also carries a Cloudflare Turnstile check (sitekey in src/data/site.ts), which the worker confirms with Cloudflare:
 //   - passed: a normal enquiry;
 //   - sent without one (no JavaScript, or the check was blocked): it still reaches Anthony, marked
 //     as possible spam, but nobody is emailed a thank-you and no news tick is kept;
@@ -163,18 +166,15 @@ export async function enquiry(request, env, ctx) {
     news: String(form.get('news') || '') === 'yes',
   };
 
-  // Honeypot or too fast: pretend it worked, send nothing.
+  // Honeypot, too fast or a junk rule: it looks automated. Whether it is dropped waits for Cloudflare's
+  // check below. The old honeypot name ("company") is not read at all: autofill can fill it for a real person.
   const started = Number(form.get('t'));
-  if (String(form.get('company') || '') !== '') return reply(true);
-  if (started && Date.now() - started < MIN_FILL_MS) return reply(true);
+  let junk = String(form.get('hp_empty') || '') !== '' || Boolean(started && Date.now() - started < MIN_FILL_MS);
 
-  if (!d.name || !EMAIL.test(d.email)) return reply(false, 'Please add your name and a valid email address.');
+  if (!d.name || !EMAIL.test(d.email)) return junk ? reply(true) : reply(false, 'Please add your name and a valid email address.');
 
   const bot = automated(d, { script: wantsJson, started });
-  if (bot === 'junk') {
-    console.log('[enquiry] dropped as automated');
-    return reply(true);
-  }
+  if (bot === 'junk') junk = true;
   if (bot === 'suspect') {
     d.suspect = 'link';
     d.news = false;
@@ -191,6 +191,16 @@ export async function enquiry(request, env, ctx) {
 
   // The spam check, after the rate limit so the form can't be used to hammer Cloudflare.
   d.check = await spamCheck(env, request, String(form.get('cf-turnstile-response') || ''));
+  if (junk) {
+    // Looks automated and did not pass the check: pretend it worked, send nothing.
+    if (d.check !== 'passed') {
+      console.log('[enquiry] dropped as automated');
+      return reply(true);
+    }
+    // Looks automated but passed the check: it goes to Anthony, flagged, in case it is a person.
+    d.suspect = 'rule';
+    d.news = false;
+  }
   if (d.check === 'failed') {
     return reply(false, `The spam check didn't pass. Please try again, or email ${env.ENQUIRY_TO || TO}.`);
   }

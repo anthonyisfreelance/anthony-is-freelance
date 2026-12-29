@@ -7,13 +7,16 @@ import { CONTACT } from '../data/home';
 import { URLS, TURNSTILE_SITEKEY } from '../data/site';
 const field = 't-tile h-[34px] w-full border border-line bg-surface px-3 text-ink placeholder:text-muted lg:h-[42px]';
 const label = 't-tile text-ink';
+// The hidden trap field was called "company" until 29 December 2026. A phone's autofill can fill a box
+// with that name for a real person, and a filled trap meant a binned enquiry. Its name and label now match
+// nothing autofill or a password manager looks for (worker/enquiry.js reads hp_empty and ignores company).
 ---
 <!-- Posts to /api/enquiry (worker/enquiry.js), which emails it to Anthony. The script below sends it in
      place and shows the result; without JavaScript the post still works and lands on /contact/thanks/. -->
 <form method="post" action="/api/enquiry" data-enquiry class="flex flex-col gap-6">
   <!-- Spam traps: a field people never see, and when the form was opened (set by the script). -->
   <div class="sr-only" aria-hidden="true">
-    <label>Company<input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
+    <label>Leave this box empty<input type="text" name="hp_empty" tabindex="-1" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" /></label>
   </div>
   <input type="hidden" name="t" value="" />
   <input type="hidden" name="page" value="" />

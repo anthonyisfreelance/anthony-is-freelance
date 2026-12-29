@@ -259,6 +259,8 @@ export function enquiryNotice(d, snap = null) {
   const message = d.message || '(No message)';
   const why = d.suspect === 'check'
     ? "This came in without passing the form's spam check, so it may be automated. No thank-you email went to them. It is in your leads in case it is real: a few browsers block the check."
+    : d.suspect === 'rule'
+    ? "This tripped one of the form's junk rules (for example this site's own address in the website box) but passed Cloudflare's check, so it is here in case it is a person. No thank-you email went to them."
     : 'This looks automated (the message is only a link), so no thank-you email went to them. It is in your leads if it turns out to be real.';
   // The button opens this lead on the Leads page with the reply box ready, so the reply goes from
   // Gmail whatever mail app the phone would open for an email link.
