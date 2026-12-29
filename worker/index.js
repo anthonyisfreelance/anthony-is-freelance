@@ -21,6 +21,7 @@ import { enquiry } from './enquiry.js';
 import { docs, adminSession } from './docs/index.js';
 import { insights, insightsSession, insightsCron } from './insights/index.js';
 import { remindersCron } from './docs/reminders.js';
+import { noticeTick } from './insights/snapshot.js';
 
 // Pages removed for good: a 410 tells Google they're gone on purpose, so they drop out quickly.
 // Every path here must also be in run_worker_first in wrangler.jsonc, or the worker never sees it.
@@ -92,6 +93,9 @@ export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(insightsCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[insights] cron', e)));
     ctx.waitUntil(remindersCron(env, new Date(controller.scheduledTime)).catch((e) => console.error('[docs] reminders', e)));
+    // An enquiry email that is waiting for its store snapshot (worker/insights/snapshot.js). By itself, so it
+    // goes on time whatever the insights cron is doing.
+    ctx.waitUntil(noticeTick(env, new Date(controller.scheduledTime)).then((r) => r && console.log('[snapshot]', JSON.stringify(r))).catch((e) => console.error('[snapshot] enquiry email', e.message)));
   },
 };
 

@@ -614,8 +614,11 @@ cron does one small step a minute so each stays inside Workers Free:
 2. **Picture** (minutes ending 4 and 9, and only if this run took no other screenshot): `capture()`
    with the whole page, saved to `snapshot_shots` as two rows. A site that turns the browser away
    has no picture; the facts still stand.
-3. **Tell** (any minute): one email to Anthony through Resend, with the phone screenshot inside it
-   (`content_id`). Only for enquiries, never for a snapshot asked for on the Leads page.
+3. **Tell** (`noticeTick`, any minute, called by itself from `worker/index.js` so it never depends
+   on the insights cron): the enquiry email, held back by the form, goes to Anthony through Resend
+   with the snapshot under the message and the phone screenshot inside it (`content_id`). It goes
+   when the snapshot is done, or six minutes after the enquiry without it. A picture is taken on
+   any minute while an enquiry email is waiting. Never for a snapshot asked for on the Leads page.
 
 A step is counted before it runs, so one that keeps being cut short is given up on. Nothing here
 asks a model, so there is no cost. The Leads page reads `snapshotsByLead()` and the picture route

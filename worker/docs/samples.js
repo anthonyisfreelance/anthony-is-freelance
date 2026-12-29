@@ -11,7 +11,7 @@ import { renderContract, signedContractPage } from './contract.js';
 import { renderInvoice, invoiceTotals } from './invoice.js';
 import { renderAdmin } from './admin.js';
 import { renderLeads, newLead, replyDefaults, NEWS_WORDING } from './leads.js';
-import { snapshotView, snapshotNotice } from '../insights/snapshot.js';
+import { snapshotView, snapshotRows } from '../insights/snapshot.js';
 import { placeholderSvg, placeholderTallSvg } from '../insights/screen.js';
 import { enquiryReceivedEmail, enquiryNotice, leadReplyEmail, quoteEmail, signedEmail, invoiceEmail, reminderEmail, signCodeEmail, loginCodeEmail, loginNotice, signedNotice, signatureHtml, PERSON } from './emails.js';
 
@@ -286,7 +286,7 @@ const SAMPLES = [
   { slug: 'email-enquiry', group: 'Emails', label: 'Enquiry received', note: 'To whoever sends the contact form, straight away.', email: () => enquiryReceivedEmail(ENQUIRY) },
   { slug: 'email-enquiry-notice', group: 'Emails', label: 'New enquiry', note: 'To you, with everything they sent. The button opens the lead with a reply ready.', email: () => enquiryNotice(ENQUIRY) },
   { slug: 'email-enquiry-spam', group: 'Emails', label: 'New enquiry, possible spam', note: 'To you, when the message is only a link. They get no thank-you email.', email: () => enquiryNotice({ name: 'Marketing Team', email: 'promo@example.com', website: 'cheap-traffic.example', message: 'https://cheap-traffic.example/offer', page: '/contact/', suspect: 'link', check: 'passed' }) },
-  { slug: 'email-snapshot', group: 'Emails', label: 'Store snapshot', note: 'To you, a few minutes after an enquiry that gave a website: what their store runs on, with a phone screenshot.', email: () => snapshotNotice({ token: 'SAMPLElead1', host: 'northcoastcandles.example', data: SNAPSHOT, image: svgUrl(placeholderSvg('North Coast Candles')) }) },
+  { slug: 'email-enquiry-snapshot', group: 'Emails', label: 'New enquiry, with the store snapshot', note: 'To you, when the enquiry gave a website: the same email two to three minutes later, with what their store runs on and a phone screenshot under their message.', email: () => enquiryNotice({ ...ENQUIRY, website: 'northcoastcandles.example' }, { host: 'northcoastcandles.example', rows: snapshotRows(SNAPSHOT), image: svgUrl(placeholderSvg('North Coast Candles')) }) },
   { slug: 'email-lead-reply', group: 'Emails', label: 'Your reply to a lead', note: 'What they receive when you reply from the Leads page: your words, your signature, then their message.', email: () => { const lead = { ...newLead({ token: 'SAMPLEreply', ...ENQUIRY }), created: `${addDays(today(), -1)}T10:00:00Z` }; return leadReplyEmail({ lead, subject: replyDefaults(lead).subject, text: `Hi ${ENQUIRY.name.split(' ')[0]},\n\nGood to hear from you. A slow theme on mobile is one of the most common things I fix, and it is very fixable.\n\nAre you free for a 30 minute call on Tuesday or Wednesday next week? Mornings suit me best.\n\nThanks,\nAnthony` }); } },
   { slug: 'email-quote', group: 'Emails', label: 'Quote email', note: 'To the client, from your Gmail, with the PDF attached.', email: () => quoteEmail({ base: sampleBase, doc: quote(), total: quoteTotals(quote()).total }) },
   { slug: 'email-quotes', group: 'Emails', label: 'Quote email, two options', note: 'Two quotes for review in one email (sendWith), with both PDFs attached.', email: () => {

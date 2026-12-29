@@ -243,7 +243,9 @@ const SPAM_CHECK = {
 };
 
 // To Anthony: everything they sent, with a button that starts the reply.
-export function enquiryNotice(d) {
+// snap (optional): the store snapshot for their website, shown under the message. { host, rows: [label, value][],
+// image: an <img> address (cid: for a picture attached to the email), late: a line when it wasn't ready }.
+export function enquiryNotice(d, snap = null) {
   const rows = [
     ['Name', d.name],
     ['Email', d.email],
@@ -263,7 +265,7 @@ export function enquiryNotice(d) {
   const leads = `https://docs.anthonyis.uk/admin/leads/${d.token ? `?reply=${encodeURIComponent(d.token)}` : ''}`;
   return {
     subject: `${d.suspect ? '[Possible spam] ' : ''}Project enquiry: ${d.name}${d.budget ? ` (${d.budget})` : ''}`,
-    text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${message}\n\nReply from your leads page: ${leads}\n`,
+    text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${message}\n\n${snap ? `Store snapshot: ${snap.host}\n${(snap.rows || []).map(([k, v]) => `${k}: ${v}`).join('\n')}${snap.late ? `\n${snap.late}` : ''}\n\n` : ''}Reply from your leads page: ${leads}\n`,
     html: layout({
       title: `Enquiry from ${d.name}`,
       footer: false,
@@ -271,6 +273,7 @@ export function enquiryNotice(d) {
       head: ['Enquiry', d.name],
       body: `${d.suspect ? note(why) : ''}${facts(rows)}
 <p style="margin:0 0 24px;font-family:${SERIF};font-size:16px;line-height:1.5;color:${INK};white-space:pre-wrap">${esc(message)}</p>
+${snap ? `${label(`Store snapshot: ${snap.host}`)}${snap.rows?.length ? facts(snap.rows) : ''}${snap.image ? `<p style="margin:0 0 24px"><img src="${esc(snap.image)}" width="260" alt="${esc(snap.host)} on a phone" style="display:block;width:260px;max-width:100%;height:auto;border:1px solid ${LINE}"></p>` : ''}${snap.late ? note(esc(snap.late)) : ''}` : ''}
 ${button(leads, d.suspect ? 'Open this lead' : `Reply to ${firstName(d.name)}`)}
 ${note('The button opens this lead on your leads page with a reply ready to edit. It sends from your Gmail.')}`,
     }),

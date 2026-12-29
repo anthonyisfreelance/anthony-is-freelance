@@ -494,7 +494,9 @@ async function admin(request, env, url, parts, ctx) {
     if (!clip(l.name, 120)) return json({ ok: false, error: 'Please add a name.' }, 400);
     const lead = newLead({ token: newToken(), source: clip(l.source, 40) || 'Other', name: l.name, email: l.email, website: l.website, budget: l.budget, message: l.message });
     await createDoc(env, lead, leadFileName(lead));
-    return json({ ok: true, message: `${lead.name} added.` });
+    // Its store snapshot is queued by itself (no email: he is on the page). Never throws.
+    const snap = lead.website ? await queueSnapshot(env, lead, { src: 'hand' }) : null;
+    return json({ ok: true, message: snap?.ok ? `${lead.name} added. A snapshot of ${snap.host} is on its way.` : `${lead.name} added.` });
   }
 
   // Actions change the document, so they always work from the latest in Drive.
