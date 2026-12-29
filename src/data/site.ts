@@ -102,6 +102,8 @@ export const URLS = {
   cro: '/shopify-website-design/shopify-conversion-rate-optimisation/',
   subscriptions: '/shopify-website-design/shopify-subscriptions/',
   aiSearch: '/shopify-website-design/shopify-ai-search-design/',
+  // Hidden for review (29 December 2026): the UX review as its own page. Noindex and linked from nowhere.
+  uxReview: '/shopify-website-design/shopify-ux-review/',
   work: '/work/',
   innovations: '/innovations/',
   awards: '/awards/', // new page, the full award record
