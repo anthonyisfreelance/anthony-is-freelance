@@ -422,6 +422,32 @@ export const STEPS = [
       created_at TEXT NOT NULL
     )`,
   ],
+  // 36: store snapshots (snapshot.js): what a new enquiry's website runs on, by the lead's token in
+  // the documents admin. src is form (an enquiry) or hand (the button on the Leads page); status
+  // moves queued, read, done or failed; day is the UK day it ran, for the daily cap. The pictures
+  // sit in rows of their own, as a whole-page picture nearly fills a row.
+  [
+    `CREATE TABLE IF NOT EXISTS snapshots (
+      lead_token TEXT PRIMARY KEY,
+      url TEXT NOT NULL,
+      src TEXT NOT NULL DEFAULT 'form',
+      status TEXT NOT NULL,
+      tries INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      data TEXT NOT NULL DEFAULT '{}',
+      day TEXT,
+      told_at TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS snapshot_shots (
+      lead_token TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      type TEXT NOT NULL,
+      image BLOB NOT NULL,
+      PRIMARY KEY (lead_token, kind)
+    )`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

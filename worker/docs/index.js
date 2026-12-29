@@ -32,6 +32,7 @@ import { renderContract, signedContractPage, fingerprintSource } from './contrac
 import { renderInvoice, invoiceTotals } from './invoice.js';
 import { renderAdmin, renderLogin } from './admin.js';
 import { renderLeads, leadAction, newLead, leadFileName, isLead, expired, replyDefaults } from './leads.js';
+import { queueSnapshot, dropSnapshot, snapshotsByLead, snapshotImage } from '../insights/snapshot.js';
 import { getDoc, putDoc, createDoc, listDocs, removeLead, getSettings, savePdf, sendEmail, nextInvoiceSeq, BridgeError } from './bridge.js';
 import { renderPdfs, toBase64 } from './pdf.js';
 import { sendReminder, reminderDate } from './reminders.js';
@@ -409,6 +410,13 @@ async function admin(request, env, url, parts, ctx) {
     // The Leads page keeps its address while logged out (the login shows there), so a link from an
     // enquiry email lands on that lead once the code is entered.
     const leads = action === 'leads' && parts.length === 1;
+    // A lead's snapshot picture (worker/insights/snapshot.js): /admin/leads/snapshot/<token>/phone.jpg or tall.jpg.
+    if (action === 'leads' && parts[1] === 'snapshot' && parts.length === 4 && /^(phone|tall)\.jpg$/.test(parts[3])) {
+      if (!session) return new Response('Not found', { status: 404 });
+      const img = await snapshotImage(env, parts[2], parts[3].slice(0, -4)).catch(() => null);
+      if (!img) return new Response('Not found', { status: 404 });
+      return new Response(img.bytes, { headers: headers({ 'content-type': img.type, 'cache-control': 'private, max-age=300', 'content-security-policy': "default-src 'none'; sandbox" }) });
+    }
     if ((action && !leads) || !url.pathname.endsWith('/')) return Response.redirect(`${base}/admin/${leads ? `leads/${url.search}` : ''}`, 302);
     if (!session) return html(renderLogin({ base, to: adminEmail(env) }));
     let docs = [];
@@ -423,9 +431,9 @@ async function admin(request, env, url, parts, ctx) {
       const old = docs.filter((d) => isLead(d) && expired(d));
       if (old.length) {
         docs = docs.filter((d) => !old.includes(d));
-        ctx?.waitUntil(Promise.all(old.map((l) => removeLead(env, l).catch((e) => console.error('[docs] lead clean-up', e.message)))));
+        ctx?.waitUntil(Promise.all(old.map((l) => removeLead(env, l).then(() => dropSnapshot(env, l.token)).catch((e) => console.error('[docs] lead clean-up', e.message)))));
       }
-      return html(renderLeads({ base, docs, error }));
+      return html(renderLeads({ base, docs, error, snaps: await snapshotsByLead(env) }));
     }
     return html(renderAdmin({ base, docs, error, year: url.searchParams.get('year'), view: url.searchParams.get('view') }));
   }
@@ -511,10 +519,18 @@ async function admin(request, env, url, parts, ctx) {
       }
       return json({ ok: true, message: `Reply sent to ${doc.email} from your Gmail.` });
     }
+    // A snapshot of their store, asked for here: queued for the cron, no email, no daily cap.
+    if (body.action === 'lead-snapshot') {
+      const q = await queueSnapshot(env, doc, { src: 'hand' });
+      return q.ok ? json({ ok: true, message: `Snapshot of ${q.host} queued. It takes a few minutes: reload the page to see it.` }) : json({ ok: false, error: q.error }, 400);
+    }
     const r = leadAction(doc, body.action, body.value);
     if (r.error) return json({ ok: false, error: r.error }, 400);
-    if (r.remove) await removeLead(env, doc);
-    else await putDoc(env, r.lead);
+    if (r.remove) {
+      await removeLead(env, doc);
+      // Its snapshot goes with it.
+      await dropSnapshot(env, doc.token).catch((e) => console.error('[docs] snapshot not deleted:', e.message));
+    } else await putDoc(env, r.lead);
     return json({ ok: true, message: r.message });
   }
   const settings = await getSettings(env);

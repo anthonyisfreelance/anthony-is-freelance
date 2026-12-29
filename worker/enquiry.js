@@ -8,6 +8,10 @@
 // worker/docs/leads.js), with whether they ticked the box for occasional news. If saving fails the
 // enquiry still counts as sent: the email to Anthony is the record that matters.
 //
+// When they gave a website, a snapshot of it is queued (worker/insights/snapshot.js): a few minutes
+// later Anthony gets a second email with what the store runs on and a phone screenshot, and the
+// same sits on the lead.
+//
 // The second one goes to an address nobody has checked, so it is fenced in: it carries none of the
 // text they typed (only a plain first name), each address gets at most one a day, and the whole form
 // is limited to a few sends a minute per visitor (ENQUIRY_RL in wrangler.jsonc). If it fails, the
@@ -37,6 +41,7 @@ import { enquiryNotice, enquiryReceivedEmail } from './docs/emails.js';
 import { createDoc } from './docs/bridge.js';
 import { newLead, leadFileName } from './docs/leads.js';
 import { newToken } from './docs/auth.js';
+import { queueSnapshot } from './insights/snapshot.js';
 
 const TO = 'hello@anthonyis.uk';
 const MIN_FILL_MS = 3000;
@@ -207,7 +212,11 @@ export async function enquiry(request, env, ctx) {
   const lead = newLead({ ...d, source: d.suspect ? 'Website form (possible spam)' : undefined });
   const save = createDoc(env, lead, leadFileName(lead)).catch((e) => console.error('[enquiry] lead not saved:', e.message));
 
-  const after = Promise.all([thanks, save]);
+  // A snapshot of their store (worker/insights/snapshot.js), queued for the cron. Not for possible
+  // spam, and never a reason for the form to fail.
+  const snapshot = d.suspect || !d.website ? null : queueSnapshot(env, lead);
+
+  const after = Promise.all([thanks, save, snapshot]);
   if (ctx?.waitUntil) ctx.waitUntil(after);
   else await after;
   return reply(true);

@@ -601,6 +601,26 @@ each run shows its searches and tokens, so the real cost per run can be read off
 - **Replies.** Each reply he logs can be marked Still up, Removed or Marked as solution. The page says how many were removed, as the signal to stop replying there. A thread marked "I replied" by mistake can be put back under Replied to or turned down.
 - **Tables** (schema step 35): `gap_scans` (status `queued`, `reading`, `read`, `scoring`, `done`, `failed`; `data` holds every question with its verdict), `gaps`, `gap_replies`.
 
+## Store snapshots for enquiries (`snapshot.js`, Anthony's own)
+
+The first link between the documents admin and insights (project doc `claude/link-up-build-spec.md`).
+A contact-form enquiry that gives a website is queued in `snapshots` by the lead's token, and the
+cron does one small step a minute so each stays inside Workers Free:
+
+1. **Read** (any minute): the homepage, `robots.txt` and `llms.txt`, each with redirects followed by
+   hand and checked, a 10 second limit and a 700 KB cap. `detect()` finds the platform, the Shopify
+   theme and the apps by fixed patterns (`APPS`): hosts the page loads from and the names in
+   Shopify app embeds. About 2 ms of CPU on a 700 KB page.
+2. **Picture** (minutes ending 4 and 9, and only if this run took no other screenshot): `capture()`
+   with the whole page, saved to `snapshot_shots` as two rows. A site that turns the browser away
+   has no picture; the facts still stand.
+3. **Tell** (any minute): one email to Anthony through Resend, with the phone screenshot inside it
+   (`content_id`). Only for enquiries, never for a snapshot asked for on the Leads page.
+
+A step is counted before it runs, so one that keeps being cut short is given up on. Nothing here
+asks a model, so there is no cost. The Leads page reads `snapshotsByLead()` and the picture route
+in `worker/docs/index.js`. Add an app by adding a line to `APPS` with a test.
+
 ## Security
 
 Everything in the docs Security section applies here too (`worker/docs/README.md`). In particular:

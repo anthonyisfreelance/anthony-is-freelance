@@ -7,6 +7,11 @@
 // Anthony's Gmail through the Drive bridge, like the quotes, so it lands in Sent and replies come
 // back to his inbox whatever mail app his phone or laptop would otherwise open.
 //
+// A lead with a website also carries a store snapshot (worker/insights/snapshot.js): what the site
+// runs on and how its homepage looks on a phone, taken by itself a few minutes after an enquiry
+// and from the button here for leads added by hand. The Leads page is handed what to show (snaps,
+// by lead token); it is deleted with the lead.
+//
 // Privacy: the notice on anthonyis.uk says enquiries that don't become projects are deleted after
 // two years, so they are (expired() below, run each time the page opens). Deleting a lead here
 // removes its details straight away. The "news list" is simply the leads who ticked the box on the
@@ -14,6 +19,7 @@
 
 import { esc, fmtDate, eyebrow, masthead, shell, COPY_SCRIPT } from './shared.js';
 import { ADMIN_CSS, ADMIN_SCRIPT, adminNav, adminTools } from './admin.js';
+import { safeSite } from '../insights/snapshot.js';
 
 // Keep in step with the label beside the box in src/components/ProjectForm.astro.
 export const NEWS_WORDING = 'Send me occasional news, a few emails a year.';
@@ -122,11 +128,22 @@ const LEADS_CSS = `
 .lead-reply input:focus, .lead-reply textarea:focus { outline: 2px solid var(--blue); outline-offset: -1px; border-color: var(--blue); }
 .lead-hint { font: 500 11px/1.4 var(--display); letter-spacing: 0.02em; color: var(--muted); }
 .lead-send { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.lead-snap { grid-column: 1 / -1; display: grid; grid-template-columns: 195px minmax(0, 1fr); gap: 12px 40px; padding-top: 16px; border-top: 1px solid var(--line); }
+.lead-snap h3 { grid-column: 1 / -1; font-size: 14px; line-height: 1.3; }
+.lead-snap.plain { grid-template-columns: 1fr; }
+.snap-pic { height: 360px; overflow-y: auto; border: 1px solid var(--line); background: var(--paper); }
+.snap-pic:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.snap-pic img { display: block; width: 100%; height: auto; }
+.snap-side { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; min-width: 0; }
+.snap-side table.kv { width: 100%; }
+.snap-side table.kv td { overflow-wrap: anywhere; }
 .lead-add > summary { list-style: none; cursor: pointer; }
 .lead-add > summary::-webkit-details-marker { display: none; }
 @media (max-width: 900px) {
   .lead-body, .lead-form { grid-template-columns: 1fr; }
   .lead-body { gap: 16px; }
+  .lead-snap { grid-template-columns: 1fr; }
+  .snap-pic { max-width: 240px; }
   .lead-more { padding-bottom: 16px; }
   .leads .c-amt { font-size: 12px; }
   /* 16px stops iPhones zooming the page in when the box is tapped. */
@@ -183,7 +200,29 @@ const LEADS_SCRIPT = `
 })();
 `;
 
-function row(l, quotes, sample) {
+// The store snapshot on an open lead: the picture, what the site runs on, and the button to take it
+// (again). `snap` is snapshotView's shape from worker/insights/snapshot.js, or undefined.
+function snapshotBlock(l, snap, btn) {
+  const site = host(l.website);
+  // Only for an address a snapshot can open: the store's own public site.
+  if (!site || (!snap && !safeSite(l.website))) return '';
+  const take = (label) => btn('lead-snapshot', label, 'data-wait="Queuing…"');
+  if (!snap) return `<div class="lead-snap plain"><h3>Store snapshot</h3><div class="snap-side"><p class="lead-hint">None yet for ${esc(site)}. It shows what the site runs on and how its homepage looks on a phone.</p>${take('Take a snapshot')}</div></div>`;
+  if (snap.status === 'queued' || snap.status === 'read') return `<div class="lead-snap plain"><h3>Store snapshot</h3><p class="lead-hint">On its way for ${esc(snap.host || site)}. It takes a few minutes: reload the page to see it.</p></div>`;
+  if (snap.status !== 'done') return `<div class="lead-snap plain"><h3>Store snapshot</h3><div class="snap-side"><p class="lead-hint">${esc(snap.error || 'The snapshot did not work.')}</p>${take('Try again')}</div></div>`;
+  const src = snap.src || (snap.picture ? `/admin/leads/snapshot/${encodeURIComponent(l.token)}/${snap.picture}.jpg` : '');
+  return `<div class="lead-snap${src ? '' : ' plain'}">
+    <h3>Store snapshot</h3>
+    ${src ? `<div class="snap-pic" tabindex="0" role="group" aria-label="${esc(snap.host || site)} homepage on a phone, scrolls"><img src="${esc(src)}" alt="${esc(snap.host || site)} homepage on a phone" loading="lazy" width="390"></div>` : ''}
+    <div class="snap-side">
+      <table class="kv"><tbody>${snap.rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+      <p class="lead-hint">Taken ${esc(fmtDate(snap.at))} from ${esc(snap.host || site)}. Read from the homepage’s code, so an app that loads later or only sits on other pages can be missed.</p>
+      ${take('Take again')}
+    </div>
+  </div>`;
+}
+
+function row(l, quotes, sample, snap) {
   const status = LABEL[l.status] ? l.status : 'new';
   const closed = status === 'won' || status === 'lost';
   const btn = (action, label, extra = '', kind = 'ghost small') =>
@@ -222,7 +261,7 @@ function row(l, quotes, sample) {
       <div class="c-act">${a.join('')}</div>
     </div>
     <details class="lead-more">
-      <summary>Message and details</summary>
+      <summary>${snap?.status === 'done' ? 'Message, details and snapshot' : 'Message and details'}</summary>
       <div class="lead-body">
         <div>
           <p class="lead-msg">${esc(l.message || 'No message.')}</p>
@@ -247,12 +286,13 @@ function row(l, quotes, sample) {
           </div>
           ${l.news ? `<div>${btn('lead-news-off', 'Remove from the news list', 'data-confirm="Sure? Press again" data-wait="Removing…"', 'textbtn')}</div>` : ''}
         </div>
+        ${snapshotBlock(l, snap, btn)}
       </div>
     </details>
   </div>`;
 }
 
-export function renderLeads({ base, docs, error, sample = false, paths }) {
+export function renderLeads({ base, docs, error, sample = false, paths, snaps = new Map() }) {
   const leads = docs.filter(isLead).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   const quotes = docs.filter((d) => d.type === 'quote');
   const of = (...s) => leads.filter((l) => s.includes(LABEL[l.status] ? l.status : 'new'));
@@ -286,7 +326,7 @@ export function renderLeads({ base, docs, error, sample = false, paths }) {
   const list = leads.length
     ? `<div class="adm leads">
         <div class="adm-head"><div class="c-doc">Lead</div><div class="c-proj">From</div><div class="c-status">Status</div><div class="c-amt">Budget</div><div class="c-act">Actions</div></div>
-        ${groups.map(([name, items]) => `<section class="adm-client"><h2>${esc(name)}</h2>${items.map((l) => row(l, quotes, sample)).join('')}</section>`).join('')}
+        ${groups.map(([name, items]) => `<section class="adm-client"><h2>${esc(name)}</h2>${items.map((l) => row(l, quotes, sample, snaps.get(l.token))).join('')}</section>`).join('')}
       </div>`
     : '<p class="empty">No leads yet. Enquiries from the contact form appear here, and you can add others by hand.</p>';
 
