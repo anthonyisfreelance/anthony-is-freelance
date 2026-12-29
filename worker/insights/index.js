@@ -62,6 +62,7 @@ import { walkthroughs, walkthroughTab, walkthroughAdmin, saveWalkthrough, compar
 import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js';
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
+import { snapshotTick } from './snapshot.js';
 import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
 import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, stopFind, discardIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
@@ -1490,7 +1491,9 @@ export async function insightsCron(env, when) {
   if (when.getUTCMinutes() % 5 === 3 || env.INSIGHTS_FAKE_AI === '1') out.sources = await sourcesSweep(env).catch((e) => (console.error('[insights] sources sweep', e.message), null));
   // Content gaps (gaps.js): a scan queued by Scan now, and the weekly one on Monday mornings.
   out.gaps = await gapsTick(env, when).catch((e) => (console.error('[insights] content gaps', e.message), null));
+  // Store snapshots for new enquiries (snapshot.js): one small step a minute.
+  out.snapshot = await snapshotTick(env, when, { browserFree: !out.topShots.length && !out.rival && !out.floor }).catch((e) => (console.error('[insights] snapshot', e.message), null));
   // And each client's Shopify orders, once a day.
   if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds || out.gaps) console.log('[insights] cron', JSON.stringify(out));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds || out.gaps || (out.snapshot && out.snapshot.step !== 'wait')) console.log('[insights] cron', JSON.stringify(out));
 }

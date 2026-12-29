@@ -32,6 +32,9 @@ import { ga4ReportPage, ga4Tab, trafficSection } from './ga4view.js';
 import { generateKeyPairSync, createVerify } from 'node:crypto';
 import { readDiscourse, readTopic, readPeopleAlsoAsk, readForums, countFanout, readCases, seenBefore, pagePath, readPageRows, cleanSort, cleanSearches, dayShort, costOf, scanInput, writeInput, gapsPage, readSummary, GAPS_SCRIPT, briefOf, kindOf, fakeSort, fakeWrite, gapsRequest, readGapsReport, SORT_SCHEMA, WRITE_SCHEMA, FEEDS } from './gaps.js';
 
+import { safeSite, safeHost, detect, snapshotRows, snapshotNotice, snapshotView } from './snapshot.js';
+import { renderLeads, newLead } from '../docs/leads.js';
+
 let passed = 0;
 let failed = 0;
 let testNo = 0;
@@ -1529,6 +1532,99 @@ await test('content gaps: the page says what to do, links every source and lists
   assert.match(again, /<li data-step="1" class="done">[\s\S]*<li data-step="2" class="done">[\s\S]*<li data-step="3" class="doing">/);
   assert.match(again, /Your last list, from Wednesday 9 December at 07:39, stays below until the new one is ready\./);
   assert.doesNotMatch(again, /Community boards couldn/, "the last scan's notes wait while a new one runs");
+});
+
+/* ---------- Store snapshots (snapshot.js) ---------- */
+
+await test('snapshot: only a public site of their own is ever opened', () => {
+  assert.equal(safeSite('northcoastcandles.co.uk'), 'https://northcoastcandles.co.uk/');
+  assert.equal(safeSite('  HTTP://www.Example-Shop.com/collections/all?x=1#top '), 'https://www.example-shop.com/', 'the homepage, over https, nothing else from what was typed');
+  assert.equal(safeSite('shop.myshopify.com'), 'https://shop.myshopify.com/');
+  for (const bad of ['', 'not a site', 'localhost', 'http://localhost:8787/', '127.0.0.1', 'http://192.168.1.1/', 'http://[::1]/', '2130706433', 'intranet', 'printer.local', 'db.internal', 'shop.test', 'shop.example',
+    'ftp://example.com/', 'javascript:alert(1)', 'file:///etc/passwd', 'https://user:pass@shop.com/', 'https://shop.com:8443/', 'anthonyis.uk', 'docs.anthonyis.uk', 'insights.anthonyis.uk/admin/',
+    'instagram.com/someshop', 'https://www.facebook.com/shop', 'linktr.ee/shop', 'etsy.com/uk/shop/thing', 'shop..com', '-shop.com', 'a'.repeat(301)]) {
+    assert.equal(safeSite(bad), null, bad);
+  }
+  assert.equal(safeHost('169.254.169.254'), '', 'no IP addresses, so no cloud metadata address');
+  assert.equal(safeHost('example.co.uk.'), 'example.co.uk');
+  assert.equal(safeHost('xn--caf-dma.fr'), 'xn--caf-dma.fr');
+});
+
+await test('snapshot: a Shopify homepage gives its platform, theme and apps', () => {
+  const html = `<html><head><title>North  Coast Candles | Hand-poured</title>
+    <script src="//cdn.shopify.com/s/files/1/0001/t/3/assets/theme.js"></script>
+    <script>Shopify.theme = {"name":"Live 2026","id":1,"schema_name":"Dawn","schema_version":"15.2.0","theme_store_id":887,"role":"main"};</script>
+    <script>var urls = ["https:\\/\\/static.klaviyo.com\\/onsite\\/js\\/klaviyo.js?company_id=1","https:\\/\\/cdn.judge.me\\/loader.js"];</script>
+    <link href="https://cdn.shopify.com/extensions/0a1b2c3d-1111-2222-3333-444455556666/recharge-subscriptions-412/assets/app.css">
+    <script src="https://static.hotjar.com/c/hotjar-1.js"></script></head></html>`;
+  const d = detect(html, null);
+  assert.equal(d.platform, 'Shopify');
+  assert.deepEqual(d.theme, { name: 'Dawn', version: '15.2.0', store: true, label: 'Live 2026' });
+  assert.deepEqual(d.apps.map((a) => a[0]), ['Klaviyo', 'Judge.me', 'Hotjar'], 'apps in escaped script addresses are found');
+  assert.equal(d.title, 'North Coast Candles | Hand-poured');
+  const embed = detect('<script src="https://cdn.shopify.com/extensions/0a1b2c3d-1111-2222-3333-444455556666/okendo-reviews-88/assets/x.js"></script>');
+  assert.deepEqual(embed.apps, [['Okendo', 'Reviews']], 'an app embed is found by its name');
+  const bespoke = detect('<script>Shopify.theme = {"name":"Brand","id":2,"schema_name":"Brand","schema_version":"1.0.0","theme_store_id":null,"role":"main"};</script>');
+  assert.equal(bespoke.theme.store, false);
+});
+
+await test('snapshot: other platforms, by header or by what the page loads', () => {
+  const headers = new Headers({ 'x-shopid': '123' });
+  assert.equal(detect('<html></html>', headers).platform, 'Shopify', 'a header is enough');
+  assert.equal(detect('<link href="/wp-content/plugins/woocommerce/assets/x.css">').platform, 'WooCommerce');
+  assert.equal(detect('<link href="/wp-content/themes/x/style.css">').platform, 'WordPress');
+  assert.equal(detect('<script type="text/x-magento-init">{}</script>').platform, 'Magento');
+  assert.equal(detect('<img src="https://static.wixstatic.com/media/a.png">').platform, 'Wix');
+  assert.equal(detect('<script src="https://static1.squarespace.com/static/x.js"></script>').platform, 'Squarespace');
+  assert.equal(detect('<script src="https://cdn11.bigcommerce.com/s-1/x.js"></script>').platform, 'BigCommerce');
+  assert.equal(detect('<meta name="generator" content="Shopware">').platform, 'Shopware');
+  const none = detect('<p>hello</p>');
+  assert.equal(none.platform, '');
+  assert.equal(none.theme, null);
+  assert.deepEqual(none.apps, []);
+});
+
+await test('snapshot: the rows say what was found, and say so when nothing could be read', () => {
+  const rows = Object.fromEntries(snapshotRows({ status: 200, title: 'Shop', platform: 'Shopify', theme: { name: 'Dawn', version: '15.2.0', store: true }, apps: [['Klaviyo', 'Email and SMS'], ['Omnisend', 'Email and SMS'], ['Yotpo', 'Reviews']], schema: ['Organization'], llms: true, blocked: ['GPTBot', 'ClaudeBot'], shot: { ok: true } }));
+  assert.equal(rows.Platform, 'Shopify');
+  assert.equal(rows.Theme, 'Dawn 15.2.0, from the Shopify Theme Store');
+  assert.equal(rows['Email and SMS'], 'Klaviyo and Omnisend');
+  assert.equal(rows.Reviews, 'Yotpo');
+  assert.equal(rows['llms.txt'], 'Yes');
+  assert.equal(rows['AI crawlers'], 'Shut out: GPTBot and ClaudeBot');
+  assert.ok(!('Screenshot' in rows));
+  const blocked = Object.fromEntries(snapshotRows({ status: 403, shot: { blocked: 403 } }));
+  assert.match(blocked.Site, /Answered 403/);
+  assert.match(blocked.Screenshot, /answered 403/);
+  assert.ok(!('Platform' in blocked), 'no guesses when the code could not be read');
+  const bare = Object.fromEntries(snapshotRows({ status: 200, platform: '', apps: [], schema: [], blocked: [] }));
+  assert.equal(bare.Platform, 'Not recognised');
+  assert.equal(bare.Apps, 'None spotted on the homepage');
+});
+
+await test('snapshot: the email and the lead escape whatever the site said', () => {
+  const nasty = '<img src=x onerror=alert(1)>';
+  const data = { status: 200, title: nasty, platform: nasty, apps: [], schema: [nasty], blocked: [], shot: { ok: true, tall: true } };
+  const mail = snapshotNotice({ token: 'abc', host: 'shop.co.uk', data, image: 'cid:snapshot' });
+  assert.equal(mail.subject, 'Store snapshot: shop.co.uk');
+  assert.doesNotMatch(mail.html, /<img src=x/);
+  assert.match(mail.html, /<img src="cid:snapshot"/);
+  assert.match(mail.html, /admin\/leads\/\?reply=abc/);
+  assert.doesNotMatch(snapshotNotice({ token: 'abc', host: 'shop.co.uk', data }).html, /cid:/, 'no picture, no broken image');
+  const lead = { ...newLead({ token: 'abc', name: 'Sam', email: 'sam@shop.co.uk', website: 'shop.co.uk' }) };
+  const view = snapshotView({ url: 'https://shop.co.uk/', status: 'done', data: JSON.stringify(data), updated_at: '2026-12-29T10:00:00Z' });
+  const page = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [lead], snaps: new Map([['abc', view]]) });
+  assert.doesNotMatch(page, /<img src=x/);
+  assert.match(page, /Message, details and snapshot/);
+  assert.match(page, /\/admin\/leads\/snapshot\/abc\/tall\.jpg/);
+  assert.match(page, /data-action="lead-snapshot"[^>]*>Take again/);
+  const none = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [lead] });
+  assert.match(none, /data-action="lead-snapshot"[^>]*>Take a snapshot/);
+  const waiting = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [lead], snaps: new Map([['abc', snapshotView({ url: 'https://shop.co.uk/', status: 'queued', data: '{}' })]]) });
+  assert.match(waiting, /On its way for shop\.co\.uk/);
+  assert.doesNotMatch(waiting, /lead-snapshot/);
+  const noSite = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [{ ...lead, website: '' }] });
+  assert.doesNotMatch(noSite, /Store snapshot/);
 });
 
 const BASE = process.env.BASE;

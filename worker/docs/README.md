@@ -54,6 +54,21 @@ link is unguessable. Every document is one A4 sheet, the same on screen and in t
   form's unticked "occasional news" box is recorded on the lead with its wording and date: that is
   the news list and the record of consent. Deleting uses the bridge's `remove` action; a bridge
   deployed before that action wipes the lead's details instead and leaves an empty file.
+- **Store snapshot** (`worker/insights/snapshot.js`, 29 December 2026): an enquiry that gives a
+  website gets a snapshot of that store, queued by the form and worked through by the insights cron
+  a few minutes later. It reads the homepage for the platform, the Shopify theme (name, version,
+  Theme Store or not), the apps that show in the page's code, schema, llms.txt and which AI
+  crawlers robots.txt shuts out, and takes a phone screenshot and the whole page. Anthony gets a
+  second email ("Store snapshot: their-site") with the facts and the phone screenshot in it, and
+  the same sits on the open lead with Take again. A lead added by hand has Take a snapshot (no
+  email, no daily cap). No model is asked anything, so it costs nothing: the ChatGPT question is
+  kept for paying clients (Anthony, 29 December 2026). Possible-spam enquiries get none, five a
+  day at most run by themselves, and only a public site of the lead's own is opened (no IP
+  addresses, local names, social profiles or this site). The data lives in the insights database
+  by the lead's token (the address and what was found, never the name, email or message) and is
+  deleted with the lead. Pictures are served to the signed-in admin only, at
+  `/admin/leads/snapshot/<token>/phone.jpg` and `tall.jpg`. Part of the link-up plan in the
+  project doc `claude/link-up-build-spec.md`.
 - **Samples** at `/admin/samples/` (admin only, `samples.js`): every kind of quote, contract, invoice
   and email filled in for a made-up client, with PDFs, plus the Gmail signature to copy. The comment
   tool runs on these pages only. Its comments are public GitHub issues, so samples must stay fictional
