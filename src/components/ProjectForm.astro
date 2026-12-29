@@ -72,6 +72,7 @@ const label = 't-tile text-ink';
   // Sends the enquiry without leaving the page, then swaps the form for a thank-you line.
   // Shared by every copy of the form on the page (the page's own and the Start a project overlay).
   const ERROR = 'Sorry, that didn’t send. Please try again, or email hello@anthonyis.uk.';
+  const SENT = 'Enquiry sent.';
 
   // The spam check's script, fetched once, the first time anyone starts a form. If it can't load
   // (a blocker, no connection) the form still sends; the worker just treats it with more caution.
@@ -99,7 +100,7 @@ const label = 't-tile text-ink';
 
     // The check for this form: started on the first tap or keystroke, so it is ready by Send.
     const box = form.querySelector<HTMLElement>('[data-turnstile]');
-    const check = { api: null as any, id: null as string | null, token: '', asking: false, wake: null as null | (() => void), begun: null as Promise<void> | null };
+    const check = { api: null as any, id: null as string | null, token: '', asking: false, answered: 0, wake: null as null | (() => void), begun: null as Promise<void> | null };
     const begin = () =>
       (check.begun ??= loadCheck().then((api) => {
         if (!api || !box || !form.isConnected) return;
@@ -115,19 +116,22 @@ const label = 't-tile text-ink';
           'expired-callback': () => { check.token = ''; },
           'error-callback': () => { check.token = ''; settled(); return true; },
           'before-interactive-callback': () => { check.asking = true; box.style.marginBottom = '24px'; },
-          'after-interactive-callback': () => { check.asking = false; box.style.marginBottom = ''; },
+          'after-interactive-callback': () => { check.asking = false; check.answered = Date.now(); box.style.marginBottom = ''; },
         });
       }));
     form.addEventListener('focusin', begin, { once: true });
     form.addEventListener('pointerdown', begin, { once: true });
-    // Waits for the check to finish: a few seconds normally, longer while it is asking for a tick.
+    // Waits for the check to finish: a few seconds normally, longer while it is asking for a tick, and
+    // fifteen seconds more once the box has been ticked. Cloudflare takes a moment to confirm a tick, and
+    // until 29 December 2026 the form sent in that moment without the result, so a person who ticked the
+    // box arrived marked as possible spam.
     const checked = async () => {
       await begin();
       if (check.id === null || check.token) return;
       const until = Date.now() + 60000;
       const quick = Date.now() + 8000;
-      while (!check.token && Date.now() < (check.asking ? until : quick)) {
-        if (check.asking) status.textContent = 'One quick check: tick the box above and it will send.';
+      while (!check.token && Date.now() < (check.asking ? until : Math.max(quick, check.answered + 15000))) {
+        status.textContent = check.asking ? 'One quick check: tick the box below and it will send.' : 'Sending…';
         await new Promise<void>((r) => { check.wake = r; setTimeout(r, 500); });
       }
       check.wake = null;
@@ -146,6 +150,15 @@ const label = 't-tile text-ink';
         if (!res.ok || !data.ok) throw new Error(data.error || ERROR);
         const sent = new FormData(form);
         const name = String(sent.get('name') || '').split(' ')[0];
+        // The heading over the form asked them to get in touch. Once they have, it says so (Anthony, 29
+        // December 2026). The small label stays; the line after it changes. The contact page has no
+        // heading over its form, so nothing changes there.
+        const title = form.closest('dialog, section')?.querySelector<HTMLElement>('#project-dialog-title, h2:not(.sr-only)');
+        if (title) {
+          const eyebrow = title.querySelector(':scope > .eyebrow');
+          [...title.childNodes].forEach((n) => { if (n !== eyebrow) n.remove(); });
+          title.append(SENT);
+        }
         form.replaceChildren(Object.assign(document.createElement('p'), {
           className: 't-h5 text-ink',
           textContent: `Thanks${name ? `, ${name}` : ''}. Your message is with me, and I’ll reply within two working days.`,
