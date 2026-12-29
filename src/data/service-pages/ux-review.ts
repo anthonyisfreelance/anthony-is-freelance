@@ -76,6 +76,8 @@ export const UX_REVIEW: ServicePage = {
     ],
   },
   proof: {
+    // Above the lists (his ask, 29 December 2026): less text at the top, and a better flow.
+    first: true,
     heading: 'Stores that started with a UX review',
     link: { label: 'View all Shopify UX design work', href: `${URLS.work}#shopify-ux-design` },
     cards: [card('East at Home'), card('Drink Finder'), card('Projektityyny')],
@@ -149,6 +151,12 @@ export const UX_REVIEW: ServicePage = {
     items: [ARTICLE.uxReview, ARTICLE.productComparisons],
   },
   cta: { eyebrow: 'Book a Shopify UX review', heading: 'Send me your store URL.' },
+  // His ask, 29 December 2026: a sticky bar like the sector pages', for a UX review, not "Start a project".
+  sticky: {
+    heading: 'Want to know where your store loses customers?',
+    line: 'A UX review of your live store, from £800 + VAT. By the designer behind UK User Experience of the Year 2026.',
+    button: 'Book a UX review',
+  },
   extras: [
     {
       // His ask, 29 December 2026: the page needs something visual under the hero, not two lists of bullets.

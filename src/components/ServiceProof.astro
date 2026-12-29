@@ -1,0 +1,40 @@
+---
+// The proof cards of a service page: its heading, links and the case study cards.
+// Its own component (29 December 2026) so a page can show it straight under the hero (`proof.first`).
+// The same markup as the Proof section in ServicePage.astro, which stays inline until the service pages
+// test is read on 1 February 2027, so no live page's HTML changes. Keep the two in step until then.
+import TextLink from './TextLink.astro';
+import CaseStudyCard from './CaseStudyCard.astro';
+import type { ServicePage } from '../data/service-pages/types';
+interface Props { proof: NonNullable<ServicePage['proof']> }
+const { proof } = Astro.props;
+const proofCount = proof.cards.length;
+const proofCols = proofCount === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
+const proofSizes = proofCount === 3 ? '(min-width: 1024px) 31vw' : '(min-width: 1024px) 48vw';
+const bigFirst = proofCount % 2 === 1; // odd counts: the first card spans both columns on phones
+---
+<section id="proof" class="px-margin pt-section">
+  <div class="border-t border-line pt-section">
+    <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:justify-between lg:gap-gutter">
+      <h2 class="t-h2 text-ink lg:w-half">{proof.heading}</h2>
+      {proof.sectorLink ? (
+        <div class="flex flex-col items-start gap-4 lg:flex-row lg:flex-wrap lg:justify-end lg:gap-x-grid">
+          <TextLink href={proof.sectorLink.href}>{proof.sectorLink.label}</TextLink>
+          {proof.link && <TextLink href={proof.link.href}>{proof.link.label}</TextLink>}
+        </div>
+      ) : (
+        proof.link && <TextLink href={proof.link.href}>{proof.link.label}</TextLink>
+      )}
+    </div>
+    <ul class:list={['cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-large)]', proofCols]}>
+      {proof.cards.map((c, i) => {
+        const big = bigFirst && i === 0;
+        return (
+          <li class:list={[big && 'col-span-2 lg:col-span-1']}>
+            <CaseStudyCard {...c} twoUp={big ? undefined : 'mobile'} ratio={big ? 'square-portrait' : 'portrait'} stackMeta={!big} sizes={`${proofSizes}, ${big ? 'calc(100vw - 32px)' : 'calc(50vw - 24px)'}`} />
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</section>
