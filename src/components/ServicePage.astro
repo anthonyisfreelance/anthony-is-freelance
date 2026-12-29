@@ -215,6 +215,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {after('proof').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Routing: when this isn't the right call -->
+    {p.routing && (
     <section class="px-margin pt-section">
       <!-- Line to heading matches every other section (#275); on phones the routes start a small section
            below the intro, the same space as between the routes (#274, #290). -->
@@ -245,6 +246,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
       </div>
       {p.routing.note && <p class="t-body mt-large border-t border-line pt-loose text-muted lg:ml-[calc(50%+20px)]">{p.routing.note}</p>}
     </section>
+    )}
     {after('routing').map((x) => <ServiceExtra item={x} />)}
 
     <!-- How it runs -->
