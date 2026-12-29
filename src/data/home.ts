@@ -296,8 +296,9 @@ export const FAQS = {
 
 export const CONTACT = {
   eyebrow: 'Start a Shopify project',
-  heading: 'Tell me where your store is now.',
-  homeHeading: 'Tell me where your store is at.', // the homepage's own version (homepage doc, 29 October 2026)
+  // Anthony's pick, 29 December 2026, in his own words for the problem clients arrive with. One line for
+  // every page that has no heading of its own, the homepage and the phone pop-up included.
+  heading: 'Taken your store as far as you can?',
   budgets: ['Under £5,000', '£5,000 – £10,000', '£10,000 – £20,000', '£20,000+', 'Not sure yet'],
   // Optional, last, one dropdown: the only clean way to count AI and awards referrals.
   found: {
