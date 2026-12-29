@@ -18,6 +18,11 @@
 // sizes and srcset attributes on many pages without changing a word. The comparison now uses a second
 // hash, `text`, taken with those attributes and HTML comments removed, so a layout-only deploy leaves
 // every date alone. Pages recorded before `text` existed are compared on the old hash once, then carry both.
+//
+// Scripts are not content either (29 December 2026): the enquiry form's script sits in the page beside the
+// form, so a fix to how the form sends re-dated every page with a form in it. A third hash, `words`, is
+// `text` with scripts removed, and is the one compared from now on. Pages recorded before it existed are
+// compared on `text` once, then carry all three.
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
@@ -48,7 +53,8 @@ function contentHash(html) {
   const text = stable
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/\s(?:class|style|sizes|srcset)="[^"]*"/g, '');
-  return { hash: sha(stable), text: sha(text) };
+  const words = text.replace(/<script\b[\s\S]*?<\/script>/g, '');
+  return { hash: sha(stable), text: sha(text), words: sha(words) };
 }
 
 async function previousDates(site) {
@@ -82,10 +88,10 @@ export default function sitemap() {
           if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue;
           const rel = relative(root, file).split(sep).slice(0, -1).join('/');
           const url = `${site}/${rel ? `${rel}/` : ''}`;
-          const { hash, text } = contentHash(html);
+          const { hash, text, words } = contentHash(html);
           const was = before[url];
-          const same = was && was.lastmod && (was.text ? was.text === text : was.hash === hash);
-          now[url] = { hash, text, lastmod: same ? was.lastmod : today };
+          const same = was && was.lastmod && (was.words ? was.words === words : was.text ? was.text === text : was.hash === hash);
+          now[url] = { hash, text, words, lastmod: same ? was.lastmod : today };
         }
         const urls = Object.keys(now).sort((a, b) => a.length - b.length || a.localeCompare(b));
         const xml =
