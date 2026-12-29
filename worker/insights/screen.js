@@ -31,6 +31,48 @@ export class BlockedError extends Error {
   }
 }
 
+// A whole page, top to bottom, on a phone or a desktop: { bytes, type }. For the before, launch and now
+// pictures (pictures.js). Banners are closed and anything stuck to the screen is pinned or left out, as
+// in capture(). Kept under the D1 row limit by stepping the height and quality down.
+const DESKTOP = { width: 1440, height: 900, deviceScaleFactor: 1 };
+const DESKTOP_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';
+export async function captureWhole(env, url, name, device = 'phone') {
+  const desk = device === 'desktop';
+  if (env.INSIGHTS_FAKE_AI === '1') {
+    return { bytes: new TextEncoder().encode(placeholderTallSvg(`${name} ${desk ? 'desktop' : 'phone'}`)), type: 'image/svg+xml' };
+  }
+  if (!env.BROWSER) throw new Error('Browser Rendering is not set up (BROWSER binding).');
+  const browser = await puppeteer.launch(env.BROWSER);
+  try {
+    const page = await browser.newPage();
+    await page.setViewport(desk ? DESKTOP : PHONE);
+    await page.setUserAgent(desk ? DESKTOP_UA : UA);
+    const res = await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 });
+    if (res && res.status() >= 400) throw new BlockedError(res.status());
+    await new Promise((r) => setTimeout(r, 1500));
+    await page.evaluate(closeBanners).catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+    const height = await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight && y < 9000; y += 700) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); }
+      window.scrollTo(0, 0);
+      return document.documentElement.scrollHeight;
+    }).catch(() => 0);
+    await new Promise((r) => setTimeout(r, 800));
+    await page.evaluate(closeBanners).catch(() => {});
+    await page.evaluate(unstick).catch(() => {});
+    const width = desk ? DESKTOP.width : PHONE.width;
+    const tries = desk ? [[7000, 60, 0.7], [5000, 55, 0.7], [3500, 50, 0.6]] : [[5000, 62, 0.75], [3500, 55, 0.75], [2400, 50, 0.75]];
+    for (const [cap, quality, scale] of tries) {
+      const h = Math.max(Math.min(height || cap, cap), desk ? DESKTOP.height : PHONE.height);
+      const shot = new Uint8Array(await page.screenshot({ type: 'jpeg', quality, captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: h, scale } }));
+      if (shot.length < 1800000) return { bytes: shot, type: 'image/jpeg' };
+    }
+    throw new Error('The page was too large to keep as a picture.');
+  } finally {
+    await browser.close();
+  }
+}
+
 // Runs in the page: fixed or sticky things near the top become part of the page's top; the rest go.
 function unstick() {
   for (const el of document.querySelectorAll('body *')) {

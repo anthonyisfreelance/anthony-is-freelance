@@ -110,7 +110,7 @@ async function readCapped(res, max) {
 }
 
 // One page as text, following redirects by hand so every hop is checked.
-async function readText(url, max) {
+export async function readText(url, max) {
   let at = url;
   for (let hop = 0; hop <= HOPS; hop++) {
     const stop = new AbortController();

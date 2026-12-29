@@ -34,6 +34,8 @@ import { readDiscourse, readTopic, readPeopleAlsoAsk, readForums, countFanout, r
 
 import { safeSite, safeHost, detect, snapshotRows, snapshotNotice, snapshotView } from './snapshot.js';
 import { renderLeads, newLead } from '../docs/leads.js';
+import { findPages, picturesPage, linkSigned } from './pictures.js';
+import { projectOf, packFacts, packBrief, packPage, packNotice } from './pack.js';
 import { enquiryNotice } from '../docs/emails.js';
 
 let passed = 0;
@@ -1650,6 +1652,105 @@ await test('snapshot: the enquiry email carries it, and reads the same without o
   assert.doesNotMatch(late.html, /cid:/);
   const nasty = enquiryNotice(d, { host: '<b>x</b>', rows: [['<i>k</i>', '<script>1</script>']], late: '<u>late</u>' });
   assert.doesNotMatch(nasty.html, /<b>x<\/b>|<script>1|<i>k<\/i>|<u>late/);
+});
+
+// ---------- The link-up: pictures and the case study pack (pictures.js, pack.js) ----------
+
+await test('pictures: a Shopify homepage gives the homepage, a collection, a product and the basket', () => {
+  const html = `<a href="/">Home</a><a href="/collections/all">All</a><a href="/collections/candles?sort=price">Candles</a>
+    <a href="https://www.shop.co.uk/collections/candles/products/fig-candle#reviews">Fig</a><a href="https://other.com/products/x">Elsewhere</a>
+    <a href="/pages/about">About</a><a href="mailto:hi@shop.co.uk">Email</a>`;
+  const pages = findPages(html, 'https://shop.co.uk/');
+  assert.deepEqual(pages.map((p) => p.key), ['home', 'collection', 'product', 'basket']);
+  assert.equal(pages[1].url, 'https://shop.co.uk/collections/candles', 'a real collection, not /collections/all, and no query');
+  assert.equal(pages[2].url, 'https://shop.co.uk/products/fig-candle', 'the product on its own address');
+  assert.equal(pages[3].url, 'https://shop.co.uk/cart');
+  assert.ok(pages.every((p) => p.url.startsWith('https://shop.co.uk/')), 'never another site');
+});
+
+await test('pictures: any other site gives the homepage and its three most linked pages', () => {
+  const html = `<a href="/shop/">Shop</a><a href="/shop/">Shop</a><a href="/about-us">About</a><a href="/about-us">About</a><a href="/about-us">About</a>
+    <a href="/contact">Contact</a><a href="/blog">Blog</a><a href="/cart">Basket</a><a href="/privacy-policy">Privacy</a><a href="/brochure.pdf">PDF</a>`;
+  const pages = findPages(html, 'https://www.maker.co.uk/');
+  assert.deepEqual(pages.map((p) => p.url), ['https://www.maker.co.uk/', 'https://www.maker.co.uk/about-us', 'https://www.maker.co.uk/shop', 'https://www.maker.co.uk/contact']);
+  assert.equal(pages[1].label, 'About us');
+  assert.deepEqual(findPages('', 'https://maker.co.uk/').map((p) => p.key), ['home'], 'an empty page still gives the homepage');
+  assert.deepEqual(findPages('<a href="/x">x</a>', 'not an address'), []);
+});
+
+await test('pictures: linking at signing never throws, whatever the database does', async () => {
+  const broken = { INSIGHTS_DB: { prepare() { throw new Error('boom'); }, batch() { throw new Error('boom'); } } };
+  const r = await linkSigned(broken, { key: 'Saltwater', name: 'Saltwater', website: 'saltwater.co.uk' });
+  assert.equal(r.ok, false);
+  assert.equal((await linkSigned({}, { key: 'Saltwater', name: 'Saltwater' })).ok, false, 'no insights database, no link, no error');
+});
+
+await test('pictures: the page shows each stage side by side and escapes what a site gave it', () => {
+  const brand = { id: 1, slug: 'shop', name: 'Shop <b>Co</b>', picture_pages: JSON.stringify({ site: 'https://shop.co.uk/', pages: [{ key: 'home', label: 'Home<script>', url: 'https://shop.co.uk/' }] }) };
+  const rows = [
+    { stage: 'before', page: 'home', device: 'phone', url: 'https://shop.co.uk/', status: 'done', taken_at: '2026-12-29T10:00:00Z', has: 1 },
+    { stage: 'before', page: 'home', device: 'desktop', url: 'https://shop.co.uk/', status: 'failed', error: 'The site turned the screenshot browser away (403).', has: 0 },
+    { stage: 'now', page: 'home', device: 'phone', url: 'https://shop.co.uk/', status: 'queued', has: 0 },
+  ];
+  const page = picturesPage({ base: 'https://insights.anthonyis.uk', brand, rows, shell: (o) => o.body });
+  assert.match(page, /\/admin\/brands\/shop\/pictures\/before\/home-phone\//);
+  assert.match(page, /turned the screenshot browser away/);
+  assert.match(page, /1 picture on its way/);
+  assert.match(page, />Before </);
+  assert.match(page, />Now </);
+  assert.doesNotMatch(page, />Launch </, 'a stage with no pictures has no column');
+  assert.doesNotMatch(page, /<script>|<b>Co/);
+  const empty = picturesPage({ base: '', brand: { id: 2, slug: 'new', name: 'New', picture_pages: '{}' }, rows: [], shell: (o) => o.body });
+  assert.match(empty, /No website address yet/);
+});
+
+const PACK_DOCS = [
+  { type: 'quote', token: 'q1', key: 'Saltwater', number: 'Saltwater_01', title: 'Store redesign', client: { name: 'Saltwater' }, issued: '2026-09-01',
+    scope: { items: [{ title: 'UX review' }, { title: 'Homepage <i>design</i>' }] }, pages: { items: [{ name: 'Homepage' }, { name: 'Product page' }] },
+    stages: [{ label: 'Deposit', percent: 50 }, { label: 'Final', percent: 50 }], state: { signedAt: '2026-09-10T09:00:00Z' } },
+  { type: 'quote', token: 'q0', key: 'Saltwater', number: 'Saltwater_00', title: 'An unsigned draft', state: {} },
+  { type: 'invoice', token: 'i1', key: 'Saltwater', quoteToken: 'q1', stageIndex: 0, issued: '2026-09-10', state: { status: 'paid', paidAt: '2026-09-20' } },
+  { type: 'invoice', token: 'i2', key: 'Saltwater', quoteToken: 'q1', stageIndex: 1, issued: '2026-11-01', state: { status: 'sent' } },
+  { type: 'invoice', token: 'x1', key: 'Other', quoteToken: 'zz', stageIndex: 0, issued: '2026-01-01', state: { status: 'paid', paidAt: '2026-01-02' } },
+  { type: 'quote', token: 'gone', key: 'Saltwater', deleted: true, state: { signedAt: '2026-12-01T00:00:00Z' } },
+];
+
+await test('pack: a project is complete only when every stage of its signed quote is paid', () => {
+  const part = projectOf(PACK_DOCS, 'Saltwater');
+  assert.equal(part.quote.token, 'q1', 'the signed quote, not the draft or the deleted one');
+  assert.equal(part.invoices.length, 2, 'only this key');
+  assert.equal(part.allPaid, false);
+  const all = projectOf(PACK_DOCS.map((d) => (d.token === 'i2' ? { ...d, state: { status: 'paid', paidAt: '2026-11-20' } } : d)), 'Saltwater');
+  assert.equal(all.allPaid, true);
+  const twice = projectOf([...PACK_DOCS, { type: 'invoice', token: 'i1b', key: 'Saltwater', quoteToken: 'q1', stageIndex: 0, issued: '2026-09-11', state: { status: 'paid', paidAt: '2026-09-21' } }], 'Saltwater');
+  assert.equal(twice.allPaid, false, 'two paid invoices for one stage are not two stages');
+  assert.equal(projectOf(PACK_DOCS, 'Nobody').quote, null);
+  assert.equal(projectOf(PACK_DOCS, '').allPaid, false);
+});
+
+await test('pack: the page and the brief carry the project and escape it', () => {
+  const brand = { id: 1, slug: 'saltwater', name: 'Saltwater', docs_key: 'Saltwater', launch_date: '2026-11-05', needs_approval: 1 };
+  const project = projectOf(PACK_DOCS.map((d) => (d.token === 'i2' ? { ...d, state: { status: 'paid', paidAt: '2026-11-20' } } : d)), 'Saltwater');
+  const pictures = [{ stage: 'before', page: 'home', device: 'phone', has: 1, taken_at: '2026-09-10T10:00:00Z' }, { stage: 'now', page: 'home', device: 'phone', has: 0 }];
+  const f = packFacts(brand, project, pictures);
+  assert.deepEqual(f.scope, ['UX review', 'Homepage <i>design</i>']);
+  assert.equal(f.signed, '2026-09-10');
+  assert.equal(f.lastPaid, '2026-11-20');
+  assert.deepEqual(f.pictures.map((p) => [p.key, p.count]), [['before', 1]], 'only stages with a picture taken');
+  const brief = packBrief(brand, f, 'https://insights.anthonyis.uk');
+  assert.match(brief, /Case study pack: Saltwater/);
+  assert.match(brief, /written approval is needed/);
+  assert.match(brief, /Never invent a figure/);
+  assert.doesNotMatch(brief, /\n\n\n/, 'no double gaps where a line is empty');
+  const page = packPage({ base: 'https://insights.anthonyis.uk', brand, project, pictures, shell: (o) => o.body });
+  assert.match(page, /2 of 2 stages paid/);
+  assert.match(page, /data-copy="Case study pack: Saltwater/);
+  assert.doesNotMatch(page, /<i>design/);
+  assert.match(packPage({ base: '', brand: { ...brand, docs_key: '' }, project: projectOf([], ''), shell: (o) => o.body }), /isn’t tied to a docs project yet/);
+  assert.match(packPage({ base: '', brand, project: projectOf([], ''), error: 'Docs could not be read just now.', shell: (o) => o.body }), /Docs could not be read/);
+  const mail = packNotice({ brand, title: 'Store redesign', base: 'https://insights.anthonyis.uk' });
+  assert.equal(mail.subject, 'Case study pack ready: Saltwater');
+  assert.match(mail.text, /insights\.anthonyis\.uk\/admin\/brands\/saltwater\/pack\//);
 });
 
 const BASE = process.env.BASE;

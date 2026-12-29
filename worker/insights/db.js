@@ -455,6 +455,33 @@ export const STEPS = [
     `ALTER TABLE snapshots ADD COLUMN notify_by TEXT`,
     `ALTER TABLE snapshots ADD COLUMN notice_tries INTEGER NOT NULL DEFAULT 0`,
   ],
+  // 38: the link-up with docs, steps 2 to 4 (pictures.js, pack.js; 29 December 2026). A client is tied to its
+  // docs project by the quote's key. `pictures` holds the same pages photographed at each stage (before,
+  // launch, d30, d90, now), one row per stage, page and device; a row with status 'find' is a stage still
+  // waiting for its pages to be found. `picture_pages` is the site and the pages every stage uses.
+  [
+    `ALTER TABLE brands ADD COLUMN docs_key TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE brands ADD COLUMN picture_pages TEXT NOT NULL DEFAULT '{}'`,
+    `ALTER TABLE brands ADD COLUMN needs_approval INTEGER NOT NULL DEFAULT 1`,
+    `ALTER TABLE brands ADD COLUMN pack_told_at TEXT`,
+    `CREATE INDEX IF NOT EXISTS brands_docs_key ON brands (docs_key)`,
+    `CREATE TABLE IF NOT EXISTS pictures (
+      brand_id INTEGER NOT NULL REFERENCES brands(id),
+      stage TEXT NOT NULL,
+      page TEXT NOT NULL,
+      device TEXT NOT NULL,
+      url TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'queued',
+      tries INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      type TEXT,
+      image BLOB,
+      queued_at TEXT NOT NULL,
+      taken_at TEXT,
+      PRIMARY KEY (brand_id, stage, page, device)
+    )`,
+    `CREATE INDEX IF NOT EXISTS pictures_status ON pictures (status, queued_at)`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

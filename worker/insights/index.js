@@ -44,7 +44,7 @@ import { runRows, freezeRun, listReports, getReport, defaultTitle, reportPage, r
 import { reportEmail } from './emails.js';
 import { renderPdfs, toBase64 } from '../docs/pdf.js';
 import { cachedPdf } from '../docs/security.js';
-import { bridge, sendEmail, BridgeError } from '../docs/bridge.js';
+import { bridge, sendEmail, listDocs, BridgeError } from '../docs/bridge.js';
 import { aiAllTab, ownPagesOf, ownPagesSection, citedPageOf, citedPageTab, assistantFacts, siteOf, siteTab, siteFacts, namedFacts, namedOf } from './found.js';
 import { runsSection } from './runs.js';
 import { tabHero } from './hero.js';
@@ -63,6 +63,8 @@ import { ask, askBox, questionsLeft, recentQuestions, MONTHLY } from './chat.js'
 import { workLog, addWork, deleteWork, saveGoal } from './work.js';
 import { topShots, rivalSweep } from './topshot.js';
 import { snapshotTick } from './snapshot.js';
+import { picturesTick, picturesOf, picturesPage, pictureImage, queueStage, savePages } from './pictures.js';
+import { packPage, projectOf } from './pack.js';
 import { sourceMarks, saveSources, sourcesSection, autoSort, sorter, sitesIn } from './sources.js';
 import { startFind, stepFind, findsTick, latestFind, ideasOf, applyIdeas, stopFind, discardIdeas, promptsTab, FINDER_CSS, FinderError } from './promptfinder.js';
 import { creditBlock } from './credit.js';
@@ -480,6 +482,27 @@ async function brandPages(env, url, brand, rest, view = {}) {
     if (!a) return message(base, 'Answer not found', 'There is no answer at this address.');
     const back = `/admin/brands/${brand.slug}/?run=${a.run_id}&prompt=${a.prompt_id}#answers`;
     return page({ base, brand, active: '', content: answerBody(a, brand, { back }) });
+  }
+  // Before, launch and now pictures, and the case study pack (pictures.js, pack.js): for Anthony only.
+  if (tab === 'pictures' && !view.client) {
+    if (rest.length === 1) return html(picturesPage({ base, brand, rows: await picturesOf(env, brand.id), shell: insightsShell }));
+    // A picture's address ends in a slash like every page here (a GET without one is redirected to it).
+    const m = rest.length === 3 && /^([a-z0-9]+)-(phone|desktop)$/.exec(rest[2]);
+    const img = m ? await pictureImage(env, brand.id, rest[1], m[1], m[2]) : null;
+    if (!img) return message(base, 'Not found', 'There is no picture at this address.');
+    return new Response(img.bytes, { headers: { 'content-type': img.type, 'cache-control': 'private, max-age=300', ...headers(), 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
+  }
+  if (tab === 'pack' && rest.length === 1 && !view.client) {
+    const shell = (o) => insightsShell({ ...o, script: COPY_SCRIPT });
+    const pictures = await picturesOf(env, brand.id);
+    if (!brand.docs_key) return html(packPage({ base, brand, project: projectOf([], ''), pictures, shell }));
+    let docs;
+    try {
+      docs = await listDocs(env);
+    } catch (e) {
+      return html(packPage({ base, brand, project: projectOf([], ''), pictures, error: 'Docs could not be read just now. Try again in a minute.', shell }));
+    }
+    return html(packPage({ base, brand, project: projectOf(docs, brand.docs_key), pictures, shell }));
   }
   if (tab === 'screen' && rest.length === 1) {
     const img = await screenImage(env, brand.id, { tall: url.searchParams.get('tall') === '1' });
@@ -1160,6 +1183,33 @@ async function act(env, body, ctx, request, base) {
     return json({ ok: true, message: 'Client added. Now find its prompts.', go: `/admin/brands/${v.slug}/prompts/` });
   }
 
+  // Pictures and the case study pack (pictures.js, pack.js).
+  if (['pictures-now', 'pictures-before', 'pictures-pages', 'pack-approval', 'pack-key'].includes(body.action)) {
+    const brand = await getBrand(env, token);
+    if (!brand) return json({ ok: false, error: 'Brand not found.' }, 404);
+    if (body.action === 'pictures-now' || body.action === 'pictures-before') {
+      const r = await queueStage(env, brand, body.action === 'pictures-now' ? 'now' : 'before');
+      if (!r.ok) return json({ ok: false, error: r.error }, 400);
+      return json({ ok: true, message: r.finding ? 'Finding the pages first, then the pictures.' : `${r.pictures} pictures queued. One a minute.` });
+    }
+    if (body.action === 'pictures-pages') {
+      const r = await savePages(env, brand, { site: clip(f.site, 200), pages: clip(f.pages, 2000) });
+      if (!r.ok) return json({ ok: false, error: r.error }, 400);
+      return json({ ok: true, message: r.found ? `${r.found} pages saved.` : 'Saved. The pages will be found from the homepage.', go: `/admin/brands/${brand.slug}/pictures/` });
+    }
+    if (body.action === 'pack-approval') {
+      await d.prepare(`UPDATE brands SET needs_approval = ?, updated_at = ? WHERE id = ?`).bind(body.value === 'off' ? 0 : 1, now(), brand.id).run();
+      return json({ ok: true, message: 'Saved.' });
+    }
+    const key = clip(f.key, 60).replace(/[^A-Za-z0-9_-]/g, '');
+    if (key) {
+      const taken = await d.prepare(`SELECT slug FROM brands WHERE docs_key = ? AND id != ?`).bind(key, brand.id).first();
+      if (taken) return json({ ok: false, error: `That key is already tied to ${taken.slug}.` }, 409);
+    }
+    await d.prepare(`UPDATE brands SET docs_key = ?, updated_at = ? WHERE id = ?`).bind(key, now(), brand.id).run();
+    return json({ ok: true, message: key ? 'Saved.' : 'Docs project removed.', go: `/admin/brands/${brand.slug}/pack/` });
+  }
+
   // The client's private link: make (or replace) it, or switch it off.
   if (body.action === 'client-link' || body.action === 'client-link-off') {
     const brand = await getBrand(env, token);
@@ -1493,7 +1543,9 @@ export async function insightsCron(env, when) {
   out.gaps = await gapsTick(env, when).catch((e) => (console.error('[insights] content gaps', e.message), null));
   // Store snapshots for new enquiries (snapshot.js): one small step a minute.
   out.snapshot = await snapshotTick(env, when, { browserFree: !out.topShots.length && !out.rival && !out.floor }).catch((e) => (console.error('[insights] snapshot', e.message), null));
+  // Before, launch and now pictures (pictures.js): one small step a minute, when nothing else has the browser.
+  out.pictures = await picturesTick(env, when, { browserFree: !out.topShots.length && !out.rival && !out.floor && out.snapshot?.step !== 'picture', today: ukClock(when).day }).catch((e) => (console.error('[insights] pictures', e.message), null));
   // And each client's Shopify orders, once a day.
   if (when.getUTCMinutes() % 5 === 2 || env.INSIGHTS_FAKE_AI === '1') out.shopify = await shopifySweep(env, ukClock(when)).catch((e) => (console.error('[insights] shopify sweep', e.message), null));
-  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds || out.gaps || (out.snapshot && out.snapshot.step !== 'wait')) console.log('[insights] cron', JSON.stringify(out));
+  if (out.started.length || out.batch?.claimed || out.batch?.rescored || out.topShots.length || out.rival || out.floor || out.shopify || out.finds || out.gaps || (out.snapshot && out.snapshot.step !== 'wait') || (out.pictures && out.pictures.step !== 'wait')) console.log('[insights] cron', JSON.stringify(out));
 }

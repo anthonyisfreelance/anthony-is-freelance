@@ -33,6 +33,9 @@ import { renderInvoice, invoiceTotals } from './invoice.js';
 import { renderAdmin, renderLogin } from './admin.js';
 import { renderLeads, leadAction, newLead, leadFileName, isLead, expired, replyDefaults } from './leads.js';
 import { queueSnapshot, dropSnapshot, snapshotsByLead, snapshotImage } from '../insights/snapshot.js';
+import { linkSigned, clientFor } from '../insights/pictures.js';
+import { projectOf, packNotice, claimPackNotice } from '../insights/pack.js';
+import { ensureSchema as ensureInsights } from '../insights/db.js';
 import { getDoc, putDoc, createDoc, listDocs, removeLead, getSettings, savePdf, sendEmail, nextInvoiceSeq, BridgeError } from './bridge.js';
 import { renderPdfs, toBase64 } from './pdf.js';
 import { sendReminder, reminderDate } from './reminders.js';
@@ -105,7 +108,7 @@ export async function docs(request, env, ctx) {
       if (!fromHere(request, url)) return json({ ok: false, error: 'Not allowed.' }, 403);
       if (!(await allowed(env, 'DOCS_RL_POST', request))) return tooMany(request);
       if (token === SAMPLE_QUOTE) return sampleSign(rest.slice(5));
-      return await sign(request, env, url, token, rest.slice(5));
+      return await sign(request, env, url, token, rest.slice(5), ctx);
     }
     if (request.method !== 'GET') return json({ ok: false, error: 'Not found' }, 404);
 
@@ -232,7 +235,7 @@ async function readJson(request) {
   }
 }
 
-async function sign(request, env, url, token, step) {
+async function sign(request, env, url, token, step, ctx) {
   const body = await readJson(request);
   if (!body) return json({ ok: false, error: 'The request could not be read.' }, 400);
   if (!env.DOCS_SECRET) return json({ ok: false, error: `Online signing isn't switched on yet. Please email ${COMPANY.email}.` }, 503);
@@ -245,7 +248,7 @@ async function sign(request, env, url, token, step) {
 
   if (step === 'finalise') {
     if (!signed) return json({ ok: false, error: 'This contract has not been signed yet.' }, 400);
-    const result = await finalise(env, doc, url.origin);
+    const result = await finalise(env, doc, url.origin, ctx);
     return json({ ok: true, ...result });
   }
 
@@ -319,7 +322,7 @@ async function sign(request, env, url, token, step) {
 }
 
 // Everything that follows a signature. Safe to run again: each step is skipped once done.
-async function finalise(env, doc, base) {
+async function finalise(env, doc, base, ctx) {
   const s = doc.state;
   if (s.finalisedAt) return { already: true };
   if (s.finalisingAt && Date.now() - Date.parse(s.finalisingAt) < 2 * 60 * 1000) return { busy: true };
@@ -352,7 +355,61 @@ async function finalise(env, doc, base) {
   await resend(env, { to: adminEmail(env), ...signedNotice({ base, doc, sig, to, invoice, deposit }) })
     .catch((e) => console.error('[docs] notice', e));
 
+  // The link-up (claude/link-up-build-spec.md): the client is tied to insights and its "before" pictures
+  // are queued, and the quote's lead moves to Won. After the response, and never a reason for the signing
+  // to fail: afterSigned() catches everything.
+  const after = afterSigned(env, doc);
+  if (ctx?.waitUntil) ctx.waitUntil(after);
+  else await after;
+
   return { invoice: invoice?.number || null };
+}
+
+// A quote made from an enquiry carries that lead's token (quote.lead). The lead moves forward with the
+// quote, to Quoted when it is sent and Won when it is signed, and never backwards: a lead he has already
+// moved further on, or marked as not a fit, is left as it is.
+const LEAD_ORDER = ['new', 'replied', 'call', 'quoted', 'won'];
+async function moveLead(env, token, to) {
+  if (!token) return false;
+  const lead = await getDoc(env, String(token), { fresh: true }).catch(() => null);
+  if (!lead || lead.deleted || !isLead(lead)) return false;
+  const from = LEAD_ORDER.indexOf(lead.status || 'new');
+  if (from < 0 || from >= LEAD_ORDER.indexOf(to)) return false;
+  await putDoc(env, { ...lead, status: to, statusAt: new Date().toISOString() });
+  return true;
+}
+
+async function afterSigned(env, doc) {
+  try {
+    let website = String(doc.client?.website || '');
+    if (!website && doc.lead) {
+      const lead = await getDoc(env, String(doc.lead)).catch(() => null);
+      if (lead && isLead(lead)) website = String(lead.website || '');
+    }
+    const linked = await linkSigned(env, { key: doc.key, name: doc.client?.name, website });
+    if (!linked.ok) console.error('[docs] link-up at signing:', linked.error);
+    await moveLead(env, doc.lead, 'won');
+  } catch (e) {
+    console.error('[docs] link-up at signing failed:', e.message);
+  }
+}
+
+// When an invoice is marked paid and it completes the project (every stage of its signed quote is paid),
+// Anthony gets one notice that the case study pack is ready. Sent once per client. Never throws.
+async function afterPaid(env, invoice, base) {
+  try {
+    if (!invoice.key || !env.INSIGHTS_DB) return;
+    const docs = await listDocs(env);
+    // The list may be a moment behind this change, so this invoice counts as paid whatever it says.
+    const project = projectOf(docs.map((d) => (d.token === invoice.token ? { ...d, state: { ...(d.state || {}), status: 'paid', paidAt: invoice.state?.paidAt } } : d)), invoice.key);
+    if (!project.allPaid) return;
+    await ensureInsights(env);
+    const brand = await clientFor(env, { key: invoice.key, name: project.quote?.client?.name || invoice.client?.name, website: project.quote?.client?.website || '' });
+    if (!brand || !(await claimPackNotice(env, brand.id))) return;
+    await resend(env, { to: adminEmail(env), ...packNotice({ brand, title: project.quote?.title || '', base: base.replace('//docs.', '//insights.') }) });
+  } catch (e) {
+    console.error('[docs] case study pack notice failed:', e.message);
+  }
 }
 
 async function createStageInvoice(env, quote, index) {
@@ -571,13 +628,17 @@ async function admin(request, env, url, parts, ctx) {
         all[n].state.quoteFileId = files[n].id;
         await putDoc(env, all[n]);
       }
+      // The link-up: a quote made from an enquiry moves that lead to Quoted.
+      const quoted = Promise.all(all.map((q) => moveLead(env, q.lead, 'quoted').catch((e) => console.error('[docs] lead not moved to Quoted:', e.message))));
+      if (ctx?.waitUntil) ctx.waitUntil(quoted);
+      else await quoted;
       if (others.length) return json({ ok: true, message: `${all.map((q) => q.number).join(' and ')} sent to ${c.email} in one email and saved to Drive.` });
       return json({ ok: true, message: `Quote sent to ${c.email} and saved to Drive.` });
     }
     case 'finalise': {
       if (doc.type !== 'quote' || !doc.state?.signedAt) break;
       if (doc.state.finalisingAt) delete doc.state.finalisingAt;
-      const r = await finalise(env, doc, base);
+      const r = await finalise(env, doc, base, ctx);
       return json({ ok: true, message: r.invoice ? `Done. Deposit invoice ${r.invoice} drafted.` : 'Done.' });
     }
     case 'create-invoice': {
@@ -643,6 +704,9 @@ async function admin(request, env, url, parts, ctx) {
       if (doc.type !== 'invoice') break;
       doc.state = { ...(doc.state || {}), status: 'paid', paidAt: today() };
       await putDoc(env, doc);
+      const paid = afterPaid(env, doc, base);
+      if (ctx?.waitUntil) ctx.waitUntil(paid);
+      else await paid;
       return json({ ok: true, message: `${doc.number} marked as paid.` });
     }
   }
