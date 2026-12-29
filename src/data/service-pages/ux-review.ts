@@ -20,7 +20,7 @@
 import { URLS } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
-import { card, ROUTING_EYEBROW, PRICE_NOTE, ALL_ARTICLES, ARTICLE } from './shared';
+import { card, PRICE_NOTE, ALL_ARTICLES, ARTICLE } from './shared';
 import { versioned } from '../media';
 // Real review material, from the UX review article (its files, so the two stay the same).
 import ga4 from '../../assets/articles/shopify-ux-review/Shopify-UX-Review-GA4-dashboard.webp';
@@ -82,15 +82,8 @@ export const UX_REVIEW: ServicePage = {
     link: { label: 'View all Shopify UX design work', href: `${URLS.work}#shopify-ux-design` },
     cards: [card('East at Home'), card('Drink Finder'), card('Projektityyny')],
   },
-  routing: {
-    eyebrow: ROUTING_EYEBROW,
-    heading: 'When a UX review on its own isn’t the right call',
-    routes: [
-      { situation: 'You already know the store needs redesigning.', body: 'The review is the first stage of every theme customisation and bespoke store, so it is already in the project.', links: [{ label: 'Theme customisations', href: URLS.theme }, { label: 'Bespoke store design', href: URLS.bespoke }] },
-      { situation: 'You know exactly which step loses sales.', body: 'Go straight to fixing and measuring that step.', links: [{ label: 'Shopify CRO', href: URLS.cro }] },
-      { situation: 'The journey is fine, the brand isn’t.', body: 'When customers find what they want but the store doesn’t feel like you, it’s a brand job.', links: [{ label: 'Branding', href: URLS.branding }] },
-    ],
-  },
+  // No routing section (Anthony, 29 December 2026, "Yeah cut it"): it linked to mostly the same services as
+  // "Where a UX review can lead." at the foot of the page.
   process: {
     eyebrow: 'Shopify UX review process',
     heading: 'How a UX review runs',

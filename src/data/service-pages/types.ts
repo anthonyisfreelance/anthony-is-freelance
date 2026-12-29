@@ -59,7 +59,8 @@ export interface ServicePage {
     sectorLink?: Link;
     cards: { client: string; meta: string; claim: string; proof: string; href: string; image?: ImageMetadata; badge?: ImageMetadata; badgeAlt?: string }[];
   };
-  routing: { eyebrow: string; heading: string; intro?: string; routes: { situation: string; body: string; links: Link[] }[]; note?: string };
+  /** Optional since 29 December 2026: the UX review page has none (its services section does that job). */
+  routing?: { eyebrow: string; heading: string; intro?: string; routes: { situation: string; body: string; links: Link[] }[]; note?: string };
   /** table: a table under the steps, inside the same section (who does what). */
   process: { eyebrow: string; heading: string; intro?: string; steps: { title: string; body: string }[]; table?: { heading: string; caption: string; head: string[]; rows: string[][] } };
   innovations?: {
