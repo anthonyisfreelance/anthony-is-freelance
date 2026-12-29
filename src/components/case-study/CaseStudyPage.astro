@@ -177,10 +177,12 @@ const link = 'underline underline-offset-4 hover:decoration-2';
              stills first and last (feedback #133). Desktop keeps the data order.
              Phones: two columns, the right one dropped half a screen so no two sit side by side, with the
              same space between rows as above the phones (feedback #106 and #108, 28 October 2026).
-             Desktop: one row, 64 apart (#105), scaling to fit and stopping at the gallery's size (309px). -->
-        <ul class="showcase-phones grid w-full grid-cols-2 gap-x-grid gap-y-section px-margin lg:flex lg:w-auto lg:justify-center lg:gap-[64px] lg:pb-0">
+             Desktop: one row, 64 apart (#105), scaling to fit and stopping at the gallery's size (309px).
+             The row is sized from its own width, not from 100vw: 100vw counts a visible scrollbar, which made
+             the row 8px wider than the page on Windows and gave the page a sideways scrollbar (29 December 2026). -->
+        <ul class="showcase-phones grid w-full grid-cols-2 gap-x-grid gap-y-section px-margin lg:flex lg:justify-center lg:gap-[64px] lg:pb-0">
           {SHOWCASE.phones.map((m, i) => (
-            <li class:list={phoneClass(i)}><Media media={m} sizes="(min-width: 1024px) 618px, 92vw" class="aspect-[375/820] w-full lg:w-[min(calc((100vw-2*var(--page-margin)-192px)/4),309px)]" /></li>
+            <li class:list={[...phoneClass(i), 'lg:w-[min(calc((100%-192px)/4),309px)]']}><Media media={m} sizes="(min-width: 1024px) 618px, 92vw" class="aspect-[375/820] w-full" /></li>
           ))}
         </ul>
       </div>

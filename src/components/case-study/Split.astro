@@ -31,14 +31,17 @@ const pad = `--pt: ${centre(screens[0])}; --pb: ${centre(screens[screens.length 
     <figure class:list={['lg:sticky lg:top-0 lg:w-1/2 lg:shrink-0', !left && 'lg:order-2']}>
       <Media media={split.photo} fit="cover" sizes="(min-width: 1024px) 50vw, 100vw" class="aspect-[700/875] w-full lg:aspect-auto lg:h-dvh" />
     </figure>
+    <!-- lg:min-w-0 and lg:max-w-full: the screen widths come from 50vw, which counts a visible scrollbar. On
+         Windows that made this panel 8px wider than its half and gave the page a sideways scrollbar. The panel
+         now keeps to its half and a screen never outgrows it (29 December 2026). -->
     <div
-      class:list={['flex flex-1 flex-col items-center gap-section px-margin py-section lg:min-h-dvh lg:justify-center lg:gap-[120px] lg:px-[64px] lg:pb-[var(--pb)] lg:pt-[var(--pt)]', !left && 'lg:order-1']}
+      class:list={['flex flex-1 flex-col items-center gap-section px-margin py-section lg:min-h-dvh lg:min-w-0 lg:justify-center lg:gap-[120px] lg:px-[64px] lg:pb-[var(--pb)] lg:pt-[var(--pt)]', !left && 'lg:order-1']}
       style={`background-color: ${split.tint}; ${pad}`}
     >
       {screens.map((s) => s.device === 'desktop' ? (
-        <Media media={s.media} fit="cover" sizes="(min-width: 1024px) 42vw, 100vw" class="aspect-[592/333] w-full lg:w-[calc(var(--dw))]" />
+        <Media media={s.media} fit="cover" sizes="(min-width: 1024px) 42vw, 100vw" class="aspect-[592/333] w-full lg:w-[calc(var(--dw))] lg:max-w-full" />
       ) : (
-        <Media media={s.media} sizes="(min-width: 1024px) 44vw, 120vw" class="aspect-[375/820] w-[60%] lg:w-[calc(var(--pw))]" />
+        <Media media={s.media} sizes="(min-width: 1024px) 44vw, 120vw" class="aspect-[375/820] w-[60%] lg:w-[calc(var(--pw))] lg:max-w-full" />
       ))}
     </div>
   </section>
