@@ -167,9 +167,12 @@ export async function enquiry(request, env, ctx) {
   };
 
   // Honeypot, too fast or a junk rule: it looks automated. Whether it is dropped waits for Cloudflare's
-  // check below. The old honeypot name ("company") is not read at all: autofill can fill it for a real person.
+  // check below. The old honeypot ("company") is kept apart: a phone's autofill can fill it for a real
+  // person on a page loaded before the rename, so with a passed check it is an ordinary enquiry. Without
+  // one it is a script posting the old form, and it is dropped as it always was.
   const started = Number(form.get('t'));
   let junk = String(form.get('hp_empty') || '') !== '' || Boolean(started && Date.now() - started < MIN_FILL_MS);
+  const oldTrap = String(form.get('company') || '') !== '';
 
   if (!d.name || !EMAIL.test(d.email)) return junk ? reply(true) : reply(false, 'Please add your name and a valid email address.');
 
@@ -191,6 +194,10 @@ export async function enquiry(request, env, ctx) {
 
   // The spam check, after the rate limit so the form can't be used to hammer Cloudflare.
   d.check = await spamCheck(env, request, String(form.get('cf-turnstile-response') || ''));
+  if (oldTrap && d.check !== 'passed') {
+    console.log('[enquiry] dropped as automated (old trap)');
+    return reply(true);
+  }
   if (junk) {
     // Looks automated and did not pass the check: pretend it worked, send nothing.
     if (d.check !== 'passed') {
