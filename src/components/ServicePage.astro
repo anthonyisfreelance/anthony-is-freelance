@@ -15,6 +15,8 @@ import { INNOVATIONS_LIST } from '../data/innovations';
 import TrustTiles from './TrustTiles.astro';
 import ServiceExtra from './ServiceExtra.astro';
 import ServiceProof from './ServiceProof.astro';
+import ServiceProcess from './ServiceProcess.astro';
+import ServicePrice from './ServicePrice.astro';
 import TestimonialSection from './TestimonialSection.astro';
 import Faqs from './home/Faqs.astro';
 import Contact from './home/Contact.astro';
@@ -90,6 +92,9 @@ const TESTIMONIAL_LOGOS: [string, string][] = [
   ['Window Fleur', 'window-fleur'], ['Drink Finder', 'drink-finder'], ['East at Home', 'east-at-home'], ['Fuzzball', 'fuzzball'], ['Zen Maitri', 'zen-maitri'],
 ];
 const testimonialLogo = p.testimonial && TESTIMONIAL_LOGOS.find(([name]) => p.testimonial!.cite.includes(name))?.[1];
+// A page can ask for a different running order (the UX review page, 29 December 2026). See `flow` in types.ts.
+const split = !!p.flow?.processBetweenLists;
+const priceLast = !!p.flow?.priceLast;
 const h3caps = 'font-display text-[length:var(--type-h5)] font-medium uppercase leading-[1.1] text-ink lg:text-[length:var(--type-h3)]';
 const cell = 't-label tracking-[0.02em]';
 // The innovations shown on this page, by the @id they have on /innovations/ (innovations doc).
@@ -143,6 +148,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {p.proof?.first && <ServiceProof proof={p.proof} />}
 
     <!-- What's included, and who it's for. List items in Label/Eyebrow type (Figma 48277:2856, feedback #131). -->
+    {!split && (
     <section id="whats-included" class:list={['px-margin', (after('trust').length === 0 && !p.proof?.first) ? 'pt-section-sm' : 'pt-section']}>
       <div class="grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
         {[p.included, p.fit].map((block, b) => (
@@ -159,6 +165,23 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
         ))}
       </div>
     </section>
+    )}
+    {/* Split: each list is its own section, heading on the left and the boxes on the right, with the process between them. */}
+    {split && [p.included, p.fit].map((block, b) => (
+      <>
+        {b === 1 && <ServiceProcess process={p.process} />}
+        <section id={b === 0 ? 'whats-included' : 'right-fit'} class="px-margin pt-section">
+          <div class="grid gap-large border-t border-line pt-section lg:grid-cols-2 lg:gap-gutter">
+            <h2 class:list={[h3caps, 'lg:sticky lg:top-6 lg:self-start']}>{block.heading}</h2>
+            <ul class="flex flex-col">
+              {block.items.map((item, i) => (
+                <li class:list={['t-label bg-raised px-4 py-4 text-ink lg:px-6 lg:py-6', i > 0 && 'border-t border-line']}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      </>
+    ))}
     {after('included').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Proof -->
@@ -225,6 +248,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {after('routing').map((x) => <ServiceExtra item={x} />)}
 
     <!-- How it runs -->
+    {!split && (
     <section id="how-it-runs" class="px-margin pt-section">
       <div class="border-t border-line pt-section">
         <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:gap-gutter">
@@ -263,6 +287,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
         )}
       </div>
     </section>
+    )}
     {after('process').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Innovations -->
@@ -308,6 +333,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
 
     <!-- Price and timeline (Figma "Pricing table", Grid variant): heading, notes and quote link sticky
          on the left; the table on the right with its values on the raised surface. -->
+    {!priceLast && (
     <section id="price" class="px-margin pt-section">
       <div class="grid gap-gutter border-t border-line pt-6 lg:grid-cols-2">
         <div class="pt-section lg:pr-[119px]">
@@ -338,6 +364,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
         </div>
       </div>
     </section>
+    )}
     {after('price').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Comparison -->
@@ -413,6 +440,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {after('comparison').map((x) => <ServiceExtra item={x} />)}
 
     {p.faqs ? <div id="questions"><Faqs data={p.faqs} /></div> : <div class="pb-section"></div>}
+    {priceLast && <ServicePrice price={p.price} name={p.meta.name} />}
     {after('faqs').map((x) => <ServiceExtra item={x} />)}
 
     <!-- Articles -->

@@ -1,0 +1,49 @@
+---
+// The "how it runs" section of a service page. Its own component (29 December 2026) so a page can place it
+// between its two lists (`flow.processBetweenLists`). The same markup as the section in ServicePage.astro,
+// which stays inline until the service pages test is read on 1 February 2027, so no live page's HTML changes.
+// Keep the two in step until then.
+import Heading from './Heading.astro';
+import type { ServicePage } from '../data/service-pages/types';
+interface Props { process: ServicePage['process'] }
+const { process } = Astro.props;
+const cell = 't-label tracking-[0.02em]';
+---
+<section id="how-it-runs" class="px-margin pt-section">
+  <div class="border-t border-line pt-section">
+    <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:gap-gutter">
+      <div class="lg:w-half lg:shrink-0"><Heading eyebrow={process.eyebrow}>{process.heading}</Heading></div>
+      {process.intro && <p class="t-body flex-1 text-muted">{process.intro}</p>}
+    </div>
+    <ol class="mt-section-sm grid grid-cols-2 gap-x-grid gap-y-large lg:mt-gutter lg:grid-cols-4 lg:gap-large">
+      {process.steps.map((s, i) => (
+        <li class="flex flex-col gap-4 border-t border-line pr-grid pt-loose">
+          <span class="t-number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+          <div class="flex flex-col gap-3">
+            <h3 class="t-h5 uppercase text-ink">{s.title}</h3>
+            <p class="t-body text-muted">{s.body}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+    {process.table && (
+      <div class="mt-section-sm border-t border-line pt-loose lg:mt-gutter">
+        <h3 class="t-h6 text-ink">{process.table.heading}</h3>
+        <table class="mt-loose w-full border-collapse text-left lg:w-[1035px] lg:max-w-full">
+          <caption class="sr-only">{process.table.caption}</caption>
+          <thead>
+            <tr>{process.table.head.map((h) => <th scope="col" class="t-button-lg pb-loose pr-grid font-medium text-ink">{h}</th>)}</tr>
+          </thead>
+          <tbody>
+            {process.table.rows.map(([first, ...rest]) => (
+              <tr class="border-t border-line">
+                <th scope="row" class={`${cell} py-loose pr-grid align-top font-medium text-ink`}>{first}</th>
+                {rest.map((v) => <td class={`${cell} py-loose pr-grid align-top text-muted`}>{v}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+</section>

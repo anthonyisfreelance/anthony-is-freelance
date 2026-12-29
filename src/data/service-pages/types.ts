@@ -37,6 +37,9 @@ export type Extra =
   /** Landscape pictures or recordings, two across, each with a title and a line: for showing the work itself
    *  (a review board, a dashboard) where a phone tile would crop it (29 December 2026). */
   | { kind: 'media'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { title: string; body: string; image: ImageMetadata; video?: string; alt: string }[]; link?: Link }
+  /** The services hub's cards (photo, name, price) for the services this one leads to, each with a line written
+   *  for this page. name matches the hub (29 December 2026). */
+  | { kind: 'services'; after: Slot; id?: string; eyebrow: string; heading: string; items: { name: string; body: string }[]; note?: string }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
   | { kind: 'logos'; after: Slot; id?: string; eyebrow?: string; heading: string; logos: { name: string; src: string; href?: string }[] }
   | { kind: 'todo'; after: Slot; title: string; note: string };
@@ -78,6 +81,10 @@ export interface ServicePage {
   /** The start-a-project section at the foot of the page, with a heading for this service. */
   cta?: { eyebrow: string; heading: string };
   extras?: Extra[];
+  /** A different running order (the UX review page, 29 December 2026).
+   *  processBetweenLists: the two lists become their own sections, with "how it runs" between them.
+   *  priceLast: the price table sits after the questions. */
+  flow?: { processBetweenLists?: boolean; priceLast?: boolean };
   /** The sticky bar at the foot of the screen, as on the sector pages: a question, one line, and the button's own label. */
   sticky?: { heading: string; line: string; button?: string };
 }
