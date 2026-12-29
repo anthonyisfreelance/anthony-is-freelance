@@ -296,9 +296,10 @@ export const FAQS = {
 
 export const CONTACT = {
   eyebrow: 'Start a Shopify project',
-  // Anthony's pick, 29 December 2026, in his own words for the problem clients arrive with. One line for
-  // every page that has no heading of its own, the homepage and the phone pop-up included.
-  heading: 'Taken your store as far as you can?',
+  // Anthony's line, 29 December 2026: his old site's heading without the word "elevate". It replaced
+  // "Taken your store as far as you can?", his pick earlier the same day. One line for every page that
+  // has no heading of its own, the homepage and the phone pop-up included.
+  heading: 'Ready to take your store to the next level?',
   budgets: ['Under £5,000', '£5,000 – £10,000', '£10,000 – £20,000', '£20,000+', 'Not sure yet'],
   // Optional, last, one dropdown: the only clean way to count AI and awards referrals.
   found: {
