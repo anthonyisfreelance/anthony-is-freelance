@@ -115,22 +115,8 @@ export const UX_REVIEW: ServicePage = {
       ['In a design project', 'The review is the first stage of every theme customisation and bespoke store'],
     ],
   },
-  comparison: {
-    // The UX design page's own table, so the two pages agree.
-    eyebrow: 'UX review on its own vs in a design project',
-    heading: 'Which suits your store?',
-    caption: 'A standalone Shopify UX review and UX inside a design project compared, checked November 2026',
-    columns: [
-      { label: 'UX review on its own', href: URLS.uxReview, current: true },
-      { label: 'UX in a design project', href: URLS.ux },
-    ],
-    rows: [
-      ['Price', 'From £800 + VAT', 'Included in theme customisations, from £5,000 + VAT, and bespoke stores, from £10,000 + VAT'],
-      ['What you get', 'An annotated Miro board of your store and a prioritised list of fixes', 'The fixes designed into the new store in Figma'],
-      ['Who makes the fixes', 'You, your team or your developer, in priority order, some without any design time', 'My build partners build from the design, and I check it before launch'],
-      ['Best when', 'You want to know what’s wrong before committing a bigger budget', 'You’re ready to redesign, and want the evidence behind every decision'],
-    ],
-  },
+  // No comparison table (Anthony, 29 December 2026): it set an £800 review against a £10,000 store, which read oddly.
+  // The services at the foot of the page show where a review can lead instead.
   faqs: {
     eyebrow: 'Shopify UX review questions',
     heading: 'Before you get in touch.',
@@ -151,6 +137,8 @@ export const UX_REVIEW: ServicePage = {
     items: [ARTICLE.uxReview, ARTICLE.productComparisons],
   },
   cta: { eyebrow: 'Book a Shopify UX review', heading: 'Send me your store URL.' },
+  // His running order, 29 December 2026: the process sits between the two lists, and the price comes after the questions.
+  flow: { processBetweenLists: true, priceLast: true },
   // His ask, 29 December 2026: a sticky bar like the sector pages', for a UX review, not "Start a project".
   sticky: {
     heading: 'Want to know where your store loses customers?',
@@ -173,6 +161,19 @@ export const UX_REVIEW: ServicePage = {
         { title: 'Your journey, on one board', body: 'Drink Finder’s purchase journey mapped in Miro, at the screen sizes that mattered most.', image: drinkFinderBoard, video: versioned('/video/articles/shopify-ux-review/drinkfind-ux-review.mp4'), alt: 'A Drink Finder whisky page on mobile, on a Miro UX review board.' },
         { title: 'What works, as well as what doesn’t', body: 'Every note sits beside the screen it is about. The board marks the good as well as the bad, so you keep what works.', image: board, alt: 'A Miro board from a Shopify UX review, with sticky note annotations beside mobile screens.' },
         { title: 'Colour-coded, screen by screen', body: 'Fuzzball’s review, with colour-coded annotations across the subscription journey. The board is yours to keep.', image: fuzzballBoard, video: versioned('/video/articles/shopify-ux-review/fuzzball-ux-review.mp4'), alt: 'The Fuzzball homepage on mobile, on a Miro UX review board.' },
+      ],
+    },
+    {
+      // His ask, 29 December 2026: some services at the bottom. The hub's own cards and prices.
+      kind: 'services',
+      after: 'faqs',
+      eyebrow: 'After a Shopify UX review',
+      heading: 'Where a UX review can lead.',
+      items: [
+        { name: 'UX design', body: 'The fixes from your review, designed in Figma.' },
+        { name: 'Shopify CRO', body: 'Fix the step that loses sales, then measure it.' },
+        { name: 'Theme customisations', body: 'The review becomes the first stage of a redesign on a premium theme.' },
+        { name: 'Bespoke store design', body: 'The review becomes the first stage of a bespoke store.' },
       ],
     },
   ],
