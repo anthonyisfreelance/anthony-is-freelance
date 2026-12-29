@@ -104,17 +104,19 @@ const services = (p.services?.items ?? []).map((it) => {
         <SectionIntro eyebrow={p.work.eyebrow} heading={p.work.heading}>
           {p.work.link && <TextLink slot="links" href={p.work.link.href}>{p.work.link.label}</TextLink>}
         </SectionIntro>
-        <ul class="cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-large)]">
+        {/* Three stores sit three across on desktop; two or four sit two across. */}
+        <ul class:list={['cards-align mt-gutter grid grid-cols-2 gap-x-grid [--cards-gap:var(--spacing-large)]', p.work.cards.length === 3 && 'lg:grid-cols-3']}>
           {p.work.cards.map((c) => (
             <li class="max-sm:col-span-2"><CaseStudyCard {...c} twoUp="tablet" ratio="portrait" sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" /></li>
           ))}
         </ul>
         {p.work.facts && (
           // From 640px the two lists share their rows (subgrid), so the rules line up across both (7 December 2026).
-          <div class="mt-large grid grid-cols-2 gap-x-grid gap-y-large sm:gap-y-0" style={`--fact-rows: ${Math.max(...p.work.facts.map((f) => f.rows.length)) + 1}`}>
-            {p.work.facts.map((f) => (
+          <div class:list={['mt-large grid grid-cols-2 gap-x-grid gap-y-large sm:gap-y-0', p.work.facts.length === 3 && 'lg:grid-cols-3']} style={`--fact-rows: ${Math.max(...p.work.facts.map((f) => f.rows.length)) + 1}`}>
+            {p.work.facts.map((f, i) => (
               <div class="max-sm:col-span-2 sm:row-span-(--fact-rows) sm:grid sm:grid-rows-subgrid">
-                <h3 class="t-h7 border-b border-line pb-3 text-ink">{f.client}</h3>
+                {/* A second row of stores (a page with three or four) gets space above it. */}
+                <h3 class:list={['t-h7 border-b border-line pb-3 text-ink', i > 1 && (p.work.facts!.length === 3 ? 'sm:max-lg:pt-large' : 'sm:pt-large')]}>{f.client}</h3>
                 <dl class="sm:contents">
                   {f.rows.map((r) => (
                     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-grid border-b border-line py-3">

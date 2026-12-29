@@ -117,6 +117,9 @@ export const URLS = {
   // Sector pages (food and drink launched 7 December 2026). Links in use sector anchors, never "Shopify designer".
   sectors: {
     foodAndDrink: '/shopify-website-design/food-and-drink-shopify-designer/',
+    // Hidden for review (29 December 2026): noindex and linked from nowhere until it launches.
+    beautyAndFragrance: '/shopify-website-design/beauty-and-fragrance-shopify-designer/',
+    homeAndInteriors: '/shopify-website-design/home-and-interiors-shopify-designer/',
   },
   caseStudies: {
     drinkFinder: '/work/drink-finder/',
