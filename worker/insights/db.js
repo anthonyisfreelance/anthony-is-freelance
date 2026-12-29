@@ -448,6 +448,13 @@ export const STEPS = [
       PRIMARY KEY (lead_token, kind)
     )`,
   ],
+  // 37: the enquiry email waits for its snapshot (29 December 2026). notice holds what the form sent, as JSON, for
+  // the few minutes until the email goes, and is wiped as it is sent; notify_by is when the email goes regardless.
+  [
+    `ALTER TABLE snapshots ADD COLUMN notice TEXT`,
+    `ALTER TABLE snapshots ADD COLUMN notify_by TEXT`,
+    `ALTER TABLE snapshots ADD COLUMN notice_tries INTEGER NOT NULL DEFAULT 0`,
+  ],
 ];
 
 export const SCHEMA_VERSION = STEPS.length;

@@ -58,15 +58,20 @@ link is unguessable. Every document is one A4 sheet, the same on screen and in t
   website gets a snapshot of that store, queued by the form and worked through by the insights cron
   a few minutes later. It reads the homepage for the platform, the Shopify theme (name, version,
   Theme Store or not), the apps that show in the page's code, schema, llms.txt and which AI
-  crawlers robots.txt shuts out, and takes a phone screenshot and the whole page. Anthony gets a
-  second email ("Store snapshot: their-site") with the facts and the phone screenshot in it, and
-  the same sits on the open lead with Take again. A lead added by hand has Take a snapshot (no
-  email, no daily cap). No model is asked anything, so it costs nothing: the ChatGPT question is
+  crawlers robots.txt shuts out, and takes a phone screenshot and the whole page. It goes in the
+  enquiry email itself (29 December 2026: one email, not two). For an enquiry with a website the
+  form holds its email to Anthony back, and the cron sends it as soon as the snapshot is done,
+  usually two to three minutes later, with the facts and the phone screenshot under their message.
+  It never waits more than about seven minutes: after six the email goes without the snapshot and
+  says so. If the snapshot can't be queued, the email goes at once, as before. The sender's
+  thank-you and the lead itself are immediate either way. The same snapshot sits on the lead, with
+  a button on the row (Snapshot, Take a snapshot or Retry snapshot) and Take again inside. A lead
+  added by hand gets its snapshot by itself (no email, no daily cap). No model is asked anything, so it costs nothing: the ChatGPT question is
   kept for paying clients (Anthony, 29 December 2026). Possible-spam enquiries get none, five a
   day at most run by themselves, and only a public site of the lead's own is opened (no IP
   addresses, local names, social profiles or this site). The data lives in the insights database
-  by the lead's token (the address and what was found, never the name, email or message) and is
-  deleted with the lead. Pictures are served to the signed-in admin only, at
+  by the lead's token (the address and what was found; what the form sent is there only for the
+  minutes its email is waiting, and is wiped as the email goes) and is deleted with the lead. Pictures are served to the signed-in admin only, at
   `/admin/leads/snapshot/<token>/phone.jpg` and `tall.jpg`. Part of the link-up plan in the
   project doc `claude/link-up-build-spec.md`.
 - **Samples** at `/admin/samples/` (admin only, `samples.js`): every kind of quote, contract, invoice

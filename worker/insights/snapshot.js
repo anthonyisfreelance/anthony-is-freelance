@@ -8,11 +8,20 @@
 //              Shopify theme, the apps that show in the page's code, schema and AI crawler rules;
 //   2. picture a phone screenshot and the whole page, with the browser the PDFs use (every fifth
 //              minute, and only when no other screenshot was taken that minute);
-//   3. tell    one email to Anthony with the facts and the phone screenshot.
+//   3. tell    the enquiry email to Anthony, with the snapshot in it (noticeTick, below).
 //
-// The result sits on the lead at docs.anthonyis.uk/admin/leads/, where Take again (or Take a
-// snapshot, on a lead added by hand) queues it once more. A snapshot asked for there skips the
-// email and the daily cap.
+// One email, not two (Anthony, 29 December 2026: the snapshot belongs in the enquiry email itself).
+// So for an enquiry with a website the form holds its email to Anthony back: what was sent is kept
+// here for a few minutes (`notice`), and the cron sends the one email as soon as the snapshot is
+// done, usually two to three minutes after the enquiry. The enquiry is never left waiting on the
+// snapshot: six minutes after it arrived the email goes regardless, with a line saying the
+// snapshot wasn't ready, and `notice` is wiped the moment the email is sent. If the snapshot can't
+// be queued at all, the form sends its email straight away, as it always did. The sender's own
+// thank-you and the lead in the documents admin are immediate either way.
+//
+// The result also sits on the lead at docs.anthonyis.uk/admin/leads/, where Take again (or Take a
+// snapshot, for a lead from before this was built) queues it once more. A lead added by hand gets
+// one by itself. A snapshot from there sends no email and skips the daily cap.
 //
 // No model is asked anything, so a snapshot costs nothing (Anthony, 29 December 2026: the ChatGPT
 // question is for paying clients, not enquiries).
@@ -26,18 +35,20 @@
 //     escaped wherever it is shown;
 //   - enquiries marked as possible spam get no snapshot, and at most five a day run by themselves.
 //
-// Kept in D1 by the lead's token (the website address and what was found, never the name, email
-// or message) and deleted with the lead.
+// Kept in D1 by the lead's token: the website address and what was found. The name, email and
+// message are only there while an enquiry email is waiting to go (minutes). Deleted with the lead.
 
 import { db, now, parse, ensureSchema } from './db.js';
 import { capture, BlockedError } from './screen.js';
 import { blockedBots, schemaTypes } from './competitors.js';
 import { ukClock } from './runner.js';
-import { layout, facts, button, note } from '../docs/emails.js';
+import { layout, facts, button, note, enquiryNotice } from '../docs/emails.js';
 import { resend } from '../docs/mail.js';
 import { esc } from '../docs/shared.js';
 
 export const DAILY_CAP = 5;
+// How long the enquiry email waits for its snapshot before going without it.
+export const NOTICE_WAIT_MS = 6 * 60 * 1000;
 const MAX_HTML = 700_000;
 const READ_MS = 10_000;
 const HOPS = 3;
@@ -275,7 +286,8 @@ export function snapshotRows(data = {}) {
 
 // Queues a snapshot of a lead's website. src: 'form' (an enquiry) or 'hand' (the button on the
 // Leads page, which skips the email and the daily cap). Never throws.
-export async function queueSnapshot(env, lead, { src = 'form' } = {}) {
+// notice: what the enquiry form sent, when its email to Anthony is being held for the snapshot.
+export async function queueSnapshot(env, lead, { src = 'form', notice = null } = {}) {
   try {
     if (!env.INSIGHTS_DB) return { ok: false, error: 'Snapshots are not set up here.' };
     const url = safeSite(lead?.website);
@@ -283,10 +295,12 @@ export async function queueSnapshot(env, lead, { src = 'form' } = {}) {
     await ensureSchema(env);
     const t = now();
     await db(env)
-      .prepare(`INSERT INTO snapshots (lead_token, url, src, status, tries, error, data, day, told_at, created_at, updated_at) VALUES (?, ?, ?, 'queued', 0, NULL, '{}', NULL, NULL, ?, ?)
-        ON CONFLICT(lead_token) DO UPDATE SET url = excluded.url, src = excluded.src, status = 'queued', tries = 0, error = NULL, told_at = NULL, updated_at = excluded.updated_at`)
-      .bind(String(lead.token), url, src === 'hand' ? 'hand' : 'form', t, t)
+      .prepare(`INSERT INTO snapshots (lead_token, url, src, status, tries, error, data, day, told_at, created_at, updated_at, notice, notify_by, notice_tries) VALUES (?, ?, ?, 'queued', 0, NULL, '{}', NULL, NULL, ?, ?, ?, ?, 0)
+        ON CONFLICT(lead_token) DO UPDATE SET url = excluded.url, src = excluded.src, status = 'queued', tries = 0, error = NULL, told_at = NULL, updated_at = excluded.updated_at,
+        notice = coalesce(excluded.notice, snapshots.notice), notify_by = coalesce(excluded.notify_by, snapshots.notify_by), notice_tries = 0`)
+      .bind(String(lead.token), url, src === 'hand' ? 'hand' : 'form', t, t, notice ? JSON.stringify(notice) : null, notice ? new Date(Date.now() + NOTICE_WAIT_MS).toISOString() : null)
       .run();
+    // Taking it again never drops an enquiry email that is still waiting (the coalesce above).
     return { ok: true, host: hostOf(url) };
   } catch (e) {
     console.error('[snapshot] not queued:', e.message);
@@ -434,43 +448,66 @@ ${note('Read from the homepage’s code, so an app that loads later or only sits
   };
 }
 
-async function tellStep(env, row) {
+// The one email for an enquiry: everything they sent, with the snapshot under it. Sent like the form's own
+// enquiry email (same sender, their address as Reply-To), so nothing changes in his inbox but the snapshot.
+// Runs every minute by itself, apart from the snapshot steps, so an enquiry email never depends on them:
+// it goes when the snapshot is done, or at notify_by without it.
+export async function noticeTick(env, when = new Date()) {
+  if (!env.INSIGHTS_DB) return null;
+  await ensureSchema(env);
   const d = db(env);
-  // After three goes the email is given up on; the snapshot is still on the lead.
-  if (row.tries >= 3) {
-    await d.prepare(`UPDATE snapshots SET told_at = ?, tries = 0 WHERE lead_token = ?`).bind(now(), row.lead_token).run();
+  const row = await d
+    .prepare(`SELECT lead_token, url, status, error, data, notice, notice_tries FROM snapshots
+      WHERE told_at IS NULL AND ((notice IS NOT NULL AND (status IN ('done', 'failed') OR notify_by <= ?))
+        OR (notice IS NULL AND src = 'form' AND status = 'done'))
+      ORDER BY created_at LIMIT 1`)
+    .bind(when.toISOString())
+    .first();
+  if (!row) return null;
+  // Resend down for three hours: stop trying. The lead is in the documents admin either way.
+  if (row.notice_tries >= 180) {
+    console.error('[snapshot] enquiry email given up on after 180 tries');
+    await d.prepare(`UPDATE snapshots SET told_at = ?, notice = NULL WHERE lead_token = ?`).bind(now(), row.lead_token).run();
     return { step: 'tell', gaveUp: true };
   }
-  await d.prepare(`UPDATE snapshots SET tries = tries + 1 WHERE lead_token = ?`).bind(row.lead_token).run();
+  await d.prepare(`UPDATE snapshots SET notice_tries = notice_tries + 1 WHERE lead_token = ?`).bind(row.lead_token).run();
+
   const data = parse(row.data, {});
-  const shot = data.shot?.ok ? await snapshotImage(env, row.lead_token, 'phone') : null;
-  const inline = shot && shot.type === 'image/jpeg';
-  const mail = snapshotNotice({ token: row.lead_token, host: hostOf(row.url), data, image: inline ? 'cid:snapshot' : '' });
-  await resend(env, {
-    to: env.ENQUIRY_TO || 'hello@anthonyis.uk',
-    ...mail,
-    ...(inline ? { attachments: [{ filename: 'snapshot.jpg', content: base64(shot.bytes), content_id: 'snapshot' }] } : {}),
-  });
-  await d.prepare(`UPDATE snapshots SET told_at = ?, tries = 0 WHERE lead_token = ?`).bind(now(), row.lead_token).run();
-  return { step: 'tell', sent: true };
+  const host = hostOf(row.url);
+  const ready = row.status === 'done';
+  const shot = ready && data.shot?.ok ? await snapshotImage(env, row.lead_token, 'phone') : null;
+  const inline = Boolean(shot && shot.type === 'image/jpeg');
+  const attachments = inline ? { attachments: [{ filename: 'snapshot.jpg', content: base64(shot.bytes), content_id: 'snapshot' }] } : {};
+  const notice = row.notice ? parse(row.notice, null) : null;
+  const to = env.ENQUIRY_TO || 'hello@anthonyis.uk';
+  if (notice) {
+    const snap = ready
+      ? { host, rows: snapshotRows(data), image: inline ? 'cid:snapshot' : '' }
+      : { host, rows: [], late: row.status === 'failed' ? 'The store snapshot did not work for this site.' : 'The store snapshot wasn’t ready in time. It will be on the lead when it is.' };
+    await resend(env, { to, from: env.ENQUIRY_FROM, reply_to: notice.email, ...enquiryNotice(notice, snap), ...attachments });
+  } else {
+    // A snapshot with no enquiry email waiting on it: its own short email.
+    await resend(env, { to, ...snapshotNotice({ token: row.lead_token, host, data, image: inline ? 'cid:snapshot' : '' }), ...attachments });
+  }
+  // Sent: what the form held for the email is wiped.
+  await d.prepare(`UPDATE snapshots SET told_at = ?, notice = NULL WHERE lead_token = ?`).bind(now(), row.lead_token).run();
+  return { step: 'tell', sent: true, snapshot: ready };
 }
 
 // One step for one snapshot, each minute. `browserFree` is false when this cron run has already
-// taken a screenshot for something else.
+// taken a screenshot for something else. Telling Anthony is noticeTick's job, not this one's.
 export async function snapshotTick(env, when = new Date(), { browserFree = true } = {}) {
   const { results } = await db(env)
-    .prepare(`SELECT lead_token, url, src, status, tries, data FROM snapshots
-      WHERE status IN ('queued', 'read') OR (status = 'done' AND told_at IS NULL AND src = 'form')
-      ORDER BY (src = 'hand') DESC, created_at LIMIT 6`)
+    .prepare(`SELECT lead_token, url, src, status, tries, data, notice IS NOT NULL AND told_at IS NULL AS waiting FROM snapshots
+      WHERE status IN ('queued', 'read')
+      ORDER BY waiting DESC, (src = 'hand') DESC, created_at LIMIT 6`)
     .all();
   const rows = results || [];
   if (!rows.length) return null;
 
-  const tell = rows.find((r) => r.status === 'done');
-  if (tell) return tellStep(env, tell);
-
-  const slot = when.getUTCMinutes() % 5 === 4 || env.INSIGHTS_FAKE_AI === '1';
+  // A picture is taken every fifth minute, or on any minute when an enquiry email is waiting for it.
   const picture = rows.find((r) => r.status === 'read');
+  const slot = when.getUTCMinutes() % 5 === 4 || env.INSIGHTS_FAKE_AI === '1' || Boolean(picture?.waiting);
   if (picture && slot && browserFree && (env.BROWSER || env.INSIGHTS_FAKE_AI === '1')) return pictureStep(env, picture);
   // No browser at all: the snapshot is finished with the facts alone.
   if (picture && !env.BROWSER && env.INSIGHTS_FAKE_AI !== '1') return pictureStep(env, { ...picture, tries: 2 });

@@ -34,6 +34,7 @@ import { readDiscourse, readTopic, readPeopleAlsoAsk, readForums, countFanout, r
 
 import { safeSite, safeHost, detect, snapshotRows, snapshotNotice, snapshotView } from './snapshot.js';
 import { renderLeads, newLead } from '../docs/leads.js';
+import { enquiryNotice } from '../docs/emails.js';
 
 let passed = 0;
 let failed = 0;
@@ -1628,6 +1629,27 @@ await test('snapshot: the email and the lead escape whatever the site said', () 
   assert.doesNotMatch(waiting, /lead-snapshot/);
   const noSite = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [{ ...lead, website: '' }] });
   assert.doesNotMatch(noSite, /Store snapshot/);
+});
+
+await test('snapshot: the enquiry email carries it, and reads the same without one', () => {
+  const d = { token: 'abc', name: 'Sam Taylor', email: 'sam@shop.co.uk', website: 'shop.co.uk', budget: '£5,000 – £10,000', message: 'A redesign, please.', check: 'passed' };
+  const plain = enquiryNotice(d);
+  assert.equal(plain.subject, 'Project enquiry: Sam Taylor (£5,000 – £10,000)');
+  assert.doesNotMatch(plain.html, /Store snapshot/);
+  const rows = snapshotRows({ status: 200, platform: 'WooCommerce', apps: [], schema: ['WebSite'], llms: true, blocked: [], shot: { ok: true } });
+  const withSnap = enquiryNotice(d, { host: 'shop.co.uk', rows, image: 'cid:snapshot' });
+  assert.equal(withSnap.subject, plain.subject, 'same subject, so it is the enquiry email');
+  assert.match(withSnap.html, /Store snapshot: shop\.co\.uk/);
+  assert.match(withSnap.html, /WooCommerce/);
+  assert.match(withSnap.html, /<img src="cid:snapshot"/);
+  assert.ok(withSnap.html.indexOf('A redesign, please.') < withSnap.html.indexOf('Store snapshot'), 'their message first, the snapshot under it');
+  assert.ok(withSnap.html.indexOf('Store snapshot') < withSnap.html.indexOf('Reply to Sam'), 'the reply button last');
+  assert.match(withSnap.text, /Store snapshot: shop\.co\.uk\nPlatform: WooCommerce/);
+  const late = enquiryNotice(d, { host: 'shop.co.uk', rows: [], late: 'The store snapshot wasn’t ready in time. It will be on the lead when it is.' });
+  assert.match(late.html, /wasn’t ready in time/);
+  assert.doesNotMatch(late.html, /cid:/);
+  const nasty = enquiryNotice(d, { host: '<b>x</b>', rows: [['<i>k</i>', '<script>1</script>']], late: '<u>late</u>' });
+  assert.doesNotMatch(nasty.html, /<b>x<\/b>|<script>1|<i>k<\/i>|<u>late/);
 });
 
 const BASE = process.env.BASE;

@@ -6,7 +6,7 @@ import { esc } from './shared.js';
 
 // `attachments` is Resend's own list ({ filename, content (base64), content_id }); a content_id
 // puts a picture in the email itself, as <img src="cid:...">.
-export async function resend(env, { to, subject, text, html, attachments }) {
+export async function resend(env, { to, subject, text, html, attachments, from, reply_to }) {
   if (!env.RESEND_API_KEY) {
     console.log(`[docs] email to ${to}: ${subject}\n${text}`);
     return { dev: true };
@@ -15,9 +15,9 @@ export async function resend(env, { to, subject, text, html, attachments }) {
     method: 'POST',
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({
-      from: env.DOCS_FROM || 'Anthony is Freelance <documents@mail.anthonyis.uk>',
+      from: from || env.DOCS_FROM || 'Anthony is Freelance <documents@mail.anthonyis.uk>',
       to: Array.isArray(to) ? to : [to],
-      reply_to: 'hello@anthonyis.uk',
+      reply_to: reply_to || 'hello@anthonyis.uk',
       subject,
       text,
       html: html || `<div style="font-family:sans-serif;font-size:15px;line-height:1.5">${esc(text).replace(/\n/g, '<br>')}</div>`,
