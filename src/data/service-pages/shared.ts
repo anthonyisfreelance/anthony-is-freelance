@@ -1,11 +1,19 @@
 // Bits every service page shares, so wording stays identical across all nine.
 import { URLS } from '../site';
-import { CASE_STUDIES } from '../work';
+import { CASE_STUDIES, ALL_CASE_STUDIES } from '../work';
 import { ALL_SERVICES, formatPrice } from '../services';
 
 /** A proof card, copied from the work page record so the wording matches everywhere. */
 export const card = (client: string) => {
   const s = CASE_STUDIES.find((c) => c.client === client);
+  if (!s) throw new Error(`No case study record for ${client}`);
+  return { client: s.client, meta: s.meta, claim: s.claim, proof: s.proof, href: s.href, image: s.image, badge: s.badge, badgeAlt: s.badgeAlt };
+};
+
+/** The same card for a case study that is still unlisted. Only for pages that are unlisted themselves
+ *  (the hidden sector pages), so a live page can never link to a hidden case study by accident. */
+export const hiddenCard = (client: string) => {
+  const s = ALL_CASE_STUDIES.find((c) => c.client === client);
   if (!s) throw new Error(`No case study record for ${client}`);
   return { client: s.client, meta: s.meta, claim: s.claim, proof: s.proof, href: s.href, image: s.image, badge: s.badge, badgeAlt: s.badgeAlt };
 };
