@@ -426,7 +426,7 @@ function base64(bytes) {
 }
 
 // To Anthony: what the enquiry's store runs on, with the phone screenshot in the email itself.
-export function snapshotNotice({ token, host, data, image = '' }) {
+export function snapshotNotice({ token, host, data, image = '', missing = '' }) {
   const rows = snapshotRows(data);
   const lead = `https://docs.anthonyis.uk/admin/leads/${token ? `?reply=${encodeURIComponent(token)}` : ''}`;
   const picture = image
@@ -434,14 +434,14 @@ export function snapshotNotice({ token, host, data, image = '' }) {
     : '';
   return {
     subject: `Store snapshot: ${host}`,
-    text: `${host} today, from its public pages.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\nOpen the lead: ${lead}\n`,
+    text: `${host} today, from its public pages.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${missing ? `\n${missing}` : ''}\n\nOpen the lead: ${lead}\n`,
     html: layout({
       title: `Store snapshot: ${host}`,
       footer: false,
       preheader: rows.slice(0, 2).map(([k, v]) => `${k}: ${v}`).join('. '),
       head: ['Snapshot', host],
       body: `${facts(rows)}
-${picture}
+${picture}${missing ? note(esc(missing)) : ''}
 ${button(lead, 'Open this lead')}
 ${note('Read from the homepage’s code, so an app that loads later or only sits on other pages can be missed.')}`,
     }),
@@ -475,23 +475,44 @@ export async function noticeTick(env, when = new Date()) {
   const data = parse(row.data, {});
   const host = hostOf(row.url);
   const ready = row.status === 'done';
-  const shot = ready && data.shot?.ok ? await snapshotImage(env, row.lead_token, 'phone') : null;
-  const inline = Boolean(shot && shot.type === 'image/jpeg');
-  const attachments = inline ? { attachments: [{ filename: 'snapshot.jpg', content: base64(shot.bytes), content_id: 'snapshot' }] } : {};
   const notice = row.notice ? parse(row.notice, null) : null;
   const to = env.ENQUIRY_TO || 'hello@anthonyis.uk';
-  if (notice) {
-    const snap = ready
-      ? { host, rows: snapshotRows(data), image: inline ? 'cid:snapshot' : '' }
-      : { host, rows: [], late: row.status === 'failed' ? 'The store snapshot did not work for this site.' : 'The store snapshot wasn’t ready in time. It will be on the lead when it is.' };
-    await resend(env, { to, from: env.ENQUIRY_FROM, reply_to: notice.email, ...enquiryNotice(notice, snap), ...attachments });
+  // The email matters more than the picture in it. Two tries that did not end in a sent email, whatever
+  // stopped them (Resend turning the picture away, or this run being cut off part-way, which leaves no
+  // error to catch), and the picture is left out from then on: it is not even loaded. The count above is
+  // saved before any of the work, so a run that is cut off still counts.
+  const wanted = ready && Boolean(data.shot?.ok);
+  const send = async (withPicture) => {
+    const shot = withPicture ? await snapshotImage(env, row.lead_token, 'phone') : null;
+    const inline = Boolean(shot && shot.type === 'image/jpeg');
+    const attachments = inline ? { attachments: [{ filename: 'snapshot.jpg', content: base64(shot.bytes), content_id: 'snapshot' }] } : {};
+    const missing = wanted && !inline && !withPicture ? 'The phone screenshot could not be put in this email. It is on the lead.' : '';
+    if (notice) {
+      const snap = ready
+        ? { host, rows: snapshotRows(data), image: inline ? 'cid:snapshot' : '', late: missing }
+        : { host, rows: [], late: row.status === 'failed' ? 'The store snapshot did not work for this site.' : 'The store snapshot wasn’t ready in time. It will be on the lead when it is.' };
+      await resend(env, { to, from: env.ENQUIRY_FROM, reply_to: notice.email, ...enquiryNotice(notice, snap), ...attachments });
+    } else {
+      // A snapshot with no enquiry email waiting on it: its own short email.
+      await resend(env, { to, ...snapshotNotice({ token: row.lead_token, host, data, image: inline ? 'cid:snapshot' : '', missing }), ...attachments });
+    }
+    return inline;
+  };
+  let pictured = false;
+  if (wanted && row.notice_tries < 2) {
+    try {
+      pictured = await send(true);
+    } catch (e) {
+      console.error('[snapshot] email with the picture did not send:', e.message);
+      await send(false);
+    }
   } else {
-    // A snapshot with no enquiry email waiting on it: its own short email.
-    await resend(env, { to, ...snapshotNotice({ token: row.lead_token, host, data, image: inline ? 'cid:snapshot' : '' }), ...attachments });
+    if (wanted) console.error(`[snapshot] picture left out of the email after ${row.notice_tries} tries`);
+    await send(false);
   }
   // Sent: what the form held for the email is wiped.
   await d.prepare(`UPDATE snapshots SET told_at = ?, notice = NULL WHERE lead_token = ?`).bind(now(), row.lead_token).run();
-  return { step: 'tell', sent: true, snapshot: ready };
+  return { step: 'tell', sent: true, snapshot: ready, picture: pictured };
 }
 
 // One step for one snapshot, each minute. `browserFree` is false when this cron run has already

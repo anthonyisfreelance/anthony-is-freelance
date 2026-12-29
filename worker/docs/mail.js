@@ -24,6 +24,11 @@ export async function resend(env, { to, subject, text, html, attachments, from, 
       ...(attachments?.length ? { attachments } : {}),
     }),
   });
-  if (!res.ok) throw new Error(`Email could not be sent (${res.status}).`);
+  if (!res.ok) {
+    // What Resend said, for the log: the status alone doesn't say which part it turned away.
+    const why = await res.text().then((t) => t.replace(/\s+/g, ' ').slice(0, 200)).catch(() => '');
+    console.error(`[docs] Resend ${res.status}: ${why}`);
+    throw new Error(`Email could not be sent (${res.status}).`);
+  }
   return res.json();
 }
