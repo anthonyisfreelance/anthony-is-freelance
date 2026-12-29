@@ -68,6 +68,28 @@ const logos = x.kind === 'logos'
       </ul>
     </div>
   </section>
+) : x.kind === 'media' ? (
+  <section id={x.id ?? 'media'} class:list={['px-margin', afterTrust ? 'pt-section-sm' : 'pt-section']}>
+    <div class={rule}>
+      <SectionIntro eyebrow={x.eyebrow} heading={x.heading}>
+        {x.intro && <p slot="intro">{x.intro}</p>}
+        {x.link && <TextLink slot="links" href={x.link.href}>{x.link.label}</TextLink>}
+      </SectionIntro>
+      {/* The problems grid's spacing and type, with a 3:2 picture in place of the phone tile. A recording plays over its still once in view. */}
+      <ul class="mt-large grid gap-y-[40px] sm:grid-cols-2 sm:gap-x-grid lg:mt-gutter lg:gap-y-[64px]">
+        {x.items.map((it) => (
+          <li class="flex flex-col">
+            <div class="relative aspect-[3/2] overflow-hidden bg-raised">
+              <Image src={it.image} alt={it.alt} widths={[480, 720, 1000, 1400]} width={Math.min(1400, it.image.width)} sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" class="absolute inset-0 size-full object-cover" />
+              {it.video && <video src={it.video} data-autoplay data-fade muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300"></video>}
+            </div>
+            <h3 class="t-h6 mt-loose text-ink">{it.title}</h3>
+            <p class="t-small mt-2 text-muted lg:t-body">{it.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
 ) : x.kind === 'results' ? (
   <section id={x.id} class="px-margin pt-section lg:px-0">
     <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">

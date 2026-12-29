@@ -1618,8 +1618,11 @@ await test('snapshot: the email and the lead escape whatever the site said', () 
   assert.match(page, /Message, details and snapshot/);
   assert.match(page, /\/admin\/leads\/snapshot\/abc\/tall\.jpg/);
   assert.match(page, /data-action="lead-snapshot"[^>]*>Take again/);
+  assert.match(page, /data-snap-open="abc">Snapshot<\/a>/, 'the row links to the snapshot');
+  assert.match(page, /id="snap-abc"/);
   const none = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [lead] });
   assert.match(none, /data-action="lead-snapshot"[^>]*>Take a snapshot/);
+  assert.equal(none.match(/data-action="lead-snapshot"/g).length, 2, 'on the row and inside the lead');
   const waiting = renderLeads({ base: 'https://docs.anthonyis.uk', docs: [lead], snaps: new Map([['abc', snapshotView({ url: 'https://shop.co.uk/', status: 'queued', data: '{}' })]]) });
   assert.match(waiting, /On its way for shop\.co\.uk/);
   assert.doesNotMatch(waiting, /lead-snapshot/);

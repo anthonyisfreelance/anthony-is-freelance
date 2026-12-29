@@ -16,11 +16,17 @@
 //
 // Every line is a fact from the UX design page (ux.ts), the UX review article or a case study. Gaps left for him:
 // how long a review takes, and exactly what access he asks for.
-// The hero photo is the UX design page's for now.
+// The hero photo is the UX design page's for now. The section under the hero shows real review boards (29 December 2026).
 import { URLS } from '../site';
 import type { ServicePage } from './types';
 import { serviceHero } from '../service-heroes';
 import { card, ROUTING_EYEBROW, PRICE_NOTE, ALL_ARTICLES, ARTICLE } from './shared';
+import { versioned } from '../media';
+// Real review material, from the UX review article (its files, so the two stay the same).
+import ga4 from '../../assets/articles/shopify-ux-review/Shopify-UX-Review-GA4-dashboard.webp';
+import board from '../../assets/articles/shopify-ux-review/Shopify-UX-Review-Hero.webp';
+import drinkFinderBoard from '../../assets/articles/shopify-ux-review/drinkfind-ux-review-poster.jpg';
+import fuzzballBoard from '../../assets/articles/shopify-ux-review/fuzzball-ux-review-poster.jpg';
 
 const BOOK = { label: 'Book a UX review', href: '#start-a-project' };
 
@@ -143,4 +149,23 @@ export const UX_REVIEW: ServicePage = {
     items: [ARTICLE.uxReview, ARTICLE.productComparisons],
   },
   cta: { eyebrow: 'Book a Shopify UX review', heading: 'Send me your store URL.' },
+  extras: [
+    {
+      // His ask, 29 December 2026: the page needs something visual under the hero, not two lists of bullets.
+      // These are real reviews, so the page shows the thing being sold. Captions are facts from the article.
+      kind: 'media',
+      after: 'trust',
+      id: 'inside-a-review',
+      eyebrow: 'Inside a Shopify UX review',
+      heading: 'What a UX review looks like.',
+      intro: 'Real reviews, including the boards for Drink Finder and Fuzzball.',
+      link: { label: 'Read how a UX review works', href: '/articles/shopify-ux-review/' },
+      items: [
+        { title: 'Your GA4, read first', body: 'Devices, landing pages, demographics and the purchase journey: who uses the store, and where they leave.', image: ga4, alt: 'GA4 reports from a Shopify UX review: tech, user demographics and the purchase journey.' },
+        { title: 'Your journey, on one board', body: 'Drink Finder’s purchase journey mapped in Miro, at the screen sizes that mattered most.', image: drinkFinderBoard, video: versioned('/video/articles/shopify-ux-review/drinkfind-ux-review.mp4'), alt: 'A Drink Finder whisky page on mobile, on a Miro UX review board.' },
+        { title: 'What works, as well as what doesn’t', body: 'Every note sits beside the screen it is about. The board marks the good as well as the bad, so you keep what works.', image: board, alt: 'A Miro board from a Shopify UX review, with sticky note annotations beside mobile screens.' },
+        { title: 'Colour-coded, screen by screen', body: 'Fuzzball’s review, with colour-coded annotations across the subscription journey. The board is yours to keep.', image: fuzzballBoard, video: versioned('/video/articles/shopify-ux-review/fuzzball-ux-review.mp4'), alt: 'The Fuzzball homepage on mobile, on a Miro UX review board.' },
+      ],
+    },
+  ],
 };

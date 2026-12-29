@@ -177,6 +177,16 @@ const LEADS_SCRIPT = `
   document.querySelectorAll('[data-reply-open]').forEach(function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); openReply(a.getAttribute('data-reply-open')); });
   });
+  // Snapshot: opens that lead's details and scrolls to its snapshot.
+  document.querySelectorAll('[data-snap-open]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var box = document.getElementById('snap-' + a.getAttribute('data-snap-open'));
+      if (!box) return;
+      var d = box.closest('details'); if (d) d.open = true;
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
   var want = new URLSearchParams(location.search).get('reply');
   if (want) openReply(want);
   // Sending takes two presses, so a reply can't go by accident.
@@ -211,7 +221,7 @@ function snapshotBlock(l, snap, btn) {
   if (snap.status === 'queued' || snap.status === 'read') return `<div class="lead-snap plain"><h3>Store snapshot</h3><p class="lead-hint">On its way for ${esc(snap.host || site)}. It takes a few minutes: reload the page to see it.</p></div>`;
   if (snap.status !== 'done') return `<div class="lead-snap plain"><h3>Store snapshot</h3><div class="snap-side"><p class="lead-hint">${esc(snap.error || 'The snapshot did not work.')}</p>${take('Try again')}</div></div>`;
   const src = snap.src || (snap.picture ? `/admin/leads/snapshot/${encodeURIComponent(l.token)}/${snap.picture}.jpg` : '');
-  return `<div class="lead-snap${src ? '' : ' plain'}">
+  return `<div class="lead-snap${src ? '' : ' plain'}" id="snap-${esc(l.token)}">
     <h3>Store snapshot</h3>
     ${src ? `<div class="snap-pic" tabindex="0" role="group" aria-label="${esc(snap.host || site)} homepage on a phone, scrolls"><img src="${esc(src)}" alt="${esc(snap.host || site)} homepage on a phone" loading="lazy" width="390"></div>` : ''}
     <div class="snap-side">
@@ -239,6 +249,11 @@ function row(l, quotes, sample, snap) {
   // A quote already written for the same person, matched on their email address.
   const quote = l.email && quotes.find((q) => (q.client?.contact?.email || '').toLowerCase() === l.email.toLowerCase());
   if (quote) a.push(`<a class="ghost small" href="/quote/${esc(quote.token)}/" target="_blank" rel="noopener">Open quote</a>`);
+  // The store snapshot, on the row itself so it is found without opening the lead (Anthony, 29 December 2026:
+  // he couldn't see it). Take one, or jump to the one that's there.
+  if (snap?.status === 'done') a.push(`<a class="ghost small" href="#snap-${esc(l.token)}" data-snap-open="${esc(l.token)}">Snapshot</a>`);
+  else if (!snap && host(l.website) && safeSite(l.website)) a.push(btn('lead-snapshot', 'Take a snapshot', 'data-wait="Queuing…"'));
+  else if (snap?.status === 'failed') a.push(btn('lead-snapshot', 'Retry snapshot', 'data-wait="Queuing…"'));
   if (!closed) a.push(setTo('lost', 'Not a fit', 'textbtn'));
   a.push(btn('lead-delete', 'Delete', 'data-confirm="Sure? Press again" data-wait="Deleting…"', 'textbtn'));
 

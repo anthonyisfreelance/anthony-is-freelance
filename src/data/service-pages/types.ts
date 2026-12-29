@@ -34,6 +34,9 @@ export type Extra =
   | { kind: 'problems'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { q: string; a: string; screen?: ImageMetadata; video?: string; alt?: string; innovation?: string }[]; link?: Link }
   /** Big blue numbers beside a photo that runs to the screen edge, as the sector pages. Each figure carries its window and source. */
   | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link; /** Photo on the left, numbers on the right. */ flip?: boolean }
+  /** Landscape pictures or recordings, two across, each with a title and a line: for showing the work itself
+   *  (a review board, a dashboard) where a phone tile would crop it (29 December 2026). */
+  | { kind: 'media'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { title: string; body: string; image: ImageMetadata; video?: string; alt: string }[]; link?: Link }
   | { kind: 'table'; after: Slot; id?: string; eyebrow?: string; heading: string; caption: string; head: string[]; rows: string[][] }
   | { kind: 'logos'; after: Slot; id?: string; eyebrow?: string; heading: string; logos: { name: string; src: string; href?: string }[] }
   | { kind: 'todo'; after: Slot; title: string; note: string };
