@@ -59,12 +59,11 @@ link is unguessable. Every document is one A4 sheet, the same on screen and in t
   a few minutes later. It reads the homepage for the platform, the Shopify theme (name, version,
   Theme Store or not), the apps that show in the page's code, schema, llms.txt and which AI
   crawlers robots.txt shuts out, and takes a phone screenshot and the whole page. It goes in the
-  enquiry email itself (29 December 2026: one email, not two). For an enquiry with a website the
-  form holds its email to Anthony back, and the cron sends it as soon as the snapshot is done,
-  usually two to three minutes later, with the facts and the phone screenshot under their message.
-  It never waits more than about seven minutes: after six the email goes without the snapshot and
-  says so. If the snapshot can't be queued, the email goes at once, as before. The sender's
-  thank-you and the lead itself are immediate either way. The same snapshot sits on the lead, with
+  lead and in an email. The enquiry email itself is never held: it goes the moment the form is sent. (For a few hours on 29 December it
+  waited for the snapshot so the two came as one. Two live tests brought no email, so it went back.) The
+  snapshot follows in its own short email when it is done. If that email will not send with the phone
+  screenshot in it, two tries and it goes without the picture and says so. An enquiry email still
+  waiting from the held version is sent the same way. The sender's thank-you and the lead are immediate. The same snapshot sits on the lead, with
   a button on the row (Snapshot, Take a snapshot or Retry snapshot) and Take again inside. A lead
   added by hand gets its snapshot by itself (no email, no daily cap). No model is asked anything, so it costs nothing: the ChatGPT question is
   kept for paying clients (Anthony, 29 December 2026). Possible-spam enquiries get none, five a

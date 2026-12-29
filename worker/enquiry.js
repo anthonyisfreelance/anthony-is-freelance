@@ -8,10 +8,11 @@
 // worker/docs/leads.js), with whether they ticked the box for occasional news. If saving fails the
 // enquiry still counts as sent: the email to Anthony is the record that matters.
 //
-// When they gave a website, a snapshot of it is queued (worker/insights/snapshot.js) and the email
-// to Anthony waits for it: one email, two to three minutes later, with what the store runs on and a
-// phone screenshot under their message. It never waits more than about seven minutes, and it goes
-// straight away if the snapshot can't be queued. The same snapshot sits on the lead.
+// The email to Anthony goes the moment the form is sent, always. When they gave a website, a snapshot
+// of it is queued after that (worker/insights/snapshot.js): it lands on the lead and follows in its own
+// short email a few minutes later. For a few hours on 29 December 2026 the enquiry email waited for the
+// snapshot so the two came as one; two live tests brought no email at all, so it went back to this
+// until the combined email has been seen to arrive from the live site.
 //
 // The second one goes to an address nobody has checked, so it is fenced in: it carries none of the
 // text they typed (only a plain first name), each address gets at most one a day, and the whole form
@@ -198,21 +199,16 @@ export async function enquiry(request, env, ctx) {
     d.news = false;
   }
 
-  // An enquiry with a website gets a store snapshot, and its email to Anthony waits for it, so he gets one
-  // email with the snapshot in it (worker/insights/snapshot.js; usually two to three minutes, never more than
-  // about seven). Everything else sends its email now, as it always did: no website, possible spam, an
-  // address that can't be opened, or the snapshot could not be queued.
-  let held = false;
-  if (!d.suspect && d.website && safeSite(d.website)) {
-    const { suspect: _s, ...notice } = d;
-    held = (await queueSnapshot(env, { token: d.token, website: d.website }, { notice })).ok === true;
+  // The email to Anthony goes now. Nothing else decides whether he hears about an enquiry.
+  const sent = await send(env, { to: [env.ENQUIRY_TO || TO], reply_to: d.email, ...enquiryNotice(d) });
+  if (!sent) {
+    return reply(false, `Sorry, that didn't send. Please try again, or email ${env.ENQUIRY_TO || TO}.`, 502);
   }
-  if (!held) {
-    const sent = await send(env, { to: [env.ENQUIRY_TO || TO], reply_to: d.email, ...enquiryNotice(d) });
-    if (!sent) {
-      return reply(false, `Sorry, that didn't send. Please try again, or email ${env.ENQUIRY_TO || TO}.`, 502);
-    }
-  }
+  // A store snapshot for an enquiry that gave a website: after the response, and never a reason for the
+  // form to fail. No email is held for it.
+  const snapshot = !d.suspect && d.website && safeSite(d.website)
+    ? queueSnapshot(env, { token: d.token, website: d.website }).catch((e) => console.error('[enquiry] snapshot not queued:', e.message))
+    : null;
 
   // The thank-you to the sender: after the response, and never a reason for the form to fail.
   const thanks = (async () => {
@@ -224,7 +220,7 @@ export async function enquiry(request, env, ctx) {
   const lead = newLead({ ...d, source: d.suspect ? 'Website form (possible spam)' : undefined });
   const save = createDoc(env, lead, leadFileName(lead)).catch((e) => console.error('[enquiry] lead not saved:', e.message));
 
-  const after = Promise.all([thanks, save]);
+  const after = Promise.all([thanks, save, snapshot]);
   if (ctx?.waitUntil) ctx.waitUntil(after);
   else await after;
   return reply(true);
