@@ -10,18 +10,23 @@
 // Built from MIGRATIONS, so the facts, the figures and most of the wording are the live page's own and change
 // with it. A section that is ever taken off the live page drops off this one too.
 //
-// Running order: hero, trust facts, Drink Finder on desktop, the numbers, Jon Wigmore's quote, the three
-// migrations, four problems, losing sales, rankings, platforms, how it runs, how long, price, three questions,
-// the form. A sticky bar as on the UX review page.
+// Running order (Anthony, 30 December 2026, after reading the first mock-up): hero, trust facts, straight into
+// the three migrations, then Jon Wigmore's quote, then the details: four problems, losing sales, rankings,
+// platforms, how it runs, how long, price, three questions, the form. A sticky bar as on the UX review page.
+// His words: "I don't think we need the drink finder bits at the top? Straight into case studies." So the two
+// Drink Finder desktop recordings and the big numbers block that opened the first mock-up are off the page.
+// The 34% is still in the trust facts and on the Drink Finder card, with its window and source.
 //
 // Left off: the two lists under the hero, "Do I have to rebuild my store?", "Honest Shopify advice" and its
-// links to other services, four of the eight problems, the East West Apparel quote section, three questions
-// written for search, and the links out to the sector page, the innovations page and the article.
+// links to other services, the big numbers block (and with it the 32% more customers), four of the eight
+// problems, the East West Apparel quote section, three questions written for search, and the links out to the
+// sector page, the innovations page and the article.
 //
 // Wording that differs from the live page, all for Anthony to read and change:
 //   - hero intro: the live intro's first three sentences, naming the platforms the ads name
 //   - trust facts: the award and the 34%, each linked to its proof
-//   - "The store after the migration.": the heading, and two lines taken from the case study's alt text
+//   - the heading over the three migrations. He asked for one that is "better and more superior. Not apologetic",
+//     and not the "... I've designed" heading the other service pages use. Each card's own claim is its evidence.
 //   - the quote heading, the platforms heading and its WooCommerce line, the sticky bar, the closing heading
 //   - two lines the 24 December copy audit flagged are cut from kept sections ("found in days, not months" and
 //     "takes as long as the store it becomes")
@@ -34,37 +39,13 @@
 import { URLS } from '../site';
 import type { ServicePage, Extra } from './types';
 import { MIGRATIONS } from './migrations';
-import { brandImage, brandVideo } from '../media';
 import { testimonial, creditLine } from '../testimonials';
 import { DATA as DRINK_FINDER } from '../case-studies/drink-finder';
-
-const B = 'drink-finder';
 
 type Kind<K extends Extra['kind']> = Extract<Extra, { kind: K }>;
 /** A section of the live migration page, by kind and id, so its wording here is the live page's own. */
 const live = <K extends Extra['kind']>(kind: K, id: string) =>
   (MIGRATIONS.extras ?? []).find((x): x is Kind<K> => x.kind === kind && 'id' in x && x.id === id);
-
-// The store itself, straight under the hero: two desktop recordings from the Drink Finder case study.
-const desktop = [
-  { name: 'work-website-scroll-desktop', title: 'Drink Finder on desktop', body: 'From the homepage to the red wine collection and a product page.', alt: 'Drink Finder on desktop, from the homepage to the red wine collection and a product page.' },
-  { name: 'split-desktop-4', title: 'The top 10 wines', body: 'Each bottle ranked with a numbered badge.', alt: 'The Drink Finder top 10 wines on desktop, each bottle ranked with a numbered badge.' },
-].flatMap((d) => {
-  const image = brandImage(B, d.name);
-  return image ? [{ title: d.title, body: d.body, alt: d.alt, image, video: brandVideo(B, d.name) }] : [];
-});
-const store: Extra = {
-  kind: 'media',
-  after: 'trust',
-  id: 'the-store',
-  ratio: 'screen',
-  eyebrow: 'Drink Finder',
-  heading: 'The store after the migration.',
-  items: desktop,
-};
-
-// The live results block, moved up under the store.
-const results = live('results', 'results');
 
 // Jon Wigmore, in the excerpt the Drink Finder case study uses, from "Ant was" on. The sentence with his own
 // figures is on the testimonials page only: he calls the 34% gross revenue, and the site's wording is website sales.
@@ -72,7 +53,7 @@ const caseStudyQuote = DRINK_FINDER.testimonial?.quote ?? '';
 const quoteFrom = caseStudyQuote.indexOf('Ant was');
 const quote: Extra = {
   kind: 'quote',
-  after: 'trust',
+  after: 'included',
   id: 'drink-finder-quote',
   heading: 'Drink Finder on their move to Shopify.',
   quote: quoteFrom > 0 ? caseStudyQuote.slice(quoteFrom) : caseStudyQuote,
@@ -94,7 +75,7 @@ const problems: Extra | undefined = allProblems && {
   link: undefined,
 };
 
-// The live section, without its closing lines (the store and the quote are above) and its link to the sector page.
+// The live section, without its closing lines (the Drink Finder card and the quote are above) and its link to the sector page.
 const liveSales = live('text', 'move-without-losing-sales');
 const sales: Extra | undefined = liveSales && {
   ...liveSales,
@@ -158,7 +139,7 @@ export const MIGRATIONS_AD: ServicePage = {
     { text: 'Drink Finder: 34% more website sales', href: URLS.caseStudies.drinkFinder },
     'Your old store trades until launch',
   ],
-  proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, first: true },
+  proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Shopify migrations that beat the stores they replaced.', first: true },
   routing: undefined,
   process: { ...MIGRATIONS.process, intro: undefined },
   testimonial: undefined,
@@ -169,7 +150,7 @@ export const MIGRATIONS_AD: ServicePage = {
     faq: false,
   },
   faqs: MIGRATIONS.faqs && { ...MIGRATIONS.faqs, items: faqItems },
-  extras: [store, results && { ...results, after: 'trust' as const }, quote, problems, sales, rankings, platforms, timeline].filter((x): x is Extra => !!x),
+  extras: [quote, problems, sales, rankings, platforms, timeline].filter((x): x is Extra => !!x),
   cta: { eyebrow: 'Start your Shopify migration', heading: 'Ready to move your store to Shopify?' },
   flow: { noLists: true },
   sticky: {
