@@ -28,6 +28,13 @@
 //   - "the timeline section needs it to be clear that Thameen was a theme customisation and Drink Finder was
 //     bespoke. This then needs to be mirrored in the costing section." The chart rows name the route, and the
 //     price table has a row for each route with its store and its weeks.
+//   - "A few of the opening sentences on these sections don't really make sense?" The price, timeline and
+//     problems sections each open on a plain sentence that names its subject and answers its heading.
+//   - "should we have ctas and links to other pages?.or ok this page should all the links open the contact
+//     form? And all be the same cta all the way down the page?" One call to action, "Get a quote", in the
+//     hero, the price section and the sticky bar, each opening the form in place. The links that led away
+//     are off: "View all migration work", the Drink Finder link under the numbers and the awards page link
+//     on the trust row. The three case study cards still link to their case studies.
 //   - The price table "makes it sound like my build partners are second entities, it needs to sound seamless
 //     and the best ... They need to know they get the best of both worlds. World class design and world class
 //     development from an expert team of independents. I can bring in specialists when needed and have a
@@ -55,6 +62,7 @@
 //   - "How do I move my store to Shopify without losing sales or rankings?": the live heading plus two words.
 //     Its closing paragraph is three sentences from the live rankings section.
 //   - the chart's row names
+//   - the opening sentences of the problems, timeline and price sections
 //   - the price notes and every row of the price table. "Award-winning" stands where he said "world class",
 //     because the award is the proof. "One seamless project" is his own line from the hub's developer FAQ
 //     (15 December). All four stores named were built by the same build partner (the case studies' credits).
@@ -70,7 +78,7 @@
 import { URLS, GOOGLE_RATING } from '../site';
 import type { ServicePage, Extra } from './types';
 import { MIGRATIONS } from './migrations';
-import { hubPrice, PRICE_NOTE } from './shared';
+import { hubPrice, PRICE_NOTE, QUOTE } from './shared';
 import { CASE_STUDIES } from '../work';
 import { testimonial, creditLine } from '../testimonials';
 import { DATA as DRINK_FINDER } from '../case-studies/drink-finder';
@@ -80,15 +88,17 @@ type Kind<K extends Extra['kind']> = Extract<Extra, { kind: K }>;
 const live = <K extends Extra['kind']>(kind: K, id: string) =>
   (MIGRATIONS.extras ?? []).find((x): x is Kind<K> => x.kind === kind && 'id' in x && x.id === id);
 
-// The trust row: the Google rating, then the two 2026 wins as one fact, linked to the awards page (as the
-// footer's "2× winner" is) and carrying the organiser's winner badge (the one on the case study cards).
+// The trust row: the Google rating, which opens the reviews in place, then the two 2026 wins as one fact,
+// carrying the organiser's winner badge (the one on the case study cards). The wins do not link to the awards
+// page here: this page keeps one call to action, and the Drink Finder card under the row carries the proof.
 const winnerBadge = CASE_STUDIES.find((c) => c.client === 'Drink Finder')?.badge;
 const wins = [
-  { text: '2× UK eCommerce Awards winner', lines: ['Website of the Year 2026', 'User Experience of the Year 2026'], href: URLS.awards, badge: winnerBadge },
+  { text: '2× UK eCommerce Awards winner', lines: ['Website of the Year 2026', 'User Experience of the Year 2026'], badge: winnerBadge },
 ];
 
 // The live results block, under the quote: Drink Finder's own words, then Drink Finder's numbers.
-const results = live('results', 'results');
+const liveResults = live('results', 'results');
+const results: Extra | undefined = liveResults && { ...liveResults, link: undefined };
 
 // Jon Wigmore, in the excerpt the Drink Finder case study uses, from "Ant was" on. The sentence with his own
 // figures is on the testimonials page only: he calls the 34% gross revenue, and the site's wording is website sales.
@@ -113,7 +123,7 @@ const keptProblems = (allProblems?.items ?? []).filter((it) => KEEP_PROBLEMS.som
 const problems: Extra | undefined = allProblems && {
   ...allProblems,
   after: 'included',
-  intro: `A migration is the moment to fix what customers disliked about the old store. ${COUNT[keptProblems.length]} problems the old platforms had, and what I designed to fix each one.`,
+  intro: `A migration is the moment to fix what your customers dislike about your current store. My clients' old stores had these ${COUNT[keptProblems.length].toLowerCase()} problems, and this is what I designed to fix each one.`,
   items: keptProblems,
   link: undefined,
 };
@@ -152,7 +162,7 @@ const timeline: Extra | undefined = liveTimeline && {
     label: 'Weeks from kick-off to live. Thameen London, a theme customisation, design and build together, 7 weeks. Drink Finder, a bespoke design, 8 weeks of design then 13 more, 21 weeks.',
     rows: liveTimeline.timeline.rows.map((r) => (ROUTE[r.name] ? { ...r, name: `${r.name} (${ROUTE[r.name]})` } : r)),
   },
-  paragraphs: ['As a theme customisation, allow six to ten weeks from start to a live store, build included. As a bespoke design, allow six to eight weeks of design and about the same again for the build. Big catalogues and long order histories add build time.'],
+  paragraphs: ['A Shopify migration takes six to ten weeks as a theme customisation, design and build together. As a bespoke design, allow six to eight weeks of design and about the same again for the build. Big catalogues and long order histories add build time.'],
   outro: undefined,
   link: undefined,
   faq: false,
@@ -178,11 +188,12 @@ export const MIGRATIONS_AD: ServicePage = {
   },
   hero: {
     ...MIGRATIONS.hero,
+    cta: QUOTE,
     intro:
       'You get award-winning design and Shopify development from an expert team of independents. We move your products, customers and orders across from Magento, WooCommerce, BigCommerce or a bespoke platform, and your old store keeps trading until launch day.',
   },
   trust: [GOOGLE_RATING, ...wins],
-  proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Award-winning Shopify migrations.', first: true },
+  proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Award-winning Shopify migrations.', link: undefined, first: true },
   routing: undefined,
   process: {
     ...MIGRATIONS.process,
@@ -195,7 +206,7 @@ export const MIGRATIONS_AD: ServicePage = {
   price: {
     ...MIGRATIONS.price,
     notes: [
-      'A Shopify migration is priced as the design your new store needs: a theme customisation or a bespoke design.',
+      `The design for a Shopify migration starts ${fromPrice('Theme customisations')} as a theme customisation, or ${fromPrice('Bespoke store design')} as a bespoke design.`,
       'We quote the build and the move alongside it, from the same brief, at the same time.',
       PRICE_NOTE,
     ],
