@@ -4,6 +4,7 @@
 // which stays inline until the service pages test is read on 1 February 2027, so no live page's HTML changes.
 // Keep the two in step until then.
 import Heading from './Heading.astro';
+import TextLink from './TextLink.astro';
 import type { ServicePage } from '../data/service-pages/types';
 interface Props { process: ServicePage['process'] }
 const { process } = Astro.props;
@@ -44,6 +45,6 @@ const cell = 't-label tracking-[0.02em]';
           </tbody>
         </table>
       </div>
-    )}
+    )}{process.link && <p class="mt-large"><TextLink href={process.link.href}>{process.link.label}</TextLink></p>}
   </div>
 </section>
