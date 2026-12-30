@@ -8,6 +8,7 @@ import Heading from './Heading.astro';
 import SectionIntro from './SectionIntro.astro';
 import TextLink from './TextLink.astro';
 import ScreenTile from './ScreenTile.astro';
+import TestimonialSection from './TestimonialSection.astro';
 import { INNOVATIONS_LIST } from '../data/innovations';
 import type { Extra } from '../data/service-pages/types';
 import { ALL_SERVICES, formatPrice } from '../data/services';
@@ -114,11 +115,11 @@ const logos = x.kind === 'logos'
         {x.intro && <p slot="intro">{x.intro}</p>}
         {x.link && <TextLink slot="links" href={x.link.href}>{x.link.label}</TextLink>}
       </SectionIntro>
-      {/* The problems grid's spacing and type, with a 3:2 picture in place of the phone tile. A recording plays over its still once in view. */}
+      {/* The problems grid's spacing and type, with a 3:2 picture in place of the phone tile. A recording plays over its still once in view. ratio 'screen' gives the tile a desktop screen's own shape, so a store's edges are not cropped off (30 December 2026). */}
       <ul class="mt-large grid gap-y-[40px] sm:grid-cols-2 sm:gap-x-grid lg:mt-gutter lg:gap-y-[64px]">
         {x.items.map((it) => (
           <li class="flex flex-col">
-            <div class="relative aspect-[3/2] overflow-hidden bg-raised">
+            <div class="relative aspect-[3/2] overflow-hidden bg-raised" style={x.ratio === 'screen' ? 'aspect-ratio:1800/1018' : undefined}>
               <Image src={it.image} alt={it.alt} widths={[480, 720, 1000, 1400]} width={Math.min(1400, it.image.width)} sizes="(min-width: 640px) 48vw, calc(100vw - 32px)" class="absolute inset-0 size-full object-cover" />
               {it.video && <video src={it.video} data-autoplay data-fade muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-300"></video>}
             </div>
@@ -129,6 +130,8 @@ const logos = x.kind === 'logos'
       </ul>
     </div>
   </section>
+) : x.kind === 'quote' ? (
+  <TestimonialSection heading={x.heading} quote={x.quote} cite={x.cite} logo={x.logo} />
 ) : x.kind === 'results' ? (
   <section id={x.id} class="px-margin pt-section lg:px-0">
     <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">

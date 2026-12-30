@@ -95,6 +95,7 @@ const testimonialLogo = p.testimonial && TESTIMONIAL_LOGOS.find(([name]) => p.te
 // A page can ask for a different running order (the UX review page, 29 December 2026). See `flow` in types.ts.
 const split = !!p.flow?.processBetweenLists;
 const priceLast = !!p.flow?.priceLast;
+const noLists = !!p.flow?.noLists && !split;
 const h3caps = 'font-display text-[length:var(--type-h5)] font-medium uppercase leading-[1.1] text-ink lg:text-[length:var(--type-h3)]';
 const cell = 't-label tracking-[0.02em]';
 // The innovations shown on this page, by the @id they have on /innovations/ (innovations doc).
@@ -138,7 +139,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     <!-- Trust row -->
     <!-- The same space above and below the trust facts (7 December 2026). -->
     <section class="px-margin pt-section-sm" aria-label="Why clients choose this service">
-      <TrustTiles items={p.trust.map((text) => ({ text }))} />
+      <TrustTiles items={p.trust.map((t) => (typeof t === 'string' ? { text: t } : t))} />
     </section>
     {after('trust').map((x, i) => <ServiceExtra item={x} afterTrust={i === 0} />)}
     {/* Proof first: the case studies sit above the lists, so the page opens on work, not text (the UX review page,
@@ -148,7 +149,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
     {p.proof?.first && <ServiceProof proof={p.proof} />}
 
     <!-- What's included, and who it's for. List items in Label/Eyebrow type (Figma 48277:2856, feedback #131). -->
-    {!split && (
+    {!split && !noLists && (
     <section id="whats-included" class:list={['px-margin', (after('trust').length === 0 && !p.proof?.first) ? 'pt-section-sm' : 'pt-section']}>
       <div class="grid gap-section-sm lg:grid-cols-2 lg:gap-gutter">
         {[p.included, p.fit].map((block, b) => (
