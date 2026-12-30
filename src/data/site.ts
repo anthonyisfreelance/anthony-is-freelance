@@ -106,6 +106,9 @@ export const URLS = {
   uxReview: '/shopify-website-design/shopify-ux-review/',
   // Hidden (30 December 2026): the migration page for Google Ads clicks. Noindex and linked from nowhere.
   migrationsAd: '/shopify-website-design/shopify-migration-service/',
+  // Hidden (30 December 2026): the bespoke and redesign pages for Google Ads clicks, as the migration one.
+  bespokeAd: '/shopify-website-design/bespoke-shopify-design-service/',
+  redesignAd: '/shopify-website-design/shopify-store-redesign-service/',
   work: '/work/',
   innovations: '/innovations/',
   awards: '/awards/', // new page, the full award record

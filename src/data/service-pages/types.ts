@@ -41,7 +41,7 @@ export type Extra =
   | { kind: 'media'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { title: string; body: string; image: ImageMetadata; video?: string; alt: string }[]; link?: Link; ratio?: 'screen' }
   /** A client quote at any point on the page: the same section as `testimonial`, which has one fixed place
    *  (the migration ad page, 30 December 2026). logo: the file name in public/logos, without .svg. */
-  | { kind: 'quote'; after: Slot; id?: string; heading: string; quote: string; cite: string; logo?: string }
+  | { kind: 'quote'; after: Slot; id?: string; heading: string; quote: string; cite: string; logo?: string; link?: Link }
   /** The services hub's cards (photo, name, price) for the services this one leads to, each with a line written
    *  for this page. name matches the hub (29 December 2026). */
   | { kind: 'services'; after: Slot; id?: string; eyebrow: string; heading: string; items: { name: string; body: string }[]; note?: string }
@@ -68,8 +68,9 @@ export interface ServicePage {
   };
   /** Optional since 29 December 2026: the UX review page has none (its services section does that job). */
   routing?: { eyebrow: string; heading: string; intro?: string; routes: { situation: string; body: string; links: Link[] }[]; note?: string };
-  /** table: a table under the steps, inside the same section (who does what). */
-  process: { eyebrow: string; heading: string; intro?: string; steps: { title: string; body: string }[]; table?: { heading: string; caption: string; head: string[]; rows: string[][] } };
+  /** table: a table under the steps, inside the same section (who does what).
+   *  link: one text link under the steps (the ad pages' "Get a quote", 30 December 2026). */
+  process: { eyebrow: string; heading: string; intro?: string; steps: { title: string; body: string }[]; table?: { heading: string; caption: string; head: string[]; rows: string[][] }; link?: Link };
   innovations?: {
     eyebrow: string; heading: string; intro?: string;
     items: { client: string; title: string; body: string; screen?: ImageMetadata; video?: string; alt?: string }[];
@@ -84,7 +85,7 @@ export interface ServicePage {
     examples?: { client: string; href: string; screen?: ImageMetadata; alt: string }[];
     notes?: string[];
   };
-  faqs?: { eyebrow: string; heading: string; items: { q: string; a: string[] }[] };
+  faqs?: { eyebrow: string; heading: string; items: { q: string; a: string[] }[]; link?: Link };
   articles?: { eyebrow: string; heading: string; link: Link; items: { category: string; title: string; href: string }[] };
   /** The start-a-project section at the foot of the page, with a heading for this service. */
   cta?: { eyebrow: string; heading: string };

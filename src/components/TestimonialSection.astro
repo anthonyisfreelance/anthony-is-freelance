@@ -5,8 +5,10 @@
 // A heading written "Client on the work. Line." splits at the first full stop into eyebrow and line.
 import { quoteLogoSize } from '../data/logo-size';
 import Heading from './Heading.astro';
-interface Props { eyebrow?: string; heading: string; quote: string; cite: string; logo?: string }
-const { heading, quote, cite, logo } = Astro.props;
+import TextLink from './TextLink.astro';
+// link: one text link under the credit (the ad pages' "Get a quote", 30 December 2026).
+interface Props { eyebrow?: string; heading: string; quote: string; cite: string; logo?: string; link?: { label: string; href: string } }
+const { heading, quote, cite, logo, link } = Astro.props;
 let { eyebrow } = Astro.props;
 // Logo stacked above the credit, fitted to the quote logo box (feedback #283).
 const logoSize = logo ? quoteLogoSize(`/logos/${logo}.svg`) : undefined;
@@ -27,7 +29,7 @@ if (!eyebrow) {
       <figcaption class="t-label flex flex-col items-start gap-4 text-muted">
         {logo && logoSize && <img src={`/logos/${logo}.svg`} alt="" width={logoSize.w} height={logoSize.h} style={`width:${logoSize.w}px;height:${logoSize.h}px`} class="shrink-0" loading="lazy" />}
         <span>{cite}</span>
-      </figcaption>
+      </figcaption>{link && <p><TextLink href={link.href}>{link.label}</TextLink></p>}
     </figure>
   </div>
 </section>

@@ -131,7 +131,7 @@ const logos = x.kind === 'logos'
     </div>
   </section>
 ) : x.kind === 'quote' ? (
-  <TestimonialSection heading={x.heading} quote={x.quote} cite={x.cite} logo={x.logo} />
+  <TestimonialSection heading={x.heading} quote={x.quote} cite={x.cite} logo={x.logo} link={x.link} />
 ) : x.kind === 'results' ? (
   <section id={x.id} class="px-margin pt-section lg:px-0">
     <div class="grid items-center gap-large lg:grid-cols-2 lg:gap-gutter">
