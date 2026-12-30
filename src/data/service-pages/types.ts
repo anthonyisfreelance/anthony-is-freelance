@@ -52,8 +52,9 @@ export type Extra =
 export interface ServicePage {
   meta: { title: string; description: string; path: string; name: string; serviceType: string; minPrice?: number; /** The Service schema description, when the hero intro doesn't open with a plain statement. */ summary?: string; /** Built but held back: noindex, out of the sitemap. */ noindex?: boolean };
   hero: { eyebrow: string; heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; caption?: string };
-  /** A fact as plain text, or with a link to its proof (the migration ad page, 30 December 2026). */
-  trust: (string | { text: string; href?: string })[];
+  /** A fact as plain text, or as a TrustTiles item: a link to its proof, the Google rating with its G and stars,
+   *  or an award with its badge (the migration ad page, 30 December 2026). */
+  trust: (string | { text: string; href?: string; note?: string; google?: boolean; stars?: boolean; reviews?: boolean; badge?: ImageMetadata })[];
   included: { heading: string; items: string[] };
   fit: { heading: string; items: string[] };
   proof?: {
