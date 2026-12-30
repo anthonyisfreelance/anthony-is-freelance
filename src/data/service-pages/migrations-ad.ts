@@ -41,9 +41,11 @@
 //
 // Wording that differs from the live page, all for Anthony to read and change:
 //   - hero intro. He read the live intro's first three sentences back and said "Even the description sounds
-//     odd when reading it". Rewritten in the voice of the cost table: what is holding the store back, what
-//     you get (the cost table's own line), then what we move and that the old store keeps trading (the live
-//     intro's fourth sentence). "A bespoke platform", as the numbers block says, not "a bespoke build".
+//     odd when reading it". Rewritten in the voice of the cost table: what you get (the cost table's own
+//     line), then what we move and that the old store keeps trading (the live intro's fourth sentence). "A
+//     bespoke platform", as the numbers block says, not "a bespoke build". It opened on the live intro's
+//     problem sentence ("Your old platform is holding your store back, and moving feels like a risk.") until
+//     he asked whether it needs it: it starts on a negative, and nothing after it picks it up. Cut.
 //   - process step 3 opens "We build the store" where the live step says "My build partners build the store"
 //   - the trust row: "2× UK eCommerce Awards winner" over "Website of the Year 2026" and "User Experience of
 //     the Year 2026"
@@ -177,7 +179,7 @@ export const MIGRATIONS_AD: ServicePage = {
   hero: {
     ...MIGRATIONS.hero,
     intro:
-      'Your old platform is holding your store back, and moving feels like a risk. You get award-winning design and Shopify development from an expert team of independents. We move your products, customers and orders across from Magento, WooCommerce, BigCommerce or a bespoke platform, and your old store keeps trading until launch day.',
+      'You get award-winning design and Shopify development from an expert team of independents. We move your products, customers and orders across from Magento, WooCommerce, BigCommerce or a bespoke platform, and your old store keeps trading until launch day.',
   },
   trust: [GOOGLE_RATING, ...wins],
   proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Award-winning Shopify migrations.', first: true },
