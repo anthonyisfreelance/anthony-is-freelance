@@ -146,7 +146,7 @@ const innovationMentions = innovationIds.length ? { mentions: innovationIds } : 
         29 December 2026). ServiceProof.astro is the same markup as the Proof section below. Until the service pages
         test is read on 1 February 2027 the section below stays as it is, so no live page's HTML changes; after that,
         both places can use the component. */}
-    {p.proof?.first && <ServiceProof proof={p.proof} />}
+    {p.proof?.first && <ServiceProof proof={p.proof} afterTrust={after('trust').length === 0} />}
 
     <!-- What's included, and who it's for. List items in Label/Eyebrow type (Figma 48277:2856, feedback #131). -->
     {!split && !noLists && (
