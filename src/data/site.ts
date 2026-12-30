@@ -104,6 +104,8 @@ export const URLS = {
   aiSearch: '/shopify-website-design/shopify-ai-search-design/',
   // Hidden for review (29 December 2026): the UX review as its own page. Noindex and linked from nowhere.
   uxReview: '/shopify-website-design/shopify-ux-review/',
+  // Hidden (30 December 2026): the migration page for Google Ads clicks. Noindex and linked from nowhere.
+  migrationsAd: '/shopify-website-design/shopify-migration-service/',
   work: '/work/',
   innovations: '/innovations/',
   awards: '/awards/', // new page, the full award record

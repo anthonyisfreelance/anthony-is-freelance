@@ -35,8 +35,13 @@ export type Extra =
   /** Big blue numbers beside a photo that runs to the screen edge, as the sector pages. Each figure carries its window and source. */
   | { kind: 'results'; after: Slot; id?: string; eyebrow: string; heading: string; title: string; items: { number: string; label: string; caption: string }[]; image: ImageMetadata; imageAlt?: string; link?: Link; /** Photo on the left, numbers on the right. */ flip?: boolean }
   /** Landscape pictures or recordings, two across, each with a title and a line: for showing the work itself
-   *  (a review board, a dashboard) where a phone tile would crop it (29 December 2026). */
-  | { kind: 'media'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { title: string; body: string; image: ImageMetadata; video?: string; alt: string }[]; link?: Link }
+   *  (a review board, a dashboard) where a phone tile would crop it (29 December 2026).
+   *  ratio 'screen': a desktop store screen at its own shape (1800:1018), so nothing is cropped off its edges
+   *  (the migration ad page, 30 December 2026). Left out: 3:2, as before. */
+  | { kind: 'media'; after: Slot; id?: string; eyebrow: string; heading: string; intro?: string; items: { title: string; body: string; image: ImageMetadata; video?: string; alt: string }[]; link?: Link; ratio?: 'screen' }
+  /** A client quote at any point on the page: the same section as `testimonial`, which has one fixed place
+   *  (the migration ad page, 30 December 2026). logo: the file name in public/logos, without .svg. */
+  | { kind: 'quote'; after: Slot; id?: string; heading: string; quote: string; cite: string; logo?: string }
   /** The services hub's cards (photo, name, price) for the services this one leads to, each with a line written
    *  for this page. name matches the hub (29 December 2026). */
   | { kind: 'services'; after: Slot; id?: string; eyebrow: string; heading: string; items: { name: string; body: string }[]; note?: string }
@@ -47,7 +52,8 @@ export type Extra =
 export interface ServicePage {
   meta: { title: string; description: string; path: string; name: string; serviceType: string; minPrice?: number; /** The Service schema description, when the hero intro doesn't open with a plain statement. */ summary?: string; /** Built but held back: noindex, out of the sitemap. */ noindex?: boolean };
   hero: { eyebrow: string; heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; caption?: string };
-  trust: string[];
+  /** A fact as plain text, or with a link to its proof (the migration ad page, 30 December 2026). */
+  trust: (string | { text: string; href?: string })[];
   included: { heading: string; items: string[] };
   fit: { heading: string; items: string[] };
   proof?: {
@@ -84,8 +90,10 @@ export interface ServicePage {
   extras?: Extra[];
   /** A different running order (the UX review page, 29 December 2026).
    *  processBetweenLists: the two lists become their own sections, with "how it runs" between them.
-   *  priceLast: the price table sits after the questions. */
-  flow?: { processBetweenLists?: boolean; priceLast?: boolean };
+   *  priceLast: the price table sits after the questions.
+   *  noLists: the "what's included" and "who it's for" lists are left off (the migration ad page,
+   *  30 December 2026). Not for use with processBetweenLists, which hangs the process on the lists. */
+  flow?: { processBetweenLists?: boolean; priceLast?: boolean; noLists?: boolean };
   /** The sticky bar at the foot of the screen, as on the sector pages: a question, one line, and the button's own label. */
   sticky?: { heading: string; line: string; button?: string };
 }
