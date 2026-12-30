@@ -10,10 +10,10 @@
 // Built from MIGRATIONS, so the facts, the figures and most of the wording are the live page's own and change
 // with it. A section that is ever taken off the live page drops off this one too.
 //
-// Running order (Anthony, 30 December 2026, three rounds of his notes on the mock-up): hero, the trust row,
-// the Drink Finder numbers ("Big and near the top"), the three migrations, Jon Wigmore's quote, four problems,
-// losing sales and rankings as one section, how it runs, how long, price, four questions, the form. A sticky
-// bar as on the UX review page.
+// Running order (Anthony, 30 December 2026, four rounds of his notes on the mock-up): hero, the trust row,
+// the three migrations, Jon Wigmore's quote, the Drink Finder numbers ("I think the drink finder numbers need
+// to go below the client quote?"), four problems, losing sales and rankings as one section, how it runs, how
+// long, price, four questions, the form. A sticky bar as on the UX review page.
 //
 // His notes, in order:
 //   - "I don't think we need the drink finder bits at the top? Straight into case studies." The two Drink
@@ -21,26 +21,36 @@
 //   - "still feels very long. Can we get rid of any of the sections before the process block?" The rankings
 //     section is folded into the losing-sales section, and the platforms section is off. Its answer is the
 //     live page's own question, back in the FAQs.
-//   - "Trust panels are weak. Should these be more visuals?" The three sentences are replaced by the Google
-//     rating as the rest of the site shows it and the two 2026 award wins, each with the winner badge. The
-//     wording and the links are the top bar's.
+//   - "Trust panels are weak. Should these be more visuals?" then "The logos need to be bigger then the text
+//     needs sorting out. Perhaps put onto two lines neatly and consistently." The row is the Google rating and
+//     the two 2026 award wins, each with its mark and two lines: the fact, then who says so.
 //   - "the timeline section needs it to be clear that Thameen was a theme customisation and Drink Finder was
 //     bespoke. This then needs to be mirrored in the costing section." The chart rows name the route, and the
-//     price table has a row for each route with its store.
+//     price table has a row for each route with its store and its weeks.
+//   - The price table "makes it sound like my build partners are second entities, it needs to sound seamless
+//     and the best ... They need to know they get the best of both worlds. World class design and world class
+//     development from an expert team of independents. I can bring in specialists when needed and have a
+//     proven track record." The table is rewritten to that brief, and the who-does-what table, which split
+//     every job between "Me" and "My build partners", is off this page.
 //
 // Left off: the two lists under the hero, "Do I have to rebuild my store?", "Honest Shopify advice" and its
 // links to other services, four of the eight problems, the rankings and WooCommerce sections as sections,
-// the platforms table, the East West Apparel quote section, two questions written for search, and the links
-// out to the sector page, the innovations page and the article.
+// the platforms table, the who-does-what table, the East West Apparel quote section, two questions written
+// for search, and the links out to the sector page, the innovations page and the article.
 //
 // Wording that differs from the live page, all for Anthony to read and change:
 //   - hero intro: the live intro's first three sentences, naming the platforms the ads name
+//   - the trust row: "Website of the Year" and "User Experience of the Year", each over "Winner, UK eCommerce
+//     Awards 2026" (the footer's form of the claim)
 //   - the heading over the three migrations. He asked for one that is "better and more superior. Not
 //     apologetic", and turned down "Shopify migrations that beat the stores they replaced." ("Sounds AI and
 //     also very bland"). "Award-winning Shopify migrations." was this page's own H1 on 10 December.
 //   - "How do I move my store to Shopify without losing sales or rankings?": the live heading plus two words.
 //     Its closing paragraph is three sentences from the live rankings section.
-//   - the chart's row names and the two route rows of the price table
+//   - the chart's row names
+//   - the price notes and every row of the price table. "Award-winning" stands where he said "world class",
+//     because the award is the proof. "One seamless project" is his own line from the hub's developer FAQ
+//     (15 December). All four stores named were built by the same build partner (the case studies' credits).
 //   - the quote heading, the sticky bar, the closing heading
 //   - two lines the 24 December copy audit flagged are cut from kept sections ("found in days, not months" and
 //     "takes as long as the store it becomes")
@@ -53,8 +63,7 @@
 import { URLS, GOOGLE_RATING } from '../site';
 import type { ServicePage, Extra } from './types';
 import { MIGRATIONS } from './migrations';
-import { hubPrice } from './shared';
-import { HERO } from '../home';
+import { hubPrice, PRICE_NOTE } from './shared';
 import { CASE_STUDIES } from '../work';
 import { testimonial, creditLine } from '../testimonials';
 import { DATA as DRINK_FINDER } from '../case-studies/drink-finder';
@@ -64,14 +73,18 @@ type Kind<K extends Extra['kind']> = Extract<Extra, { kind: K }>;
 const live = <K extends Extra['kind']>(kind: K, id: string) =>
   (MIGRATIONS.extras ?? []).find((x): x is Kind<K> => x.kind === kind && 'id' in x && x.id === id);
 
-// The trust row: the Google rating as the footer and the menu show it, then the two 2026 wins in the top
-// bar's own wording and links, each with the organiser's winner badge (the one on the case study cards).
+// The trust row: the Google rating, then the two 2026 wins, each linked to the case study that won it (as the
+// top bar links them) and carrying the organiser's winner badge (the one on the case study cards). Two lines
+// each: the fact, then who says so.
 const winnerBadge = CASE_STUDIES.find((c) => c.client === 'Drink Finder')?.badge;
-const wins = HERO.trust.filter((t) => t.text.startsWith('Winner:')).map((t) => ({ ...t, badge: winnerBadge }));
+const AWARDS = 'Winner, UK eCommerce Awards 2026';
+const wins = [
+  { text: 'Website of the Year', note: AWARDS, href: URLS.caseStudies.drinkFinder, badge: winnerBadge },
+  { text: 'User Experience of the Year', note: AWARDS, href: URLS.caseStudies.eastAtHome, badge: winnerBadge },
+];
 
-// The live results block, straight under the trust row.
-const liveResults = live('results', 'results');
-const results: Extra | undefined = liveResults && { ...liveResults, after: 'trust' };
+// The live results block, under the quote: Drink Finder's own words, then Drink Finder's numbers.
+const results = live('results', 'results');
 
 // Jon Wigmore, in the excerpt the Drink Finder case study uses, from "Ant was" on. The sentence with his own
 // figures is on the testimonials page only: he calls the 34% gross revenue, and the site's wording is website sales.
@@ -139,6 +152,9 @@ const timeline: Extra | undefined = liveTimeline && {
   faq: false,
 };
 
+// The hub's price sentence with a small f, to follow "Design".
+const fromPrice = (name: string) => hubPrice(name).replace(/^From/, 'from');
+
 // Four of the live questions. The like-for-like line comes from the live page's "Honest Shopify advice".
 const KEEP_FAQS = ['Do you build the store', 'Should I hire a freelancer', 'Should I redesign when I migrate', 'Can you migrate my store from Magento'];
 const likeForLike = MIGRATIONS.routing?.routes.find((r) => r.situation.startsWith('You want a like-for-like copy'))?.body;
@@ -162,21 +178,28 @@ export const MIGRATIONS_AD: ServicePage = {
   trust: [GOOGLE_RATING, ...wins],
   proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Award-winning Shopify migrations.', first: true },
   routing: undefined,
-  process: { ...MIGRATIONS.process, intro: undefined },
+  process: { ...MIGRATIONS.process, intro: undefined, table: undefined },
   testimonial: undefined,
   price: {
     ...MIGRATIONS.price,
-    // The two routes, each with the store that took it, as the chart in the section above. They replace the
-    // live starting price row; the two time rows are that section's job.
+    notes: [
+      'A Shopify migration is priced as the design your new store needs: a theme customisation or a bespoke design.',
+      'We quote the build and the move alongside it, from the same brief, at the same time.',
+      PRICE_NOTE,
+    ],
+    // The two routes, each with the store that took it and its weeks, as the chart in the section above. Then
+    // the team, written to his brief of 30 December: one team, the best of both, specialists, a track record.
     rows: [
-      ['Theme customisation', `${hubPrice('Theme customisations')}. Thameen London was a theme customisation`],
-      ['Bespoke design', `${hubPrice('Bespoke store design')}. Drink Finder was a bespoke design`],
-      ...MIGRATIONS.price.rows.filter(([label]) => !['Starting price', 'Design time', 'Build time'].includes(label)),
+      ['Theme customisation', `Design ${fromPrice('Theme customisations')}. Thameen London took this route and was live in seven weeks`],
+      ['Bespoke design', `Design ${fromPrice('Bespoke store design')}. Drink Finder took this route and was live in 21 weeks`],
+      ['What you get', 'Award-winning design and Shopify development from an expert team of independents'],
+      ['Your team', 'I design every screen and my long-standing build partners build it. We run the design and build as one seamless project, and I bring in specialists when a project needs them'],
+      ['Track record', 'Together we designed and built the three migrations on this page. Drink Finder won UK eCommerce Website of the Year 2026'],
     ],
     faq: false,
   },
   faqs: MIGRATIONS.faqs && { ...MIGRATIONS.faqs, items: faqItems },
-  extras: [results, quote, problems, sales, timeline].filter((x): x is Extra => !!x),
+  extras: [quote, results, problems, sales, timeline].filter((x): x is Extra => !!x),
   cta: { eyebrow: 'Start your Shopify migration', heading: 'Ready to move your store to Shopify?' },
   flow: { noLists: true },
   sticky: {

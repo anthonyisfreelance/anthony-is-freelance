@@ -6,15 +6,18 @@
 import TextLink from './TextLink.astro';
 import CaseStudyCard from './CaseStudyCard.astro';
 import type { ServicePage } from '../data/service-pages/types';
-interface Props { proof: NonNullable<ServicePage['proof']> }
-const { proof } = Astro.props;
+// afterTrust: the cards come straight after the trust facts. Below 1024px the trust group's own rule is the
+// divider, so this section's rule is dropped, as ServiceExtra does for the first block after the trust facts
+// (Anthony, 30 December 2026: "Odd amount of lines near the three trust bars").
+interface Props { proof: NonNullable<ServicePage['proof']>; afterTrust?: boolean }
+const { proof, afterTrust = false } = Astro.props;
 const proofCount = proof.cards.length;
 const proofCols = proofCount === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
 const proofSizes = proofCount === 3 ? '(min-width: 1024px) 31vw' : '(min-width: 1024px) 48vw';
 const bigFirst = proofCount % 2 === 1; // odd counts: the first card spans both columns on phones
 ---
-<section id="proof" class="px-margin pt-section">
-  <div class="border-t border-line pt-section">
+<section id="proof" class:list={['px-margin', afterTrust ? 'pt-section-sm' : 'pt-section']}>
+  <div class={afterTrust ? 'pt-0 lg:border-t lg:border-line lg:pt-section' : 'border-t border-line pt-section'}>
     <div class="flex flex-col gap-loose lg:flex-row lg:items-end lg:justify-between lg:gap-gutter">
       <h2 class="t-h2 text-ink lg:w-half">{proof.heading}</h2>
       {proof.sectorLink ? (
