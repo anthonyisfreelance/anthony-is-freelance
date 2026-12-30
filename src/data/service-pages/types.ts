@@ -54,7 +54,7 @@ export interface ServicePage {
   hero: { eyebrow: string; heading: string; intro: string; cta: Link; image?: ImageMetadata; imageAlt?: string; imagePosition?: string; caption?: string };
   /** A fact as plain text, or as a TrustTiles item: a link to its proof, the Google rating with its G and stars,
    *  or an award with its badge (the migration ad page, 30 December 2026). */
-  trust: (string | { text: string; href?: string; note?: string; google?: boolean; stars?: boolean; reviews?: boolean; badge?: ImageMetadata })[];
+  trust: (string | { text: string; href?: string; note?: string; lines?: readonly string[]; google?: boolean; stars?: boolean; reviews?: boolean; badge?: ImageMetadata })[];
   included: { heading: string; items: string[] };
   fit: { heading: string; items: string[] };
   proof?: {

@@ -22,8 +22,9 @@
 //     section is folded into the losing-sales section, and the platforms section is off. Its answer is the
 //     live page's own question, back in the FAQs.
 //   - "Trust panels are weak. Should these be more visuals?" then "The logos need to be bigger then the text
-//     needs sorting out. Perhaps put onto two lines neatly and consistently." The row is the Google rating and
-//     the two 2026 award wins, each with its mark and two lines: the fact, then who says so.
+//     needs sorting out. Perhaps put onto two lines neatly and consistently." then "Merge the two awards so it
+//     is 2 x UK ecomerce awards winner..then lost the 2 wins." The row is the Google rating and one awards
+//     fact, each with its mark: "2× UK eCommerce Awards winner", with the two wins listed under it.
 //   - "the timeline section needs it to be clear that Thameen was a theme customisation and Drink Finder was
 //     bespoke. This then needs to be mirrored in the costing section." The chart rows name the route, and the
 //     price table has a row for each route with its store and its weeks.
@@ -39,9 +40,13 @@
 // for search, and the links out to the sector page, the innovations page and the article.
 //
 // Wording that differs from the live page, all for Anthony to read and change:
-//   - hero intro: the live intro's first three sentences, naming the platforms the ads name
-//   - the trust row: "Website of the Year" and "User Experience of the Year", each over "Winner, UK eCommerce
-//     Awards 2026" (the footer's form of the claim)
+//   - hero intro. He read the live intro's first three sentences back and said "Even the description sounds
+//     odd when reading it". Rewritten in the voice of the cost table: what is holding the store back, what
+//     you get (the cost table's own line), then what we move and that the old store keeps trading (the live
+//     intro's fourth sentence). "A bespoke platform", as the numbers block says, not "a bespoke build".
+//   - process step 3 opens "We build the store" where the live step says "My build partners build the store"
+//   - the trust row: "2× UK eCommerce Awards winner" over "Website of the Year 2026" and "User Experience of
+//     the Year 2026"
 //   - the heading over the three migrations. He asked for one that is "better and more superior. Not
 //     apologetic", and turned down "Shopify migrations that beat the stores they replaced." ("Sounds AI and
 //     also very bland"). "Award-winning Shopify migrations." was this page's own H1 on 10 December.
@@ -73,14 +78,11 @@ type Kind<K extends Extra['kind']> = Extract<Extra, { kind: K }>;
 const live = <K extends Extra['kind']>(kind: K, id: string) =>
   (MIGRATIONS.extras ?? []).find((x): x is Kind<K> => x.kind === kind && 'id' in x && x.id === id);
 
-// The trust row: the Google rating, then the two 2026 wins, each linked to the case study that won it (as the
-// top bar links them) and carrying the organiser's winner badge (the one on the case study cards). Two lines
-// each: the fact, then who says so.
+// The trust row: the Google rating, then the two 2026 wins as one fact, linked to the awards page (as the
+// footer's "2× winner" is) and carrying the organiser's winner badge (the one on the case study cards).
 const winnerBadge = CASE_STUDIES.find((c) => c.client === 'Drink Finder')?.badge;
-const AWARDS = 'Winner, UK eCommerce Awards 2026';
 const wins = [
-  { text: 'Website of the Year', note: AWARDS, href: URLS.caseStudies.drinkFinder, badge: winnerBadge },
-  { text: 'User Experience of the Year', note: AWARDS, href: URLS.caseStudies.eastAtHome, badge: winnerBadge },
+  { text: '2× UK eCommerce Awards winner', lines: ['Website of the Year 2026', 'User Experience of the Year 2026'], href: URLS.awards, badge: winnerBadge },
 ];
 
 // The live results block, under the quote: Drink Finder's own words, then Drink Finder's numbers.
@@ -137,6 +139,8 @@ const sales: Extra | undefined = liveSales && {
 
 // The live section and its chart, without the project dates and the link to the article. Each bar names the
 // route its store took, so the two time ranges in the paragraph and the two prices below read as one pair.
+// The route is in brackets after the client (Anthony, 30 December 2026: "it is the client name and then a
+// category. not one long sentence").
 const ROUTE: Record<string, string> = { 'Thameen London': 'theme customisation', 'Drink Finder': 'bespoke design' };
 const liveTimeline = live('text', 'timeline');
 const timeline: Extra | undefined = liveTimeline && {
@@ -144,7 +148,7 @@ const timeline: Extra | undefined = liveTimeline && {
   timeline: liveTimeline.timeline && {
     ...liveTimeline.timeline,
     label: 'Weeks from kick-off to live. Thameen London, a theme customisation, design and build together, 7 weeks. Drink Finder, a bespoke design, 8 weeks of design then 13 more, 21 weeks.',
-    rows: liveTimeline.timeline.rows.map((r) => (ROUTE[r.name] ? { ...r, name: `${r.name}, ${ROUTE[r.name]}` } : r)),
+    rows: liveTimeline.timeline.rows.map((r) => (ROUTE[r.name] ? { ...r, name: `${r.name} (${ROUTE[r.name]})` } : r)),
   },
   paragraphs: ['As a theme customisation, allow six to ten weeks from start to a live store, build included. As a bespoke design, allow six to eight weeks of design and about the same again for the build. Big catalogues and long order histories add build time.'],
   outro: undefined,
@@ -173,12 +177,18 @@ export const MIGRATIONS_AD: ServicePage = {
   hero: {
     ...MIGRATIONS.hero,
     intro:
-      'Your old platform is holding the store back, and moving feels like a risk. I design your new Shopify store around how your customers shop, so the move fixes what held you back. My long-standing build partners bring your products, customers and orders across from Magento, WooCommerce, BigCommerce or a bespoke build, and redirect every old link.',
+      'Your old platform is holding your store back, and moving feels like a risk. You get award-winning design and Shopify development from an expert team of independents. We move your products, customers and orders across from Magento, WooCommerce, BigCommerce or a bespoke platform, and your old store keeps trading until launch day.',
   },
   trust: [GOOGLE_RATING, ...wins],
   proof: MIGRATIONS.proof && { ...MIGRATIONS.proof, heading: 'Award-winning Shopify migrations.', first: true },
   routing: undefined,
-  process: { ...MIGRATIONS.process, intro: undefined, table: undefined },
+  process: {
+    ...MIGRATIONS.process,
+    intro: undefined,
+    table: undefined,
+    // One team's voice, as the hero and the cost table: "We build", not "My build partners build".
+    steps: MIGRATIONS.process.steps.map((st) => (st.title === 'Launch' ? { ...st, body: st.body.replace('My build partners build the store and move your products, customers and orders.', 'We build the store and move your products, customers and orders across.') } : st)),
+  },
   testimonial: undefined,
   price: {
     ...MIGRATIONS.price,
