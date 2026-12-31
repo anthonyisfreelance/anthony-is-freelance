@@ -62,6 +62,5 @@ export const OTHER = {
       title: 'Current clients.',
       text: 'Use our project email thread or bring it to the weekly call, so nothing gets lost.',
     },
-    { title: 'Selling something.', text: "Email is best. I'll reply if it's something I need." },
   ],
 };
