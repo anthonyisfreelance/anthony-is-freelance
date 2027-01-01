@@ -4,7 +4,7 @@
 
 import {
   esc, money, vatOf, plusVat, inclVat, vatRow, fmtDate, today, eyebrow, masthead, legalFooter, shell, topBar, downloadLink, stageBlocks,
-  ARROW, ICON_TICK, COMPANY, PAYMENT_DAYS,
+  ARROW, ICON_OUT, ICON_TICK, COMPANY, PAYMENT_DAYS,
 } from './shared.js';
 
 export function quoteTotals(q) {
@@ -32,54 +32,100 @@ export function stageAmounts(q) {
 
 export const stageLabel = (s) => `${s.label}, ${s.percent}%`;
 
-// A link in the track record. Only https addresses become links, and the address itself is the
-// link text (without "https://"), so it can be read and checked in the PDF and in print.
+// The proof pages (q.proof), for a new client: the work, then the team, on the quote itself so they
+// travel with the price to whoever signs it off. They sit after what is being designed and before what
+// it costs, and they look like the site's homepage: black, with its case study cards, blue numbers,
+// client quotes and logos (Anthony, 1 January 2027: "match the homepage design", a grid not a list,
+// and two pages not one). Every word is the quote's own data, copied from the site so a claim reads
+// the same everywhere (README, "Proof pages").
+//
+// Only https addresses become links, and only plain file names become pictures: the tiles and the
+// portrait in public/track-record/ (scripts/track-record-tiles.py) and the logos in public/logos/.
 const HTTPS = /^https:\/\/[^\s"'<>]+$/;
-const shownAs = (href) => href.replace(/^https:\/\/(www\.)?/, '');
-const linkTo = (href, label) => (HTTPS.test(String(href || '')) ? `${label ? `${esc(label)}: ` : ''}<a href="${esc(href)}" target="_blank" rel="noopener">${esc(shownAs(href))}</a>` : '');
+const https = (href) => (HTTPS.test(String(href || '')) ? String(href) : '');
+const FILE = /^[a-z0-9-]{1,60}$/;
+const fileName = (name) => (FILE.test(String(name || '')) ? String(name) : '');
+const shownAs = (href) => href.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const outLink = (href, label, hidden = '') => `<a class="out" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}${hidden ? `<span class="sr">${esc(hidden)}</span>` : ''}${ICON_OUT}</a>`;
 
-// A case study's tile: its lifestyle photo beside the store on a phone, as its card on the work page.
-// One file per brand at a fixed address, public/track-record/<image>.jpg (scripts/track-record-tiles.py).
-const TILE = /^[a-z0-9-]{1,60}$/;
-const tileOf = (it) => (TILE.test(String(it.image || ''))
-  ? `<img src="/track-record/${it.image}.jpg" alt="${esc(it.alt || `${it.client || ''}: a photo from the brand beside its store on a phone.`)}" width="1004" height="625">`
-  : '');
+// A case study, as its card on the work page: the tile (lifestyle photo beside the store on a phone,
+// with the award badge in the corner for a winner), the client and sector, the claim and how it was
+// measured. Under it, who built it and the link to the case study, which the whole card opens.
+function caseCard(it) {
+  const img = fileName(it.image);
+  const badge = img && fileName(it.badge);
+  const href = https(it.link);
+  const media = img ? `<div class="card-media"><img src="/track-record/${img}.jpg" alt="${esc(it.alt || `${it.client}: a photo from the brand beside its store on a phone.`)}" width="1004" height="625">${
+    badge ? `<img class="card-badge" src="/track-record/${badge}.png" alt="${esc(it.badgeAlt || 'Award winner')}" width="384" height="227">` : ''
+  }</div>` : '';
+  const foot = [it.builtBy ? `<span>Built by ${esc(it.builtBy)}</span>` : '', href ? outLink(href, 'Case study', `: ${it.client}`) : ''].filter(Boolean).join('');
+  return `<li class="card">${media}
+        <p class="card-id"><span>${esc(it.client)}</span>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</p>
+        <div class="card-text">${it.claim ? `<h3>${esc(it.claim)}</h3>` : ''}${it.proof ? `<p>${esc(it.proof)}</p>` : ''}</div>
+        ${foot ? `<p class="card-foot">${foot}</p>` : ''}
+      </li>`;
+}
 
-// The track record (q.proof), for a new client: who they get and the work behind it, on the quote
-// itself so it travels with the price to whoever signs it off. One section does the job of an about
-// page, a client list and a testimonials page: a few lines on the team, two or three case studies
-// chosen for this client, one client quote and a closing line such as the awards.
-// Each case study is its card from the work page: the tile, client and sector, the claim, how it was
-// measured, then who built it and the link. Every part is optional and every word is the quote's own
-// data: copy the card from src/data/work.ts so a claim reads the same everywhere (README, "Track record").
-function trackRecord(q) {
-  const p = q.proof;
-  if (!p) return '';
-  const items = p.items || [];
-  const paragraphs = p.paragraphs || [];
-  const links = (p.links || []).map((l) => linkTo(l.href, l.label)).filter(Boolean);
-  if (!items.length && !paragraphs.length && !p.quote?.text && !p.note) return '';
-  const card = (it) => {
-    const credit = [it.builtBy ? `Built by ${esc(it.builtBy)}` : '', linkTo(it.link)].filter(Boolean).join('<br>');
-    return `<li class="case">${tileOf(it)}<div>
-        <p class="case-id"><span>${esc(it.client)}</span>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</p>
-        ${it.claim ? `<h3>${esc(it.claim)}</h3>` : ''}
-        ${it.proof ? `<p class="case-proof">${esc(it.proof)}</p>` : ''}
-        ${credit ? `<p class="more">${credit}</p>` : ''}
-      </div></li>`;
+// The work: a heading, then the case studies two across. Four fill an A4 page, so a fifth starts another.
+const CARDS_PER_PAGE = 4;
+function workPages(w) {
+  const items = (w?.items || []).filter((it) => it?.client);
+  if (!items.length) return '';
+  const heading = w.heading || 'Recent work';
+  const link = https(w.link?.href) && w.link.label ? `<p class="dark-link">${outLink(https(w.link.href), w.link.label)}</p>` : '';
+  const pages = [];
+  for (let i = 0; i < items.length; i += CARDS_PER_PAGE) pages.push(items.slice(i, i + CARDS_PER_PAGE));
+  return pages.map((group, n) => `
+  <section class="dark" ${n ? `aria-label="${esc(heading)}, continued"` : 'aria-labelledby="h-work"'}>
+    ${n ? '' : `<h2 id="h-work">${eyebrow(w.eyebrow || 'Track record')}${esc(heading)}</h2>${link}`}
+    <ul class="cards">${group.map(caseCard).join('')}</ul>
+  </section>`).join('');
+}
+
+// The team: the portrait beside a few lines on who the client gets, the numbers behind it, what
+// clients say and who else has hired him. Every part is optional.
+function teamPage(t) {
+  if (!t) return '';
+  const paragraphs = (t.paragraphs || []).filter(Boolean);
+  const stats = (t.stats || []).filter((s) => s?.figure);
+  const quotes = (t.quotes || []).filter((s) => s?.text);
+  const brands = (t.brands?.logos || []).filter((l) => l?.name);
+  if (!paragraphs.length && !stats.length && !quotes.length && !brands.length) return '';
+  const photo = fileName(t.image);
+  const note = (s) => {
+    const href = https(s.link?.href);
+    const link = href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(s.link.label || shownAs(href))}</a>` : '';
+    return `<span class="cap">${[esc(s.note || ''), link].filter(Boolean).join(' ')}</span>`;
   };
-  const after = [
-    p.quote?.text ? `<figure class="said"><blockquote><p>${esc(p.quote.text)}</p></blockquote>${p.quote.cite ? `<figcaption>${esc(p.quote.cite)}</figcaption>` : ''}</figure>` : '',
-    p.note || links.length ? `<div class="prose">${p.note ? `<p>${esc(p.note)}</p>` : ''}${links.length ? `<p class="more">${links.join('<br>')}</p>` : ''}</div>` : '',
-  ].filter(Boolean);
+  // A logo is sized to the same visual weight as the others, as on the homepage: a wide wordmark gets
+  // more width and less height than a stacked one. `ratio` is its artwork's width over its height.
+  const logoSize = (l, area) => {
+    const ratio = Math.min(12, Math.max(0.5, Number(l.ratio) || 3));
+    const w = Math.round(Math.sqrt(area * ratio));
+    return `width="${w}" height="${Math.round(w / ratio)}"`;
+  };
   return `
-  <section class="sec team page-start" aria-labelledby="h-proof">
-    <h2 id="h-proof">${eyebrow(p.eyebrow || 'Your team')}${esc(p.heading || 'Track record')}</h2>
-    <div class="prose">${paragraphs.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-    ${items.length ? `<ol class="cases">${items.map(card).join('')}</ol>` : ''}
-    ${after.length ? `<div class="stack">${after.join('')}</div>` : ''}
+  <section class="dark" aria-labelledby="h-team">
+    <div class="about${photo ? '' : ' solo'}">
+      <h2 id="h-team">${eyebrow(t.eyebrow || 'Your team')}${esc(t.heading || 'Who you get')}</h2>
+      ${photo ? `<div class="about-photo"><img src="/track-record/${photo}.jpg" alt="${esc(t.imageAlt || '')}" width="900" height="1125"></div>` : ''}
+      ${paragraphs.length ? `<div class="prose">${paragraphs.map((p) => `<p>${esc(p)}</p>`).join('')}</div>` : ''}
+    </div>
+    ${stats.length ? `<ul class="stats">${stats
+      .map((s) => `<li class="stat"><span class="fig">${esc(s.figure)}</span><b>${esc(s.label || '')}</b>${note(s)}</li>`)
+      .join('')}</ul>` : ''}
+    ${quotes.length ? `<ul class="quotes">${quotes
+      .map((s) => `<li class="quote"><blockquote><p>“${esc(s.text)}”</p></blockquote>${
+        fileName(s.logo) ? `<img src="/logos/${fileName(s.logo)}.svg" alt="${esc(s.name || '')}" ${logoSize(s, 2600)}>` : '<span></span>'
+      }<p class="cite">${esc(s.cite || '')}</p></li>`)
+      .join('')}</ul>` : ''}
+    ${brands.length ? `<div class="brands"><h3>${esc(t.brands.heading || 'Clients')}</h3><ul>${brands
+      .map((l) => `<li>${fileName(l.logo) ? `<img src="/logos/${fileName(l.logo)}.svg" alt="${esc(l.name)}" ${logoSize(l, 1100)}>` : esc(l.name)}</li>`)
+      .join('')}</ul></div>` : ''}
   </section>`;
 }
+
+const proofPages = (q) => (q.proof ? `${workPages(q.proof.work)}${teamPage(q.proof.team)}` : '');
 
 export function pricingSummary(q) {
   const t = quoteTotals(q);
@@ -173,8 +219,8 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
       .join('')}</ul>
   </section>` : '';
 
-  // The track record, for a new client: after what is being designed, before what it costs.
-  const proof = trackRecord(q);
+  // The proof pages, for a new client: after what is being designed, before what it costs.
+  const proof = proofPages(q);
 
   // Costs: fixed-price quotes leave hours and line amounts off.
   const showHours = type !== 'fixed';
@@ -279,6 +325,8 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     title: `Quote ${q.number}`,
     base,
     body,
+    // The PDF renderer's page is known, so a proof page can fill it edge to edge (shared.js, ".pdf .dark").
+    bodyClass: pdf ? 'pdf' : '',
     bar: pdf ? '' : topBar(`<span>Quote for ${esc(q.client?.name || '')}</span>${downloadLink(`/quote/${q.token}/quote.pdf`)}`),
   });
 }

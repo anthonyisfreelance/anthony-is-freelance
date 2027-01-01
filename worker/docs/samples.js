@@ -90,23 +90,39 @@ function quote(type = 'scoped', extra = {}) {
   };
 }
 
-// A made-up track record (q.proof) for the sample quote: fictional stores, people, figures and links,
-// and a made-up tile (public/track-record/sample.jpg) in place of a client's photo and store.
+// Made-up proof pages (q.proof) for the sample quote: fictional stores, people, figures and links, a
+// made-up tile, badge and portrait (public/track-record/sample*), and brands shown by name, as none
+// of them has a logo.
+const DEV = 'a made-up developer';
 const PROOF = {
-  eyebrow: 'Your team',
-  heading: 'Designed and built together',
-  paragraphs: ['I’m Anthony Bliss, a freelance Shopify designer with 20+ years of brand and ecommerce experience. I design every screen and my long-standing build partners build it.'],
-  items: [
-    { client: 'Harbour Candle Co.', meta: 'Home · March 2026', claim: 'A made-up candle store on a premium theme', proof: '“A made-up client quote, in the client’s own words.” Alex Morgan', builtBy: 'a made-up developer', link: 'https://example.com/work/harbour-candle-co/', image: 'sample' },
-    { client: 'Tidewater Tea', meta: 'Food & drink · June 2025', claim: '40% higher conversion rate after a subscription redesign', proof: 'June 2025 to June 2026 vs the same months a year earlier. GA4.', builtBy: 'a made-up developer', link: 'https://example.com/work/tidewater-tea/', image: 'sample' },
-    { client: 'Kestrel Outdoor', meta: 'Fashion · April 2025', claim: '25% more revenue after a mobile-first redesign', proof: 'April to September vs the same months a year earlier. GA4.', builtBy: 'a made-up developer', link: 'https://example.com/work/kestrel-outdoor/', image: 'sample' },
-  ],
-  quote: { text: '“A second made-up client quote goes here, about what changed for their customers.”', cite: 'Sam Reeve, Owner, Kestrel Outdoor · 2026' },
-  note: 'A closing line goes here, such as the awards the stores have won.',
-  links: [
-    { label: 'All case studies', href: 'https://example.com/work/' },
-    { label: 'Client testimonials', href: 'https://example.com/testimonials/' },
-  ],
+  work: {
+    eyebrow: 'Track record',
+    heading: 'A heading for the work goes here.',
+    link: { label: 'View all case studies', href: 'https://example.com/work/' },
+    items: [
+      { client: 'Harbour Candle Co.', meta: 'Home · March 2026', claim: 'A made-up candle store on a premium theme', proof: '"A made-up client quote, in the client\'s own words." Alex Morgan', builtBy: DEV, link: 'https://example.com/work/harbour-candle-co/', image: 'sample' },
+      { client: 'Tidewater Tea', meta: 'Food & drink · June 2025', claim: '40% higher conversion rate after a subscription redesign', proof: 'June 2025 to June 2026 vs the same months a year earlier. GA4.', builtBy: DEV, link: 'https://example.com/work/tidewater-tea/', image: 'sample', badge: 'sample-badge', badgeAlt: 'A made-up award' },
+      { client: 'Kestrel Outdoor', meta: 'Fashion · April 2025', claim: '25% more revenue after a mobile-first redesign', proof: 'April to September vs the same months a year earlier. GA4.', builtBy: DEV, link: 'https://example.com/work/kestrel-outdoor/', image: 'sample' },
+      { client: 'Fernley & Rook', meta: 'Beauty · January 2026', claim: 'A made-up skincare store, redesigned mobile first', proof: 'A line on how the result was measured goes here.', builtBy: DEV, link: 'https://example.com/work/fernley-and-rook/', image: 'sample' },
+    ],
+  },
+  team: {
+    eyebrow: 'Your team',
+    heading: 'A heading about who the client gets.',
+    image: 'sample-person',
+    imageAlt: 'A made-up portrait.',
+    paragraphs: ['A few lines on who designs the store and who builds it go here, with the stores they have made together.', 'A second short paragraph, on what sets the work apart.'],
+    stats: [
+      { figure: '3×', label: 'A made-up award', note: 'What the awards were for goes here' },
+      { figure: '4.9', label: 'A made-up rating', link: { label: 'Read the reviews', href: 'https://example.com/reviews/' } },
+      { figure: '15+', label: 'Years of a made-up fact', note: 'A line of detail goes here' },
+    ],
+    quotes: [
+      { text: 'A made-up client quote goes here, about what it was like to work together.', cite: 'Alex Morgan, Owner, Harbour Candle Co. · 2026' },
+      { text: 'A second made-up client quote, about what changed for their customers.', cite: 'Sam Reeve, Owner, Kestrel Outdoor · 2026' },
+    ],
+    brands: { heading: 'Brands that trust me', logos: ['Harbour Candle Co.', 'Tidewater Tea', 'Kestrel Outdoor', 'Fernley & Rook'].map((name) => ({ name })) },
+  },
 };
 
 // A made-up signature, drawn as an image like a real one.
@@ -291,7 +307,7 @@ const SAMPLES = [
   { slug: 'admin', group: 'Admin', label: 'Admin page', note: 'Your documents list, with made-up documents in every state. The buttons do nothing here.', page: (o) => renderAdmin({ base: o.base, docs: [...adminDocs(), ...sampleLeads()], year: o.year, view: o.view, path: `${P}admin/`, paths: SAMPLE_PATHS }), pdf: false },
   { slug: 'leads', group: 'Admin', label: 'Leads page', note: 'Every enquiry and where it has got to, with made-up leads in every status. The buttons do nothing here.', page: (o) => renderLeads({ base: o.base, docs: [...adminDocs(), ...sampleLeads()], sample: true, paths: SAMPLE_PATHS, snaps: sampleSnaps() }), pdf: false },
   { slug: 'quote-scoped', group: 'Quotes', label: 'Quote, scoped hours', note: 'The usual quote: hours per item.', page: (o) => renderQuote(quote('scoped'), o), pdf: true },
-  { slug: 'quote-track-record', group: 'Quotes', label: 'Quote, with your track record', note: 'For a new client (proof): your team, each case study as its card with the photo and the store on a phone, a client quote and a closing line, before the costs. Its own page in the PDF.', page: (o) => renderQuote(quote('scoped', { proof: PROOF }), o), pdf: true },
+  { slug: 'quote-proof', group: 'Quotes', label: 'Quote, with proof pages', note: 'For a new client (proof): two black pages before the costs. The work, as case study cards, then the team: portrait, numbers, client quotes and brands. Each fills a page in the PDF.', page: (o) => renderQuote(quote('scoped', { proof: PROOF }), o), pdf: true },
   { slug: 'quote-fixed', group: 'Quotes', label: 'Quote, fixed price', note: 'Hours left off.', page: (o) => renderQuote(quote('fixed'), o), pdf: true },
   { slug: 'quote-hourly', group: 'Quotes', label: 'Quote, hourly', note: 'Estimated hours, invoiced monthly.', page: (o) => renderQuote(quote('hourly'), o), pdf: true },
   { slug: 'quote-expired', group: 'Quotes', label: 'Quote, expired', note: 'Past its valid-until date.', page: (o) => renderQuote(quote('scoped', { issued: addDays(today(), -45), validUntil: addDays(today(), -15) }), o), pdf: false },
