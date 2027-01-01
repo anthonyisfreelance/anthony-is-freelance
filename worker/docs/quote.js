@@ -1,4 +1,5 @@
-// The quote page. Costs and payment always sit on their own page in the PDF, full width.
+// The quote page. Costs and payment are full width and kept whole in the PDF. They share a page
+// with what comes before when they fit there, and start a new one when they don't.
 // Pricing types: "scoped" (hours per item), "fixed" (one price, no hours shown) and "hourly"
 // (rate, with optional estimated hours).
 
@@ -209,10 +210,12 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
       .join('')}</ul>
   </section>` : '';
 
-  // The proof pages, for a new client: after what is being designed and before what it costs, or
-  // at the very end as closing pages ("position": "end").
+  // The proof pages, for a new client. Where they sit is the quote's choice (proof.position):
+  // before the costs (the default), after the costs so the next steps close the quote
+  // ("after-costs"), or after everything ("end").
   const proof = proofPages(q);
-  const proofLast = q.proof?.position === 'end';
+  const proofAt = ['after-costs', 'end'].includes(q.proof?.position) ? q.proof.position : 'before-costs';
+  const proofIf = (where) => (proofAt === where ? proof : '');
 
   // Costs: fixed-price quotes leave hours and line amounts off.
   const showHours = type !== 'fixed';
@@ -225,7 +228,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     })
     .join('');
   const costs = `
-  <section class="sec full page-start" aria-labelledby="h-costs">
+  <section class="sec full keep" aria-labelledby="h-costs">
     <div class="money-head">
       <h2 id="h-costs">${eyebrow('Costs')}Costs and payment</h2>
       <p>${type === 'fixed' ? 'Fixed price' : `${money(t.rate)} per hour${plusVat(q)}`}</p>
@@ -304,15 +307,16 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   ${overview}
   ${scope}
   ${pages}
-  ${proofLast ? '' : proof}
+  ${proofIf('before-costs')}
   ${costs}
+  ${proofIf('after-costs')}
   ${next}
   <section class="fine" aria-labelledby="h-fine">
     <h2 id="h-fine">Good to know</h2>
     <div class="cols">${fine.map(([k, v]) => `<p><b>${esc(k)}.</b> ${esc(v)}</p>`).join('')}</div>
   </section>
   ${legalFooter()}
-  ${proofLast ? proof : ''}`;
+  ${proofIf('end')}`;
 
   return shell({
     title: `Quote ${q.number}`,

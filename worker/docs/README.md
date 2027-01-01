@@ -170,7 +170,7 @@ Quote:
   "scope": { "heading": "What I'll design", "items": [{ "title": "…", "body": "…", "hours": 12 }] },
   "pages": { "heading": "Mobile and desktop", "items": [{ "name": "Homepage", "note": "" }] },
   "proof": {
-    "position": "end",
+    "position": "after-costs",
     "work": { "heading": "…",
               "items": [{ "client": "…", "meta": "Sector · Month Year", "claim": "…", "proof": "…",
                           "builtBy": "…", "image": "brand-folder",
@@ -208,8 +208,9 @@ House rules for every quote:
   signs it off: `work`, then `team`. They are made of the homepage's own parts, in its colours and
   type (his feedback on the first, white version: black, a grid not a list, the tiles' type to match
   the homepage, and two pages not one). Either page can be left out, and so can any part of one.
-  - **Where they sit:** after the pages list and before the costs, or with `"position": "end"` as
-    the closing pages, after the small print.
+  - **Where they sit:** after the pages list and before the costs, or with `"position":
+    "after-costs"` between the costs and the next steps, so the next steps close the quote, or with
+    `"position": "end"` after the small print. His pick is still open (1 January 2027).
   - **Pages of a document, not of the site** (his words: "this is not a page of the website"). No
     links, no calls to action, and no keyword line over a heading unless a page is given an
     `eyebrow`.
