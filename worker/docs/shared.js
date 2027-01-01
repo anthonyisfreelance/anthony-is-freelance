@@ -200,6 +200,9 @@ img { max-width: 100%; }
 .bar svg { width: 18px; height: 18px; flex: none; }
 .sheet { max-width: 794px; margin: 0 auto; background: var(--paper); padding: var(--pad); }
 .sheet > * + * { margin-top: 24px; }
+/* The closing part of a quote (next steps, small print, company details) is one block, so the PDF
+   can set it out as the last page. Its parts are spaced as the sheet's are. */
+.closing > * + * { margin-top: 24px; }
 
 .mast { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 8px; }
 .logo { display: block; height: 44px; width: auto; color: var(--ink); }
@@ -248,9 +251,8 @@ h1 { font-size: 38px; text-transform: uppercase; }
 .dark { --ink: #ffffff; --muted: #c9c9c9; --line: #393939; margin: 40px calc(var(--pad) * -1) 0; padding: var(--pad); background: #111111; color: var(--ink); box-shadow: inset 1px 0 var(--line), inset -1px 0 var(--line); }
 .dark + .dark { margin-top: 0; padding-top: 0; }
 .dark + .dark::before { content: ""; display: block; margin-bottom: var(--pad); border-top: 1px solid var(--line); }
-.dark + .sec { padding-top: 16px; border-top: 0; }
-/* As the closing pages ("position": "end") they run to the sheet's bottom edge. */
-.dark:last-child { margin-bottom: calc(var(--pad) * -1); box-shadow: inset 1px 0 var(--line), inset -1px 0 var(--line), inset 0 -1px var(--line); }
+/* What follows them starts clean: no rule against the black. */
+.dark + .closing > .sec:first-child { padding-top: 16px; border-top: 0; }
 .dark h2 { font-size: 28px; line-height: 1.1; text-transform: uppercase; text-wrap: balance; }
 .dark h2 .eyebrow { margin-bottom: 12px; }
 
@@ -352,7 +354,7 @@ ${STAGE_CSS}
   body { padding: 0; }
   .bar { padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
   .sheet { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
-  .sheet > * + * { margin-top: 16px; }
+  .sheet > * + *, .closing > * + * { margin-top: 16px; }
   .logo { height: 38px; }
   h1 { font-size: 28px; }
   .facts, .facts.four { grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -362,8 +364,7 @@ ${STAGE_CSS}
   .dark { margin: 24px calc(max(16px, env(safe-area-inset-right, 0px)) * -1) 0 calc(max(16px, env(safe-area-inset-left, 0px)) * -1); padding: 40px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); box-shadow: none; }
   .dark + .dark { margin-top: 0; padding-top: 0; }
   .dark + .dark::before { margin-bottom: 40px; }
-  .dark + .sec { padding-top: 8px; }
-  .dark:last-child { margin-bottom: -32px; box-shadow: none; }
+  .dark + .closing > .sec:first-child { padding-top: 8px; }
   .cards { grid-template-columns: 1fr; gap: 32px; margin-top: 24px; }
   .about { display: block; }
   .about-photo { margin-top: 24px; }
@@ -404,7 +405,7 @@ ${STAGE_CSS}
   /* A proof page starts a page and ends one. Printed from a browser it is a black panel inside the
      page margins. In the PDF (body.pdf) it fills its page edge to edge: those pages have no margin,
      and the panel's padding stands in for it, so the text lines up with every other page. */
-  .dark, .dark + .dark, .dark:last-child { margin: 0; padding: 24px; box-shadow: none; break-before: page; break-after: page; }
+  .dark, .dark + .dark { margin: 0; padding: 24px; box-shadow: none; break-before: page; break-after: page; }
   .dark + .dark::before { display: none; }
   .pdf .dark, .pdf .dark + .dark { page: proof; min-height: calc(297mm / ${PDF_SCALE} - 0.4px); padding: calc(16mm / ${PDF_SCALE}) calc(18mm / ${PDF_SCALE}); display: flex; flex-direction: column; }
   /* Composed to the page: any room left over is shared between the rows of cards, or between the
@@ -412,6 +413,15 @@ ${STAGE_CSS}
   .pdf .dark > .cards { flex: 1; align-content: space-evenly; }
   .pdf .dark:has(> :nth-child(3)) { justify-content: space-between; }
   @page proof { size: A4; margin: 0; }
+  /* The closing page in the PDF: the next steps at the top, starting where every other page starts,
+     and the small print and company details at the foot of the page (Anthony, 1 January 2027). The
+     block is one page tall, less a hair so it never tips on to another, and the small print takes
+     up the slack above it. */
+  .closing { margin-top: 0; }
+  .dark + .closing > .sec:first-child { padding-top: 0; }
+  .pdf .closing { break-before: page; display: flex; flex-direction: column; gap: 24px; min-height: calc((297mm - 32mm) / ${PDF_SCALE} - 2px); }
+  .pdf .closing > * + * { margin-top: 0; }
+  .pdf .closing > .fine { margin-top: auto; }
 }
 `;
 

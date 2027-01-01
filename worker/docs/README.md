@@ -170,7 +170,6 @@ Quote:
   "scope": { "heading": "What I'll design", "items": [{ "title": "…", "body": "…", "hours": 12 }] },
   "pages": { "heading": "Mobile and desktop", "items": [{ "name": "Homepage", "note": "" }] },
   "proof": {
-    "position": "after-costs",
     "work": { "heading": "…",
               "items": [{ "client": "…", "meta": "Sector · Month Year", "claim": "…", "proof": "…",
                           "builtBy": "…", "image": "brand-folder",
@@ -204,13 +203,13 @@ House rules for every quote:
   and `client.vatRequired` when the client is VAT registered, so signing asks for the number.
 - **Pages:** keep "within Shopify's constraints" on account pages.
 - **Proof pages:** `proof` is optional, for a new client (1 January 2027, first used on the two DOSE
-  quotes, for Anthony to review). Two black pages, so the proof travels with the price to whoever
-  signs it off: `work`, then `team`. They are made of the homepage's own parts, in its colours and
-  type (his feedback on the first, white version: black, a grid not a list, the tiles' type to match
-  the homepage, and two pages not one). Either page can be left out, and so can any part of one.
-  - **Where they sit:** after the pages list and before the costs, or with `"position":
-    "after-costs"` between the costs and the next steps, so the next steps close the quote, or with
-    `"position": "end"` after the small print. His pick is still open (1 January 2027).
+  quotes). Two black pages, so the proof travels with the price to whoever signs it off: `work`,
+  then `team`. They are made of the homepage's own parts, in its colours and type (his feedback on
+  the first, white version: black, a grid not a list, the tiles' type to match the homepage, and
+  two pages not one). Either page can be left out, and so can any part of one.
+  - **Where they sit:** after the costs and before the next steps. The proof falls between the
+    price and the Accept button, and the next steps close the quote (his idea: "might bookend the
+    pdf nicely").
   - **Pages of a document, not of the site** (his words: "this is not a page of the website"). No
     links, no calls to action, and no keyword line over a heading unless a page is given an
     `eyebrow`.
@@ -237,12 +236,22 @@ House rules for every quote:
     (`@page proof`), the panel is 297mm / `PDF_SCALE` tall, and any room left over is shared
     between the rows of cards or the team page's blocks. The content must fit one page, or it runs
     on to a page that is only part black. With the site's card text it does, with room to spare;
-    check the PDF when a quote's proof pages carry anything longer.
+    check the PDF when a quote's proof pages carry anything longer. That is the PDF the docs system
+    makes (the Download PDF button and the email attachment). Printed straight from a browser, the
+    pages are black panels inside the page margins and do not fill a page each: a fallback only.
   - Client documents are served by the worker, not built by Astro, which is why the pictures are
     plain files in `public/`.
   - Proof only: nothing about what the client should do with their own store.
-  - The samples (`/admin/samples/quote-proof/` and `quote-proof-end/`) use made-up stores, people
-    and pictures, as all samples do.
+  - The sample (`/admin/samples/quote-proof/`) uses made-up stores, people and pictures, as all
+    samples do.
+- **PDF pages:** costs and payment are kept whole and full width. They share a page with what comes
+  before when they fit there, and start a new one when they don't (1 January 2027; before that they
+  always started a new page). The closing part (next steps, small print, company details) always
+  starts the last page, with the next steps at the top and the small print and company details at
+  the foot of the page.
+- **Length:** a quote's "Pages and sections included" list (`pages`) is optional. On the DOSE
+  quotes it was folded into the scope lines, which already named every page, to bring the PDF from
+  7 pages to 6.
 - **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
   facts, for something this client needs to know before opening the quote (a VAT question, say).
   A blank line in it starts a new paragraph.

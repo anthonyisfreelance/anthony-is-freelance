@@ -1,5 +1,8 @@
-// The quote page. Costs and payment are full width and kept whole in the PDF. They share a page
-// with what comes before when they fit there, and start a new one when they don't.
+// The quote page, in the order it reads: what is being designed, what it costs, the proof pages for
+// a new client, then the closing page (next steps, small print, company details).
+// Costs and payment are full width and kept whole in the PDF. They share a page with what comes
+// before when they fit there, and start a new one when they don't (Anthony, 1 January 2027; before
+// that they always started a new page).
 // Pricing types: "scoped" (hours per item), "fixed" (one price, no hours shown) and "hourly"
 // (rate, with optional estimated hours).
 
@@ -210,12 +213,10 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
       .join('')}</ul>
   </section>` : '';
 
-  // The proof pages, for a new client. Where they sit is the quote's choice (proof.position):
-  // before the costs (the default), after the costs so the next steps close the quote
-  // ("after-costs"), or after everything ("end").
+  // The proof pages, for a new client. They sit after the costs, so the proof comes between the
+  // price and the Accept button, and the next steps close the quote (Anthony, 1 January 2027:
+  // "might bookend the pdf nicely").
   const proof = proofPages(q);
-  const proofAt = ['after-costs', 'end'].includes(q.proof?.position) ? q.proof.position : 'before-costs';
-  const proofIf = (where) => (proofAt === where ? proof : '');
 
   // Costs: fixed-price quotes leave hours and line amounts off.
   const showHours = type !== 'fixed';
@@ -307,22 +308,23 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   ${overview}
   ${scope}
   ${pages}
-  ${proofIf('before-costs')}
   ${costs}
-  ${proofIf('after-costs')}
+  ${proof}
+  <div class="closing">
   ${next}
   <section class="fine" aria-labelledby="h-fine">
     <h2 id="h-fine">Good to know</h2>
     <div class="cols">${fine.map(([k, v]) => `<p><b>${esc(k)}.</b> ${esc(v)}</p>`).join('')}</div>
   </section>
   ${legalFooter()}
-  ${proofIf('end')}`;
+  </div>`;
 
   return shell({
     title: `Quote ${q.number}`,
     base,
     body,
-    // The PDF renderer's page is known, so a proof page can fill it edge to edge (shared.js, ".pdf .dark").
+    // The PDF renderer's page is known, so a proof page can fill it edge to edge and the closing
+    // page's small print can sit at its foot (shared.js, ".pdf .dark" and ".pdf .closing").
     bodyClass: pdf ? 'pdf' : '',
     bar: pdf ? '' : topBar(`<span>Quote for ${esc(q.client?.name || '')}</span>${downloadLink(`/quote/${q.token}/quote.pdf`)}`),
   });
