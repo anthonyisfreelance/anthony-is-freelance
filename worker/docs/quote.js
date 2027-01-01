@@ -32,6 +32,55 @@ export function stageAmounts(q) {
 
 export const stageLabel = (s) => `${s.label}, ${s.percent}%`;
 
+// A link in the track record. Only https addresses become links, and the address itself is the
+// link text (without "https://"), so it can be read and checked in the PDF and in print.
+const HTTPS = /^https:\/\/[^\s"'<>]+$/;
+const shownAs = (href) => href.replace(/^https:\/\/(www\.)?/, '');
+const linkTo = (href, label) => (HTTPS.test(String(href || '')) ? `${label ? `${esc(label)}: ` : ''}<a href="${esc(href)}" target="_blank" rel="noopener">${esc(shownAs(href))}</a>` : '');
+
+// A case study's tile: its lifestyle photo beside the store on a phone, as its card on the work page.
+// One file per brand at a fixed address, public/track-record/<image>.jpg (scripts/track-record-tiles.py).
+const TILE = /^[a-z0-9-]{1,60}$/;
+const tileOf = (it) => (TILE.test(String(it.image || ''))
+  ? `<img src="/track-record/${it.image}.jpg" alt="${esc(it.alt || `${it.client || ''}: a photo from the brand beside its store on a phone.`)}" width="1004" height="625">`
+  : '');
+
+// The track record (q.proof), for a new client: who they get and the work behind it, on the quote
+// itself so it travels with the price to whoever signs it off. One section does the job of an about
+// page, a client list and a testimonials page: a few lines on the team, two or three case studies
+// chosen for this client, one client quote and a closing line such as the awards.
+// Each case study is its card from the work page: the tile, client and sector, the claim, how it was
+// measured, then who built it and the link. Every part is optional and every word is the quote's own
+// data: copy the card from src/data/work.ts so a claim reads the same everywhere (README, "Track record").
+function trackRecord(q) {
+  const p = q.proof;
+  if (!p) return '';
+  const items = p.items || [];
+  const paragraphs = p.paragraphs || [];
+  const links = (p.links || []).map((l) => linkTo(l.href, l.label)).filter(Boolean);
+  if (!items.length && !paragraphs.length && !p.quote?.text && !p.note) return '';
+  const card = (it) => {
+    const credit = [it.builtBy ? `Built by ${esc(it.builtBy)}` : '', linkTo(it.link)].filter(Boolean).join('<br>');
+    return `<li class="case">${tileOf(it)}<div>
+        <p class="case-id"><span>${esc(it.client)}</span>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</p>
+        ${it.claim ? `<h3>${esc(it.claim)}</h3>` : ''}
+        ${it.proof ? `<p class="case-proof">${esc(it.proof)}</p>` : ''}
+        ${credit ? `<p class="more">${credit}</p>` : ''}
+      </div></li>`;
+  };
+  const after = [
+    p.quote?.text ? `<figure class="said"><blockquote><p>${esc(p.quote.text)}</p></blockquote>${p.quote.cite ? `<figcaption>${esc(p.quote.cite)}</figcaption>` : ''}</figure>` : '',
+    p.note || links.length ? `<div class="prose">${p.note ? `<p>${esc(p.note)}</p>` : ''}${links.length ? `<p class="more">${links.join('<br>')}</p>` : ''}</div>` : '',
+  ].filter(Boolean);
+  return `
+  <section class="sec team page-start" aria-labelledby="h-proof">
+    <h2 id="h-proof">${eyebrow(p.eyebrow || 'Your team')}${esc(p.heading || 'Track record')}</h2>
+    <div class="prose">${paragraphs.map((t) => `<p>${esc(t)}</p>`).join('')}</div>
+    ${items.length ? `<ol class="cases">${items.map(card).join('')}</ol>` : ''}
+    ${after.length ? `<div class="stack">${after.join('')}</div>` : ''}
+  </section>`;
+}
+
 export function pricingSummary(q) {
   const t = quoteTotals(q);
   const v = plusVat(q);
@@ -124,6 +173,9 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
       .join('')}</ul>
   </section>` : '';
 
+  // The track record, for a new client: after what is being designed, before what it costs.
+  const proof = trackRecord(q);
+
   // Costs: fixed-price quotes leave hours and line amounts off.
   const showHours = type !== 'fixed';
   const costRows = items
@@ -214,6 +266,7 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   ${overview}
   ${scope}
   ${pages}
+  ${proof}
   ${costs}
   ${next}
   <section class="fine" aria-labelledby="h-fine">

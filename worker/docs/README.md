@@ -169,6 +169,11 @@ Quote:
   "overview": { "heading": "…", "paragraphs": ["…"] },
   "scope": { "heading": "What I'll design", "items": [{ "title": "…", "body": "…", "hours": 12 }] },
   "pages": { "heading": "Mobile and desktop", "items": [{ "name": "Homepage", "note": "" }] },
+  "proof": { "eyebrow": "Your team", "heading": "…", "paragraphs": ["…"],
+             "items": [{ "client": "…", "meta": "Sector · Month Year", "claim": "…", "proof": "…",
+                         "builtBy": "…", "link": "https://…", "image": "brand-folder" }],
+             "quote": { "text": "“…”", "cite": "Name, Role, Company · Year" },
+             "note": "…", "links": [{ "label": "All case studies", "href": "https://…" }] },
   "pricing": { "type": "scoped | fixed | hourly", "rate": 8000, "fixed": 400000 },
   "stages": [{ "label": "Deposit", "percent": 50, "due": "Before work begins" }],
   "revisions": "…", "builtBy": "Your developer", "fromClient": "…",
@@ -192,6 +197,28 @@ House rules for every quote:
 - **Client details:** set `client.jurisdiction` only when you know where the company is registered,
   and `client.vatRequired` when the client is VAT registered, so signing asks for the number.
 - **Pages:** keep "within Shopify's constraints" on account pages.
+- **Track record:** `proof` is optional, for a new client (1 January 2027, first used on the two DOSE
+  quotes, for Anthony to review). It sits after the pages and before the costs, and starts its own
+  page in the PDF, so the proof travels with the price to whoever signs it off. One section does the
+  job of an about page, a client list and a testimonials page: a few lines on who they get
+  (`paragraphs`), two or three case studies chosen for this client (`items`), one client quote
+  (`quote`) and a closing line such as the awards (`note`), then links to the rest (`links`). Every
+  part can be left out.
+  - Each case study is its card from the work page, so the page is mostly pictures (Anthony: "this
+    page needs to be more visuals"): the tile, then `client`, `meta`, `claim` and `proof`, copied word
+    for word from its record in `src/data/work.ts`, so a claim reads the same everywhere. A client's
+    words come from `src/data/testimonials.ts`. Only case studies that are listed on the live site.
+  - `image` is the brand's folder name. The tile is `public/track-record/<image>.jpg`: the lifestyle
+    photo beside the store on a phone, made from the card's own two images by
+    `python3 scripts/track-record-tiles.py <brand>` (add `--badge` for an award winner). Make a
+    brand's tile the first time it is used, and again if its card images change. Client documents
+    are served by the worker, not built by Astro, which is why the tiles are plain files.
+  - `builtBy` only where the case study carries a "Built by" credit. Tim is named to clients as
+    "Tim at Cartmasters"; the site itself credits Cartmasters.
+  - Proof only: nothing about what the client should do with their own store.
+  - Links must be `https://`. The address is shown as the link text, so it can be read in the PDF.
+  - The sample (`/admin/samples/quote-track-record/`) uses made-up stores and a made-up tile, as all
+    samples do.
 - **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
   facts, for something this client needs to know before opening the quote (a VAT question, say).
   A blank line in it starts a new paragraph.

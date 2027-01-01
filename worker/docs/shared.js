@@ -235,6 +235,28 @@ h1 { font-size: 38px; text-transform: uppercase; }
 .tick b { display: block; font: 500 14px/1.3 var(--display); }
 .tick span { display: block; margin-top: 2px; font: 500 11px/1.2 var(--display); letter-spacing: 0.02em; color: var(--muted); }
 
+/* The track record on a quote (q.proof): who the client gets and the work behind it. The heading and
+   the opening lines sit in the two columns as every section does. The case studies run the full width
+   under them, each one its card from the work page: the tile (lifestyle photo beside the store on a
+   phone) with the client and sector, the claim, how it was measured, who built it and the link.
+   A client's words and the closing line go back in the main column. */
+.sec.team { row-gap: 24px; }
+.sec.team > .cases { grid-column: 1 / -1; }
+.sec.team > .stack { grid-column: 2; }
+.stack { display: flex; flex-direction: column; gap: 24px; }
+.cases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 24px; }
+.case { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; break-inside: avoid; }
+.case img { display: block; width: 100%; height: auto; background: var(--box); }
+.case-id { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font: 500 14px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
+.case-id span + span { text-align: right; }
+.case h3 { margin-top: 12px; font-size: 22px; line-height: 1.3; }
+.case-proof { margin-top: 8px; font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+.more { font: 500 14px/1.5 var(--display); overflow-wrap: anywhere; }
+.case .more { margin-top: 12px; }
+.said { margin: 0; padding: 12px; background: var(--box); break-inside: avoid; }
+.said blockquote { margin: 0; }
+.said figcaption { margin-top: 8px; font: 500 14px/1.3 var(--display); }
+
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 th { font: 500 14px/1.3 var(--display); color: var(--muted); text-align: left; padding: 0 24px 8px 0; }
@@ -297,6 +319,11 @@ ${STAGE_CSS}
   .facts dt, table.kv th { font-size: 12px; }
   .facts .money dd { font-size: 22px; }
   .sec { grid-template-columns: 1fr; gap: 16px; padding-top: 16px; }
+  .sec.team { row-gap: 16px; }
+  .sec.team > .stack { grid-column: 1; }
+  .stack, .cases { gap: 16px; }
+  .case { grid-template-columns: 1fr; gap: 12px; }
+  .case h3 { font-size: 18px; }
   .fine { padding-top: 16px; }
   .sec.full > h2, .sec.full > .money-head { margin-bottom: 16px; }
   .fine .cols { columns: 1; }
