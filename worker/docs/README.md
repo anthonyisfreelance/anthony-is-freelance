@@ -170,13 +170,13 @@ Quote:
   "scope": { "heading": "What I'll design", "items": [{ "title": "…", "body": "…", "hours": 12 }] },
   "pages": { "heading": "Mobile and desktop", "items": [{ "name": "Homepage", "note": "" }] },
   "proof": {
-    "work": { "eyebrow": "Track record", "heading": "…", "link": { "label": "…", "href": "https://…" },
+    "position": "end",
+    "work": { "heading": "…",
               "items": [{ "client": "…", "meta": "Sector · Month Year", "claim": "…", "proof": "…",
-                          "builtBy": "…", "link": "https://…", "image": "brand-folder",
-                          "badge": "badge-winner-2026", "badgeAlt": "Winner, …" }] },
-    "team": { "eyebrow": "Your team", "heading": "…", "image": "anthony", "imageAlt": "…",
-              "paragraphs": ["…"],
-              "stats": [{ "figure": "2×", "label": "…", "note": "…", "link": { "label": "…", "href": "https://…" } }],
+                          "builtBy": "…", "image": "brand-folder",
+                          "badge": "badge-winner-2026", "badgeAlt": "… winner: …" }] },
+    "team": { "heading": "…", "image": "anthony", "imageAlt": "…", "paragraphs": ["…"],
+              "stats": [{ "figure": "2×", "label": "…", "note": "…" }, { "figure": "5.0", "label": "…", "stars": true }],
               "quotes": [{ "text": "…", "cite": "Name, Role, Company · Year", "name": "Company", "logo": "logo-file", "ratio": 4.81 }],
               "brands": { "heading": "…", "logos": [{ "name": "Company", "logo": "logo-file", "ratio": 2.63 }] } }
   },
@@ -204,11 +204,15 @@ House rules for every quote:
   and `client.vatRequired` when the client is VAT registered, so signing asks for the number.
 - **Pages:** keep "within Shopify's constraints" on account pages.
 - **Proof pages:** `proof` is optional, for a new client (1 January 2027, first used on the two DOSE
-  quotes, for Anthony to review). Two black pages after the pages list and before the costs, so the
-  proof travels with the price to whoever signs it off: `work`, then `team`. They are made of the
-  homepage's own parts, in its colours and type (his feedback on the first, white version: black,
-  a grid not a list, the tiles' type to match the homepage, and two pages not one). Either page can
-  be left out, and so can any part of one.
+  quotes, for Anthony to review). Two black pages, so the proof travels with the price to whoever
+  signs it off: `work`, then `team`. They are made of the homepage's own parts, in its colours and
+  type (his feedback on the first, white version: black, a grid not a list, the tiles' type to match
+  the homepage, and two pages not one). Either page can be left out, and so can any part of one.
+  - **Where they sit:** after the pages list and before the costs, or with `"position": "end"` as
+    the closing pages, after the small print.
+  - **Pages of a document, not of the site** (his words: "this is not a page of the website"). No
+    links, no calls to action, and no keyword line over a heading unless a page is given an
+    `eyebrow`.
   - **Words come from the site**, so a claim reads the same everywhere. Each case study is its card
     from the work page: `client`, `meta`, `claim` and `proof`, word for word from its record in
     `src/data/work.ts`. Headings, numbers, client quotes and brands are the homepage's
@@ -219,25 +223,25 @@ House rules for every quote:
     photo beside the store on a phone, made from the card's own two images by
     `python3 scripts/track-record-tiles.py <brand>`. Make a brand's tile the first time it is used,
     and again if its card images change. `badge` puts an award badge in the tile's corner, as the
-    card has (`public/track-record/<badge>.png`). `link` is the case study, which the whole card opens.
+    card has (`public/track-record/<badge>.png`).
   - `builtBy` only where the case study carries a "Built by" credit. Tim is named to clients as
     "Tim at Cartmasters"; the site itself credits Cartmasters.
   - **`team`:** the portrait (`image`, a file in `public/track-record/`, made by the same script with
-    `--site`) beside the heading and a few lines, then `stats` (a blue `figure`, its `label`, and a
-    `note` or a `link` under the line), `quotes` and `brands`. A quote's `text` has no quote marks:
-    the page adds them. A `logo` is a file in `public/logos/`, and `ratio` is its artwork's width
-    over its height (from the SVG's viewBox), which sizes every logo to the same visual weight, as
-    the homepage does. A brand with no `logo` shows as its name.
+    `--site`) beside the heading and a few lines, then `stats` (a blue `figure`, its `label`, and
+    under the line a `note`, or five stars with `"stars": true`), `quotes` and `brands`. A quote's
+    `text` has no quote marks: the page adds them. A `logo` is a file in `public/logos/`, and
+    `ratio` is its artwork's width over its height (from the SVG's viewBox), which sizes every logo
+    to the same visual weight, as the homepage does. A brand with no `logo` shows as its name.
   - **In the PDF** each proof page fills an A4 page edge to edge: those pages have no margin
-    (`@page proof`) and the panel is 297mm / `PDF_SCALE` tall. The content must fit one page, or
-    it runs on to a page that is only part black. With the site's card text it does, with room to
-    spare; check the PDF when a quote's proof pages carry anything longer.
+    (`@page proof`), the panel is 297mm / `PDF_SCALE` tall, and any room left over is shared
+    between the rows of cards or the team page's blocks. The content must fit one page, or it runs
+    on to a page that is only part black. With the site's card text it does, with room to spare;
+    check the PDF when a quote's proof pages carry anything longer.
   - Client documents are served by the worker, not built by Astro, which is why the pictures are
     plain files in `public/`.
   - Proof only: nothing about what the client should do with their own store.
-  - Links must be `https://`.
-  - The sample (`/admin/samples/quote-proof/`) uses made-up stores, people and pictures, as all
-    samples do.
+  - The samples (`/admin/samples/quote-proof/` and `quote-proof-end/`) use made-up stores, people
+    and pictures, as all samples do.
 - **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
   facts, for something this client needs to know before opening the quote (a VAT question, say).
   A blank line in it starts a new paragraph.

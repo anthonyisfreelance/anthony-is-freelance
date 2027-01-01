@@ -90,31 +90,28 @@ function quote(type = 'scoped', extra = {}) {
   };
 }
 
-// Made-up proof pages (q.proof) for the sample quote: fictional stores, people, figures and links, a
-// made-up tile, badge and portrait (public/track-record/sample*), and brands shown by name, as none
-// of them has a logo.
+// Made-up proof pages (q.proof) for the sample quote: fictional stores, people and figures, a made-up
+// tile, badge and portrait (public/track-record/sample*), and brands shown by name, as none of them
+// has a logo.
 const DEV = 'a made-up developer';
 const PROOF = {
   work: {
-    eyebrow: 'Track record',
     heading: 'A heading for the work goes here.',
-    link: { label: 'View all case studies', href: 'https://example.com/work/' },
     items: [
-      { client: 'Harbour Candle Co.', meta: 'Home · March 2026', claim: 'A made-up candle store on a premium theme', proof: '"A made-up client quote, in the client\'s own words." Alex Morgan', builtBy: DEV, link: 'https://example.com/work/harbour-candle-co/', image: 'sample' },
-      { client: 'Tidewater Tea', meta: 'Food & drink · June 2025', claim: '40% higher conversion rate after a subscription redesign', proof: 'June 2025 to June 2026 vs the same months a year earlier. GA4.', builtBy: DEV, link: 'https://example.com/work/tidewater-tea/', image: 'sample', badge: 'sample-badge', badgeAlt: 'A made-up award' },
-      { client: 'Kestrel Outdoor', meta: 'Fashion · April 2025', claim: '25% more revenue after a mobile-first redesign', proof: 'April to September vs the same months a year earlier. GA4.', builtBy: DEV, link: 'https://example.com/work/kestrel-outdoor/', image: 'sample' },
-      { client: 'Fernley & Rook', meta: 'Beauty · January 2026', claim: 'A made-up skincare store, redesigned mobile first', proof: 'A line on how the result was measured goes here.', builtBy: DEV, link: 'https://example.com/work/fernley-and-rook/', image: 'sample' },
+      { client: 'Harbour Candle Co.', meta: 'Home · March 2026', claim: 'A made-up candle store on a premium theme', proof: '"A made-up client quote, in the client\'s own words." Alex Morgan', builtBy: DEV, image: 'sample' },
+      { client: 'Tidewater Tea', meta: 'Food & drink · June 2025', claim: '40% higher conversion rate after a subscription redesign', proof: 'June 2025 to June 2026 vs the same months a year earlier. GA4.', builtBy: DEV, image: 'sample', badge: 'sample-badge', badgeAlt: 'A made-up award' },
+      { client: 'Kestrel Outdoor', meta: 'Fashion · April 2025', claim: '25% more revenue after a mobile-first redesign', proof: 'April to September vs the same months a year earlier. GA4.', builtBy: DEV, image: 'sample' },
+      { client: 'Fernley & Rook', meta: 'Beauty · January 2026', claim: 'A made-up skincare store, redesigned mobile first', proof: 'A line on how the result was measured goes here.', builtBy: DEV, image: 'sample' },
     ],
   },
   team: {
-    eyebrow: 'Your team',
     heading: 'A heading about who the client gets.',
     image: 'sample-person',
     imageAlt: 'A made-up portrait.',
     paragraphs: ['A few lines on who designs the store and who builds it go here, with the stores they have made together.', 'A second short paragraph, on what sets the work apart.'],
     stats: [
       { figure: '3×', label: 'A made-up award', note: 'What the awards were for goes here' },
-      { figure: '4.9', label: 'A made-up rating', link: { label: 'Read the reviews', href: 'https://example.com/reviews/' } },
+      { figure: '4.9', label: 'A made-up rating', stars: true },
       { figure: '15+', label: 'Years of a made-up fact', note: 'A line of detail goes here' },
     ],
     quotes: [
@@ -308,6 +305,7 @@ const SAMPLES = [
   { slug: 'leads', group: 'Admin', label: 'Leads page', note: 'Every enquiry and where it has got to, with made-up leads in every status. The buttons do nothing here.', page: (o) => renderLeads({ base: o.base, docs: [...adminDocs(), ...sampleLeads()], sample: true, paths: SAMPLE_PATHS, snaps: sampleSnaps() }), pdf: false },
   { slug: 'quote-scoped', group: 'Quotes', label: 'Quote, scoped hours', note: 'The usual quote: hours per item.', page: (o) => renderQuote(quote('scoped'), o), pdf: true },
   { slug: 'quote-proof', group: 'Quotes', label: 'Quote, with proof pages', note: 'For a new client (proof): two black pages before the costs. The work, as case study cards, then the team: portrait, numbers, client quotes and brands. Each fills a page in the PDF.', page: (o) => renderQuote(quote('scoped', { proof: PROOF }), o), pdf: true },
+  { slug: 'quote-proof-end', group: 'Quotes', label: 'Quote, with proof pages at the end', note: 'The same two pages as the closing pages of the quote (proof.position: "end").', page: (o) => renderQuote(quote('scoped', { proof: { ...PROOF, position: 'end' } }), o), pdf: true },
   { slug: 'quote-fixed', group: 'Quotes', label: 'Quote, fixed price', note: 'Hours left off.', page: (o) => renderQuote(quote('fixed'), o), pdf: true },
   { slug: 'quote-hourly', group: 'Quotes', label: 'Quote, hourly', note: 'Estimated hours, invoiced monthly.', page: (o) => renderQuote(quote('hourly'), o), pdf: true },
   { slug: 'quote-expired', group: 'Quotes', label: 'Quote, expired', note: 'Past its valid-until date.', page: (o) => renderQuote(quote('scoped', { issued: addDays(today(), -45), validUntil: addDays(today(), -15) }), o), pdf: false },

@@ -88,7 +88,6 @@ export const ARROW = icon('M3.5 9h11M10.5 5l4 4-4 4');
 export const ICON_BACK = icon('M14.5 9h-11M7.5 5l-4 4 4 4');
 export const ICON_DOWNLOAD = icon('M9 3.5v8M5.5 8.5 9 12l3.5-3.5M3.5 14.5h11');
 export const ICON_TICK = icon('M3.5 9.5l3.5 3.5 7.5-8');
-export const ICON_OUT = icon('M13.1 9.99l-.28-4.81-4.81-.28M12.82 5.18L5.18 12.82');
 
 export function masthead(label, number) {
   return `<header class="mast">${LOGO}<p class="doc-id"><span>${esc(label)}</span>${esc(number)}</p></header>`;
@@ -243,22 +242,20 @@ h1 { font-size: 38px; text-transform: uppercase; }
    parts: the case study card from the work page (photo beside the store on a phone, client and sector
    over a line, the claim, how it was measured), the blue numbers, the client quotes and the logos.
    Sizes are the site's phone sizes, as a card here is about as wide as one on a phone.
+   Pages of a document, not of the site: no links and no calls to action.
    On screen each runs edge to edge across the sheet, with a hairline at the sides so the sheet's
    edge still shows against the desk. In the PDF each fills a page (see "print", below). */
 .dark { --ink: #ffffff; --muted: #c9c9c9; --line: #393939; margin: 40px calc(var(--pad) * -1) 0; padding: var(--pad); background: #111111; color: var(--ink); box-shadow: inset 1px 0 var(--line), inset -1px 0 var(--line); }
 .dark + .dark { margin-top: 0; padding-top: 0; }
 .dark + .dark::before { content: ""; display: block; margin-bottom: var(--pad); border-top: 1px solid var(--line); }
 .dark + .sec { padding-top: 16px; border-top: 0; }
+/* As the closing pages ("position": "end") they run to the sheet's bottom edge. */
+.dark:last-child { margin-bottom: calc(var(--pad) * -1); box-shadow: inset 1px 0 var(--line), inset -1px 0 var(--line), inset 0 -1px var(--line); }
 .dark h2 { font-size: 28px; line-height: 1.1; text-transform: uppercase; text-wrap: balance; }
 .dark h2 .eyebrow { margin-bottom: 12px; }
-.dark-link { margin-top: 16px; }
-.out { display: inline-flex; align-items: center; gap: 4px; font: 500 14px/1 var(--display); text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-.out:hover { text-decoration: underline; }
-.dark a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.out svg { width: 18px; height: 18px; flex: none; }
 
 .cards { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
-.card { position: relative; display: flex; flex-direction: column; break-inside: avoid; }
+.card { display: flex; flex-direction: column; break-inside: avoid; }
 .card-media { position: relative; aspect-ratio: 1004 / 625; background: var(--line); }
 .card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .card-media .card-badge { position: absolute; left: 0; top: 0; width: auto; height: 56px; padding: 8px; background: #111111; object-fit: contain; }
@@ -267,10 +264,7 @@ h1 { font-size: 38px; text-transform: uppercase; }
 .card-text { flex: 1; padding: 12px 0 16px; }
 .card-text h3 { font-size: 22px; line-height: 1.3; }
 .card-text p { margin-top: 8px; font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
-.card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 31px; padding-top: 12px; border-top: 1px solid var(--line); font: 500 12px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
-.card-foot .out { font-size: 12px; color: var(--ink); }
-/* The whole card opens the case study. */
-.card-foot .out::after { content: ""; position: absolute; inset: 0; }
+.card-foot { padding-top: 12px; border-top: 1px solid var(--line); font: 500 12px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
 
 /* The portrait on the left, the heading and a few lines on the right, standing on the portrait's
    bottom edge, as the homepage's about section. The portrait is square, and taller if the words are. */
@@ -289,6 +283,7 @@ h1 { font-size: 38px; text-transform: uppercase; }
 .stat .fig { font: 500 64px/1 var(--display); color: var(--blue); }
 .stat b { margin-top: 8px; padding-bottom: 12px; font: 500 18px/1.3 var(--display); }
 .stat .cap { padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+.stat .stars { font-family: var(--serif); font-weight: 400; letter-spacing: 0.1em; color: var(--ink); }
 
 /* The same for the quotes: the words, then the logos standing on one line, then the credits. */
 .quotes { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
@@ -368,6 +363,7 @@ ${STAGE_CSS}
   .dark + .dark { margin-top: 0; padding-top: 0; }
   .dark + .dark::before { margin-bottom: 40px; }
   .dark + .sec { padding-top: 8px; }
+  .dark:last-child { margin-bottom: -32px; box-shadow: none; }
   .cards { grid-template-columns: 1fr; gap: 32px; margin-top: 24px; }
   .about { display: block; }
   .about-photo { margin-top: 24px; }
@@ -408,9 +404,13 @@ ${STAGE_CSS}
   /* A proof page starts a page and ends one. Printed from a browser it is a black panel inside the
      page margins. In the PDF (body.pdf) it fills its page edge to edge: those pages have no margin,
      and the panel's padding stands in for it, so the text lines up with every other page. */
-  .dark, .dark + .dark { margin: 0; padding: 24px; box-shadow: none; break-before: page; break-after: page; }
+  .dark, .dark + .dark, .dark:last-child { margin: 0; padding: 24px; box-shadow: none; break-before: page; break-after: page; }
   .dark + .dark::before { display: none; }
-  .pdf .dark, .pdf .dark + .dark { page: proof; min-height: calc(297mm / ${PDF_SCALE} - 0.4px); padding: calc(16mm / ${PDF_SCALE}) calc(18mm / ${PDF_SCALE}); }
+  .pdf .dark, .pdf .dark + .dark { page: proof; min-height: calc(297mm / ${PDF_SCALE} - 0.4px); padding: calc(16mm / ${PDF_SCALE}) calc(18mm / ${PDF_SCALE}); display: flex; flex-direction: column; }
+  /* Composed to the page: any room left over is shared between the rows of cards, or between the
+     team page's blocks, so the page runs from its top margin to its bottom one. */
+  .pdf .dark > .cards { flex: 1; align-content: space-evenly; }
+  .pdf .dark:has(> :nth-child(3)) { justify-content: space-between; }
   @page proof { size: A4; margin: 0; }
 }
 `;
