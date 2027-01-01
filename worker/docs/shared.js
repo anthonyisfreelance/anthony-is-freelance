@@ -19,6 +19,9 @@ export const COMPANY = {
 
 export const VAT_RATE = 0.2;
 export const PAYMENT_DAYS = 14;
+// PDFs are printed at 90% of the screen design (pdf.js). The styles need it too: a proof page that fills
+// an A4 page edge to edge is laid out 297mm / 0.9 tall.
+export const PDF_SCALE = 0.9;
 
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
@@ -197,6 +200,9 @@ img { max-width: 100%; }
 .bar svg { width: 18px; height: 18px; flex: none; }
 .sheet { max-width: 794px; margin: 0 auto; background: var(--paper); padding: var(--pad); }
 .sheet > * + * { margin-top: 24px; }
+/* The closing part of a quote (next steps, small print, company details) is one block, so the PDF
+   can set it out as the last page. Its parts are spaced as the sheet's are. */
+.closing > * + * { margin-top: 24px; }
 
 .mast { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 8px; }
 .logo { display: block; height: 44px; width: auto; color: var(--ink); }
@@ -234,6 +240,64 @@ h1 { font-size: 38px; text-transform: uppercase; }
 .tick svg { width: 18px; height: 18px; flex: none; color: var(--blue); }
 .tick b { display: block; font: 500 14px/1.3 var(--display); }
 .tick span { display: block; margin-top: 2px; font: 500 11px/1.2 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+
+/* The proof pages on a quote (q.proof): the work, then the team. Black, as the site, and made of its
+   parts: the case study card from the work page (photo beside the store on a phone, client and sector
+   over a line, the claim, how it was measured), the blue numbers, the client quotes and the logos.
+   Sizes are the site's phone sizes, as a card here is about as wide as one on a phone.
+   Pages of a document, not of the site: no links and no calls to action.
+   On screen each runs edge to edge across the sheet, with a hairline at the sides so the sheet's
+   edge still shows against the desk. In the PDF each fills a page (see "print", below). */
+.dark { --ink: #ffffff; --muted: #c9c9c9; --line: #393939; margin: 40px calc(var(--pad) * -1) 0; padding: var(--pad); background: #111111; color: var(--ink); box-shadow: inset 1px 0 var(--line), inset -1px 0 var(--line); }
+.dark + .dark { margin-top: 0; padding-top: 0; }
+.dark + .dark::before { content: ""; display: block; margin-bottom: var(--pad); border-top: 1px solid var(--line); }
+/* What follows them starts clean: no rule against the black. */
+.dark + .closing > .sec:first-child { padding-top: 16px; border-top: 0; }
+.dark h2 { font-size: 28px; line-height: 1.1; text-transform: uppercase; text-wrap: balance; }
+.dark h2 .eyebrow { margin-bottom: 12px; }
+
+.cards { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
+.card { display: flex; flex-direction: column; break-inside: avoid; }
+.card-media { position: relative; aspect-ratio: 1004 / 625; background: var(--line); }
+.card-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.card-media .card-badge { position: absolute; left: 0; top: 0; width: auto; height: 56px; padding: 8px; background: #111111; object-fit: contain; }
+.card-id { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font: 500 12px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
+.card-id span + span { text-align: right; }
+.card-text { flex: 1; padding: 12px 0 16px; }
+.card-text h3 { font-size: 22px; line-height: 1.3; }
+.card-text p { margin-top: 8px; font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+.card-foot { padding-top: 12px; border-top: 1px solid var(--line); font: 500 12px/1.2 var(--display); text-transform: uppercase; color: var(--muted); }
+
+/* The portrait on the left, the heading and a few lines on the right, standing on the portrait's
+   bottom edge, as the homepage's about section. The portrait is square, and taller if the words are. */
+.about { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto; column-gap: 24px; }
+.about h2 { grid-area: 1 / 2; align-self: end; }
+.about-photo { grid-area: 1 / 1 / 3 / 2; position: relative; background: var(--line); }
+.about-photo::before { content: ""; display: block; padding-top: 100%; }
+.about-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.about .prose { grid-area: 2 / 2; margin-top: 16px; gap: 1em; color: var(--muted); }
+.about.solo { display: block; }
+.dark p { text-wrap: pretty; }
+
+/* Each number, its label and its note sit on shared rows, so the lines run level across the page. */
+.stats { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
+.stat { display: grid; grid-row: span 3; grid-template-rows: subgrid; break-inside: avoid; }
+.stat .fig { font: 500 64px/1 var(--display); color: var(--blue); }
+.stat b { margin-top: 8px; padding-bottom: 12px; font: 500 18px/1.3 var(--display); }
+.stat .cap { padding-top: 12px; border-top: 1px solid var(--line); font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+.stat .stars { font-family: var(--serif); font-weight: 400; letter-spacing: 0.1em; color: var(--ink); }
+
+/* The same for the quotes: the words, then the logos standing on one line, then the credits. */
+.quotes { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
+.quote { display: grid; grid-row: span 3; grid-template-rows: subgrid; padding-top: 24px; border-top: 1px solid var(--line); break-inside: avoid; }
+.quote blockquote { margin: 0 0 24px; font: 500 22px/1.3 var(--display); }
+.quote img, .brands img { display: block; height: auto; max-width: 100%; }
+.quote img { align-self: end; }
+.quote .cite { margin-top: 8px; font: 500 14px/1.3 var(--display); letter-spacing: 0.02em; color: var(--muted); }
+
+.brands { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); break-inside: avoid; }
+.brands h3 { font-size: 16px; line-height: 1; text-transform: uppercase; }
+.brands ul { list-style: none; margin: 20px 0 0; padding: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 500 14px/1.2 var(--display); text-transform: uppercase; }
 
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -290,13 +354,29 @@ ${STAGE_CSS}
   body { padding: 0; }
   .bar { padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
   .sheet { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
-  .sheet > * + * { margin-top: 16px; }
+  .sheet > * + *, .closing > * + * { margin-top: 16px; }
   .logo { height: 38px; }
   h1 { font-size: 28px; }
   .facts, .facts.four { grid-template-columns: 1fr 1fr; gap: 16px; }
   .facts dt, table.kv th { font-size: 12px; }
   .facts .money dd { font-size: 22px; }
   .sec { grid-template-columns: 1fr; gap: 16px; padding-top: 16px; }
+  .dark { margin: 24px calc(max(16px, env(safe-area-inset-right, 0px)) * -1) 0 calc(max(16px, env(safe-area-inset-left, 0px)) * -1); padding: 40px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); box-shadow: none; }
+  .dark + .dark { margin-top: 0; padding-top: 0; }
+  .dark + .dark::before { margin-bottom: 40px; }
+  .dark + .closing > .sec:first-child { padding-top: 8px; }
+  .cards { grid-template-columns: 1fr; gap: 32px; margin-top: 24px; }
+  .about { display: block; }
+  .about-photo { margin-top: 24px; }
+  .about .prose { margin-top: 24px; }
+  .stats { grid-template-columns: 1fr 1fr; column-gap: 16px; margin-bottom: -32px; }
+  .stat:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat b { font-size: 16px; }
+  .stat .cap { margin-bottom: 32px; }
+  .quotes { grid-template-columns: 1fr; }
+  .quote + .quote { margin-top: 32px; }
+  .brands ul { flex-wrap: wrap; justify-content: center; gap: 24px 0; }
+  .brands li { display: flex; width: 33.33%; justify-content: center; padding: 0 8px; }
   .fine { padding-top: 16px; }
   .sec.full > h2, .sec.full > .money-head { margin-bottom: 16px; }
   .fine .cols { columns: 1; }
@@ -322,6 +402,26 @@ ${STAGE_CSS}
   .sec.full > h2, .sub-h, .money-head { break-after: avoid; }
   .keep, .fine, .sec:not(.full) { break-inside: avoid; }
   .page-start { break-before: page; margin-top: 0; border-top: 0; padding-top: 0; }
+  /* A proof page starts a page and ends one. Printed from a browser it is a black panel inside the
+     page margins. In the PDF (body.pdf) it fills its page edge to edge: those pages have no margin,
+     and the panel's padding stands in for it, so the text lines up with every other page. */
+  .dark, .dark + .dark { margin: 0; padding: 24px; box-shadow: none; break-before: page; break-after: page; }
+  .dark + .dark::before { display: none; }
+  .pdf .dark, .pdf .dark + .dark { page: proof; min-height: calc(297mm / ${PDF_SCALE} - 0.4px); padding: calc(16mm / ${PDF_SCALE}) calc(18mm / ${PDF_SCALE}); display: flex; flex-direction: column; }
+  /* Composed to the page: any room left over is shared between the rows of cards, or between the
+     team page's blocks, so the page runs from its top margin to its bottom one. */
+  .pdf .dark > .cards { flex: 1; align-content: space-evenly; }
+  .pdf .dark:has(> :nth-child(3)) { justify-content: space-between; }
+  @page proof { size: A4; margin: 0; }
+  /* The closing page in the PDF: the next steps at the top, starting where every other page starts,
+     and the small print and company details at the foot of the page (Anthony, 1 January 2027). The
+     block is one page tall, less a hair so it never tips on to another, and the small print takes
+     up the slack above it. */
+  .closing { margin-top: 0; }
+  .dark + .closing > .sec:first-child { padding-top: 0; }
+  .pdf .closing { break-before: page; display: flex; flex-direction: column; gap: 24px; min-height: calc((297mm - 32mm) / ${PDF_SCALE} - 2px); }
+  .pdf .closing > * + * { margin-top: 0; }
+  .pdf .closing > .fine { margin-top: auto; }
 }
 `;
 

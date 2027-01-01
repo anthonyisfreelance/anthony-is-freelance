@@ -169,6 +169,16 @@ Quote:
   "overview": { "heading": "…", "paragraphs": ["…"] },
   "scope": { "heading": "What I'll design", "items": [{ "title": "…", "body": "…", "hours": 12 }] },
   "pages": { "heading": "Mobile and desktop", "items": [{ "name": "Homepage", "note": "" }] },
+  "proof": {
+    "work": { "heading": "…",
+              "items": [{ "client": "…", "meta": "Sector · Month Year", "claim": "…", "proof": "…",
+                          "builtBy": "…", "image": "brand-folder",
+                          "badge": "badge-winner-2026", "badgeAlt": "… winner: …" }] },
+    "team": { "heading": "…", "image": "anthony", "imageAlt": "…", "paragraphs": ["…"],
+              "stats": [{ "figure": "2×", "label": "…", "note": "…" }, { "figure": "5.0", "label": "…", "stars": true }],
+              "quotes": [{ "text": "…", "cite": "Name, Role, Company · Year", "name": "Company", "logo": "logo-file", "ratio": 4.81 }],
+              "brands": { "heading": "…", "logos": [{ "name": "Company", "logo": "logo-file", "ratio": 2.63 }] } }
+  },
   "pricing": { "type": "scoped | fixed | hourly", "rate": 8000, "fixed": 400000 },
   "stages": [{ "label": "Deposit", "percent": 50, "due": "Before work begins" }],
   "revisions": "…", "builtBy": "Your developer", "fromClient": "…",
@@ -192,6 +202,56 @@ House rules for every quote:
 - **Client details:** set `client.jurisdiction` only when you know where the company is registered,
   and `client.vatRequired` when the client is VAT registered, so signing asks for the number.
 - **Pages:** keep "within Shopify's constraints" on account pages.
+- **Proof pages:** `proof` is optional, for a new client (1 January 2027, first used on the two DOSE
+  quotes). Two black pages, so the proof travels with the price to whoever signs it off: `work`,
+  then `team`. They are made of the homepage's own parts, in its colours and type (his feedback on
+  the first, white version: black, a grid not a list, the tiles' type to match the homepage, and
+  two pages not one). Either page can be left out, and so can any part of one.
+  - **Where they sit:** after the costs and before the next steps. The proof falls between the
+    price and the Accept button, and the next steps close the quote (his idea: "might bookend the
+    pdf nicely").
+  - **Pages of a document, not of the site** (his words: "this is not a page of the website"). No
+    links, no calls to action, and no keyword line over a heading unless a page is given an
+    `eyebrow`.
+  - **Words come from the site**, so a claim reads the same everywhere. Each case study is its card
+    from the work page: `client`, `meta`, `claim` and `proof`, word for word from its record in
+    `src/data/work.ts`. Headings, numbers, client quotes and brands are the homepage's
+    (`src/data/home.ts`), and a client's words are in `src/data/testimonials.ts`. Only case studies
+    that are listed on the live site.
+  - **`work`:** the case studies, two across. Four fill an A4 page; a fifth starts another page.
+    `image` is the brand's folder name: its tile is `public/track-record/<image>.jpg`, the lifestyle
+    photo beside the store on a phone, made from the card's own two images by
+    `python3 scripts/track-record-tiles.py <brand>`. Make a brand's tile the first time it is used,
+    and again if its card images change. `badge` puts an award badge in the tile's corner, as the
+    card has (`public/track-record/<badge>.png`).
+  - `builtBy` only where the case study carries a "Built by" credit. Tim is named to clients as
+    "Tim at Cartmasters"; the site itself credits Cartmasters.
+  - **`team`:** the portrait (`image`, a file in `public/track-record/`, made by the same script with
+    `--site`) beside the heading and a few lines, then `stats` (a blue `figure`, its `label`, and
+    under the line a `note`, or five stars with `"stars": true`), `quotes` and `brands`. A quote's
+    `text` has no quote marks: the page adds them. A `logo` is a file in `public/logos/`, and
+    `ratio` is its artwork's width over its height (from the SVG's viewBox), which sizes every logo
+    to the same visual weight, as the homepage does. A brand with no `logo` shows as its name.
+  - **In the PDF** each proof page fills an A4 page edge to edge: those pages have no margin
+    (`@page proof`), the panel is 297mm / `PDF_SCALE` tall, and any room left over is shared
+    between the rows of cards or the team page's blocks. The content must fit one page, or it runs
+    on to a page that is only part black. With the site's card text it does, with room to spare;
+    check the PDF when a quote's proof pages carry anything longer. That is the PDF the docs system
+    makes (the Download PDF button and the email attachment). Printed straight from a browser, the
+    pages are black panels inside the page margins and do not fill a page each: a fallback only.
+  - Client documents are served by the worker, not built by Astro, which is why the pictures are
+    plain files in `public/`.
+  - Proof only: nothing about what the client should do with their own store.
+  - The sample (`/admin/samples/quote-proof/`) uses made-up stores, people and pictures, as all
+    samples do.
+- **PDF pages:** costs and payment are kept whole and full width. They share a page with what comes
+  before when they fit there, and start a new one when they don't (1 January 2027; before that they
+  always started a new page). The closing part (next steps, small print, company details) always
+  starts the last page, with the next steps at the top and the small print and company details at
+  the foot of the page.
+- **Length:** a quote's "Pages and sections included" list (`pages`) is optional. On the DOSE
+  quotes it was folded into the scope lines, which already named every page, to bring the PDF from
+  7 pages to 6.
 - **Email note:** `emailNote` is optional. When set, the quote email shows that line under the key
   facts, for something this client needs to know before opening the quote (a VAT question, say).
   A blank line in it starts a new paragraph.

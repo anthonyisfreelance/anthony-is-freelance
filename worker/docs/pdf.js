@@ -2,8 +2,9 @@
 // One browser per call, however many PDFs: the free plan allows one new browser every 20 seconds.
 
 import puppeteer from '@cloudflare/puppeteer';
+import { PDF_SCALE } from './shared.js';
 
-export const PDF_SCALE = 0.9;
+export { PDF_SCALE };
 
 export async function renderPdfs(env, htmlList) {
   // Local testing only: a placeholder PDF per page, so the flows run without a browser.

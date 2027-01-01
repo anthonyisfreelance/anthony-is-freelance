@@ -28,6 +28,12 @@ https://insights.anthonyis.uk/*
 /icons/*
   Cache-Control: public, max-age=604800
 
+# Case study tiles for the track record on client quotes (worker/docs/quote.js). They keep their names
+# when remade, and they are pictures for the documents, not pages of the site.
+/track-record/*
+  Cache-Control: public, max-age=604800
+  X-Robots-Tag: noindex
+
 /logos/*
   Cache-Control: public, max-age=604800
 
