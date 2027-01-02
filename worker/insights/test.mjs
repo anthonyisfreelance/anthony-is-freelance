@@ -37,6 +37,7 @@ import { renderLeads, newLead } from '../docs/leads.js';
 import { findPages, picturesPage, linkSigned } from './pictures.js';
 import { projectOf, packFacts, packBrief, packPage, packNotice } from './pack.js';
 import { enquiryNotice } from '../docs/emails.js';
+import { rejectLink, checkRejectLink, rejectLead, restoreLead, rejectPage } from '../docs/reject.js';
 
 let passed = 0;
 let failed = 0;
@@ -1652,6 +1653,74 @@ await test('snapshot: the enquiry email carries it, and reads the same without o
   assert.doesNotMatch(late.html, /cid:/);
   const nasty = enquiryNotice(d, { host: '<b>x</b>', rows: [['<i>k</i>', '<script>1</script>']], late: '<u>late</u>' });
   assert.doesNotMatch(nasty.html, /<b>x<\/b>|<script>1|<i>k<\/i>|<u>late/);
+});
+
+// ---------- Rejecting an enquiry from its email (docs/reject.js) ----------
+
+await test('reject: the link is signed for one lead, runs out after 30 days and cannot be altered', async () => {
+  const env = { DOCS_SECRET: 'a-local-secret-a-local-secret-a-local' };
+  const token = 'OUefI9uepoeyYqW1mtAWTA';
+  const now = Date.UTC(2027, 0, 2, 9);
+  const link = new URL(await rejectLink(env, token, now));
+  assert.equal(link.origin + link.pathname, `https://docs.anthonyis.uk/lead/${token}/reject/`);
+  const u = link.searchParams.get('u');
+  const k = link.searchParams.get('k');
+  assert.equal(await checkRejectLink(env, token, u, k, now), 'ok');
+  assert.equal(await checkRejectLink(env, token, u, k, now + 30 * 86400000), 'ok', 'the thirtieth day still works');
+  assert.equal(await checkRejectLink(env, token, u, k, now + 31 * 86400000), 'expired');
+  assert.equal(await checkRejectLink(env, 'BCEZNRhHfDU3fhXoFNOqEg', u, k, now), 'bad', 'another lead');
+  assert.equal(await checkRejectLink(env, token, String(Number(u) + 365), k, now + 31 * 86400000), 'bad', 'a later date typed in');
+  assert.equal(await checkRejectLink(env, token, u, `${k.slice(0, -1)}${k.endsWith('A') ? 'B' : 'A'}`, now), 'bad');
+  assert.equal(await checkRejectLink(env, token, u, '', now), 'bad');
+  assert.equal(await checkRejectLink({ DOCS_SECRET: 'another-secret-another-secret-another' }, token, u, k, now), 'bad');
+  assert.equal(await rejectLink({}, token, now), '', 'no secret, no link, so no button');
+  assert.equal(await rejectLink(env, '../admin', now), '', 'only a lead id is signed');
+});
+
+await test('reject: a lead moves to Not a fit and Undo puts it back where it was', () => {
+  const at = '2027-01-02T09:40:00.000Z';
+  const lead = { type: 'lead', token: 'abc', name: 'Sam', status: 'replied', statusAt: '2027-01-01T10:00:00.000Z', note: 'Rang back' };
+  const out = rejectLead(lead, at);
+  assert.equal(out.status, 'lost');
+  assert.equal(out.statusAt, at);
+  assert.deepEqual(out.rejected, { at, from: 'replied' });
+  assert.equal(out.note, 'Rang back', 'nothing else on the lead changes');
+  assert.equal(rejectLead(out, at), null, 'already rejected: nothing to do');
+  assert.equal(rejectLead({ ...lead, status: 'won' }, at), null, 'a won lead is never rejected from an email');
+  const back = restoreLead(out, '2027-01-02T09:41:00.000Z');
+  assert.equal(back.status, 'replied');
+  assert.equal('rejected' in back, false);
+  assert.equal(restoreLead({ ...lead, status: 'lost' }, at).status, 'new', 'set to Not a fit on the Leads page: Undo makes it New');
+  assert.equal(restoreLead(lead, at), null, 'not rejected: nothing to undo');
+  assert.equal(rejectLead({ type: 'lead', token: 'abc' }, at).rejected.from, 'new');
+});
+
+await test('reject: both emails carry the button only when there is a signed link, and the page escapes the name', () => {
+  const d = { token: 'abc', name: 'Sam Taylor', email: 'sam@shop.co.uk', message: 'A redesign, please.', check: 'passed' };
+  const link = 'https://docs.anthonyis.uk/lead/abc/reject/?u=20850&k=xyz';
+  const without = enquiryNotice(d);
+  assert.doesNotMatch(without.html, /Reject this enquiry/);
+  assert.doesNotMatch(without.text, /Reject/);
+  const withLink = enquiryNotice({ ...d, reject: link });
+  assert.match(withLink.html, /href="https:\/\/docs\.anthonyis\.uk\/lead\/abc\/reject\/\?u=20850&amp;k=xyz"[^>]*>Reject this enquiry</);
+  assert.ok(withLink.html.indexOf('Reply to Sam') < withLink.html.indexOf('Reject this enquiry'), 'reply first, reject under it');
+  assert.match(withLink.text, /Reject this enquiry without logging in: https:\/\/docs\.anthonyis\.uk\/lead\/abc\/reject\/\?u=20850&k=xyz/);
+  assert.match(enquiryNotice({ ...d, suspect: 'check', reject: link }).html, /Open this lead[\s\S]*Reject this enquiry/, 'possible spam has it too');
+  const data = { status: 200, platform: 'Shopify', apps: [], schema: [], llms: false, blocked: [], shot: { ok: false } };
+  assert.doesNotMatch(snapshotNotice({ token: 'abc', host: 'shop.co.uk', data }).html, /Reject this enquiry/);
+  const snap = snapshotNotice({ token: 'abc', host: 'shop.co.uk', data, reject: link });
+  assert.match(snap.html, /Open this lead[\s\S]*Reject this enquiry/);
+  assert.match(snap.text, /Reject this enquiry without logging in/);
+
+  const lead = { type: 'lead', token: 'abc', name: '<b>Sam</b>', created: '2027-01-01T10:00:00.000Z', status: 'new' };
+  const confirm = rejectPage({ base: 'https://docs.anthonyis.uk', lead, view: 'confirm', query: '?u=20850&k=xyz' });
+  assert.match(confirm, /<form method="post" action="\/lead\/abc\/reject\/\?u=20850&amp;k=xyz">/);
+  assert.match(confirm, /From &lt;b&gt;Sam&lt;\/b&gt;, sent 1 January 2027\./);
+  assert.doesNotMatch(confirm, /<b>Sam|<script/, 'no raw name and no script on the page');
+  const done = rejectPage({ base: 'https://docs.anthonyis.uk', lead: { ...lead, status: 'lost' }, view: 'done', query: '?u=20850&k=xyz' });
+  assert.match(done, /Enquiry rejected\.[\s\S]*action="\/lead\/abc\/restore\/\?u=20850&amp;k=xyz"[\s\S]*Undo/);
+  assert.match(rejectPage({ base: 'https://docs.anthonyis.uk', lead: null, view: 'gone' }), /Enquiry not found\./);
+  assert.match(rejectPage({ base: 'https://docs.anthonyis.uk', lead: null, view: 'expired' }), /works for 30 days/);
 });
 
 // ---------- The link-up: pictures and the case study pack (pictures.js, pack.js) ----------

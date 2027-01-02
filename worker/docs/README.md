@@ -54,6 +54,13 @@ link is unguessable. Every document is one A4 sheet, the same on screen and in t
   form's unticked "occasional news" box is recorded on the lead with its wording and date: that is
   the news list and the record of consent. Deleting uses the bridge's `remove` action; a bridge
   deployed before that action wipes the lead's details instead and leaves an empty file.
+- **Reject from the email** (`reject.js`, 2 January 2027): the enquiry email and the store snapshot
+  email to Anthony carry a second button, "Reject this enquiry". It opens `/lead/TOKEN/reject/` with
+  one button; pressing it moves the lead to Not a fit with no login, and the page then offers Undo
+  (`/lead/TOKEN/restore/`). The link is signed with `DOCS_SECRET` for that one lead and works for 30
+  days. Opening it changes nothing, because mail apps and spam scanners open links by themselves: only
+  the button on the page (a POST from this site) does. A lead marked Won can't be rejected this way.
+  If the snapshot email has not gone yet it is not sent; the snapshot stays on the lead.
 - **Store snapshot** (`worker/insights/snapshot.js`, 29 December 2026): an enquiry that gives a
   website gets a snapshot of that store, queued by the form and worked through by the insights cron
   a few minutes later. It reads the homepage for the platform, the Shopify theme (name, version,

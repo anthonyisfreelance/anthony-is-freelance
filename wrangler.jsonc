@@ -63,6 +63,8 @@
       "/",
       "/quote/*",
       "/invoice/*",
+      // The reject button in Anthony's enquiry emails (worker/docs/reject.js).
+      "/lead/*",
       // Insights reports on insights.anthonyis.uk (worker/insights/; phase 2). "/" and "/admin/*" serve it too.
       "/report/*",
       // The client's private link to their report on insights.anthonyis.uk (worker/insights/client.js).
