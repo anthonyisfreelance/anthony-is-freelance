@@ -61,11 +61,22 @@ const label = (text) => `<p style="margin:0 0 8px;${mint(14, MUTED, 'line-height
 
 // The bulletproof button: table cells with the colour, so it shows even with images off. Full
 // width, label on the left and arrow on the right, both linked.
-export function button(href, text) {
+// tight: a second button follows straight under it, so the gap below is 8px, not 24.
+export function button(href, text, { tight = false } = {}) {
   const a = `display:block;${mint(16, '#FFFFFF', 'line-height:1;text-transform:uppercase;text-decoration:none')}`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${tight ? 8 : 24}px"><tr>
 <td bgcolor="${BLUE}" style="background:${BLUE}"><a href="${esc(href)}" target="_blank" style="${a};padding:15px 8px 15px 16px">${esc(text)}</a></td>
 <td bgcolor="${BLUE}" width="46" align="right" style="background:${BLUE};width:46px;text-align:right"><a href="${esc(href)}" target="_blank" style="${a};padding:15px 16px 15px 0" aria-hidden="true" tabindex="-1">${ARROW_RIGHT}</a></td>
+</tr></table>`;
+}
+
+// The second, quieter button for an action that isn't the main one: the same shape, outlined.
+export function ghostButton(href, text) {
+  const a = `display:block;${mint(16, INK, 'line-height:1;text-transform:uppercase;text-decoration:none')}`;
+  const edge = `border-top:1px solid ${INK};border-bottom:1px solid ${INK}`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
+<td style="${edge};border-left:1px solid ${INK}"><a href="${esc(href)}" target="_blank" style="${a};padding:14px 8px 14px 15px">${esc(text)}</a></td>
+<td width="46" align="right" style="${edge};border-right:1px solid ${INK};width:46px;text-align:right"><a href="${esc(href)}" target="_blank" style="${a};padding:14px 15px 14px 0" aria-hidden="true" tabindex="-1">${ARROW_RIGHT}</a></td>
 </tr></table>`;
 }
 
@@ -242,7 +253,8 @@ const SPAM_CHECK = {
   broken: 'Not working: Cloudflare refused the secret key (TURNSTILE_SECRET)',
 };
 
-// To Anthony: everything they sent, with a button that starts the reply.
+// To Anthony: everything they sent, with a button that starts the reply and, when d.reject holds the
+// signed address of the lead's reject page (reject.js), a second button that rejects it without logging in.
 // snap (optional): the store snapshot for their website, shown under the message. { host, rows: [label, value][],
 // image: an <img> address (cid: for a picture attached to the email), late: a line when it wasn't ready }.
 export function enquiryNotice(d, snap = null) {
@@ -267,7 +279,7 @@ export function enquiryNotice(d, snap = null) {
   const leads = `https://docs.anthonyis.uk/admin/leads/${d.token ? `?reply=${encodeURIComponent(d.token)}` : ''}`;
   return {
     subject: `${d.suspect ? '[Possible spam] ' : ''}Project enquiry: ${d.name}${d.budget ? ` (${d.budget})` : ''}`,
-    text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${message}\n\n${snap ? `Store snapshot: ${snap.host}\n${(snap.rows || []).map(([k, v]) => `${k}: ${v}`).join('\n')}${snap.late ? `\n${snap.late}` : ''}\n\n` : ''}Reply from your leads page: ${leads}\n`,
+    text: `${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${message}\n\n${snap ? `Store snapshot: ${snap.host}\n${(snap.rows || []).map(([k, v]) => `${k}: ${v}`).join('\n')}${snap.late ? `\n${snap.late}` : ''}\n\n` : ''}Reply from your leads page: ${leads}\n${d.reject ? `Reject this enquiry without logging in: ${d.reject}\n` : ''}`,
     html: layout({
       title: `Enquiry from ${d.name}`,
       footer: false,
@@ -276,8 +288,9 @@ export function enquiryNotice(d, snap = null) {
       body: `${d.suspect ? note(why) : ''}${facts(rows)}
 <p style="margin:0 0 24px;font-family:${SERIF};font-size:16px;line-height:1.5;color:${INK};white-space:pre-wrap">${esc(message)}</p>
 ${snap ? `${label(`Store snapshot: ${snap.host}`)}${snap.rows?.length ? facts(snap.rows) : ''}${snap.image ? `<p style="margin:0 0 24px"><img src="${esc(snap.image)}" width="260" alt="${esc(snap.host)} on a phone" style="display:block;width:260px;max-width:100%;height:auto;border:1px solid ${LINE}"></p>` : ''}${snap.late ? note(esc(snap.late)) : ''}` : ''}
-${button(leads, d.suspect ? 'Open this lead' : `Reply to ${firstName(d.name)}`)}
-${note('The button opens this lead on your leads page with a reply ready to edit. It sends from your Gmail.')}`,
+${button(leads, d.suspect ? 'Open this lead' : `Reply to ${firstName(d.name)}`, { tight: Boolean(d.reject) })}
+${d.reject ? ghostButton(d.reject, 'Reject this enquiry') : ''}
+${note(`The blue button opens this lead on your leads page with a reply ready to edit. It sends from your Gmail.${d.reject ? ' Reject moves it to Not a fit without logging in. Nobody is emailed.' : ''}`)}`,
     }),
   };
 }

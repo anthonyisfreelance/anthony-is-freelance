@@ -32,7 +32,8 @@ import { renderContract, signedContractPage, fingerprintSource } from './contrac
 import { renderInvoice, invoiceTotals } from './invoice.js';
 import { renderAdmin, renderLogin } from './admin.js';
 import { renderLeads, leadAction, newLead, leadFileName, isLead, expired, replyDefaults } from './leads.js';
-import { queueSnapshot, dropSnapshot, snapshotsByLead, snapshotImage } from '../insights/snapshot.js';
+import { queueSnapshot, dropSnapshot, muteSnapshot, snapshotsByLead, snapshotImage } from '../insights/snapshot.js';
+import { checkRejectLink, rejectLead, restoreLead, rejectPage } from './reject.js';
 import { linkSigned, clientFor } from '../insights/pictures.js';
 import { projectOf, packNotice, claimPackNotice } from '../insights/pack.js';
 import { ensureSchema as ensureInsights } from '../insights/db.js';
@@ -84,6 +85,44 @@ function message(base, title, text, status = 404) {
   return html(shell({ title, base, body }), status);
 }
 
+// The reject button in Anthony's own enquiry emails (reject.js): /lead/<token>/reject/ shows one
+// button, and only pressing it (a POST from this page) moves the lead to Not a fit. /restore/ is its
+// Undo. No login: the link is signed for that lead and runs out after 30 days.
+async function leadLink(request, env, url, [token, action, ...more]) {
+  const base = url.origin;
+  // These pages post a plain form back to this site, so the browser must say where the post came
+  // from: the docs-wide "no-referrer" makes it send "Origin: null" on a form post.
+  const show = (view, lead, status = 200) => html(rejectPage({ base, lead, view, query: url.search }), status, { 'referrer-policy': 'same-origin' });
+  if (more.length || (action !== 'reject' && action !== 'restore')) return show('gone', null, 404);
+  const post = request.method === 'POST';
+  if (!post && request.method !== 'GET') return json({ ok: false, error: 'Not found' }, 404);
+  if (!post && !url.pathname.endsWith('/')) return Response.redirect(`${base}${url.pathname}/${url.search}`, 301);
+  if (post && !fromHere(request, url)) return json({ ok: false, error: 'Not allowed.' }, 403);
+  if (!(await allowed(env, post ? 'DOCS_RL_POST' : 'DOCS_RL_READ', request))) return tooMany(request);
+
+  const link = await checkRejectLink(env, token, url.searchParams.get('u'), url.searchParams.get('k'));
+  if (link === 'bad') return show('gone', null, 404);
+  if (link === 'expired') return show('expired', null, 410);
+  // Always the latest from Drive: the page says what the lead is now, and a press changes it.
+  const lead = await getDoc(env, token, { fresh: true });
+  if (!isLead(lead)) return show('gone', null, 404);
+  const page = `${base}/lead/${token}/reject/${url.search.replace(/&was=undone$/, '')}`;
+
+  if (post) {
+    const next = action === 'reject' ? rejectLead(lead) : restoreLead(lead);
+    if (next) {
+      await putDoc(env, next);
+      // Rejected before its store snapshot email went: that email is not sent. The snapshot stays on the lead.
+      if (action === 'reject') await muteSnapshot(env, token).catch((e) => console.error('[docs] snapshot email not stopped:', e.message));
+    }
+    return Response.redirect(`${page}${action === 'restore' && next ? '&was=undone' : ''}`, 303);
+  }
+  if (action === 'restore') return Response.redirect(page, 302);
+  if (lead.status === 'lost') return show('done', lead);
+  if (lead.status === 'won') return show('won', lead);
+  return show(url.searchParams.get('was') === 'undone' ? 'undone' : 'confirm', lead);
+}
+
 // Returns null for paths that aren't documents, so the site handles them.
 export async function docs(request, env, ctx) {
   const url = new URL(request.url);
@@ -93,6 +132,7 @@ export async function docs(request, env, ctx) {
   try {
     if (!parts.length) return Response.redirect('https://anthonyis.uk/', 302);
     if (parts[0] === 'admin') return await admin(request, env, url, parts.slice(1), ctx);
+    if (parts[0] === 'lead') return await leadLink(request, env, url, parts.slice(1));
     const kind = parts[0];
     if (kind !== 'quote' && kind !== 'invoice') return null;
     const token = parts[1];

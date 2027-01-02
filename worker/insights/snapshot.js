@@ -42,7 +42,8 @@ import { db, now, parse, ensureSchema } from './db.js';
 import { capture, BlockedError } from './screen.js';
 import { blockedBots, schemaTypes } from './competitors.js';
 import { ukClock } from './runner.js';
-import { layout, facts, button, note, enquiryNotice } from '../docs/emails.js';
+import { layout, facts, button, ghostButton, note, enquiryNotice } from '../docs/emails.js';
+import { rejectLink } from '../docs/reject.js';
 import { resend } from '../docs/mail.js';
 import { esc } from '../docs/shared.js';
 
@@ -317,6 +318,14 @@ export async function dropSnapshot(env, token) {
   ]);
 }
 
+// An enquiry rejected from its email before the snapshot email has gone: that email is not sent.
+// The snapshot itself still finishes and stays on the lead.
+export async function muteSnapshot(env, token) {
+  if (!env.INSIGHTS_DB || !token) return;
+  await ensureSchema(env);
+  await db(env).prepare(`UPDATE snapshots SET told_at = ?, notice = NULL WHERE lead_token = ? AND told_at IS NULL`).bind(now(), String(token)).run();
+}
+
 // What the Leads page shows for a snapshot row.
 export function snapshotView(row) {
   const data = parse(row.data, {});
@@ -426,7 +435,8 @@ function base64(bytes) {
 }
 
 // To Anthony: what the enquiry's store runs on, with the phone screenshot in the email itself.
-export function snapshotNotice({ token, host, data, image = '', missing = '' }) {
+// reject: the signed address of the lead's reject page (docs/reject.js), for the second button.
+export function snapshotNotice({ token, host, data, image = '', missing = '', reject = '' }) {
   const rows = snapshotRows(data);
   const lead = `https://docs.anthonyis.uk/admin/leads/${token ? `?reply=${encodeURIComponent(token)}` : ''}`;
   const picture = image
@@ -434,7 +444,7 @@ export function snapshotNotice({ token, host, data, image = '', missing = '' }) 
     : '';
   return {
     subject: `Store snapshot: ${host}`,
-    text: `${host} today, from its public pages.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${missing ? `\n${missing}` : ''}\n\nOpen the lead: ${lead}\n`,
+    text: `${host} today, from its public pages.\n\n${rows.map(([k, v]) => `${k}: ${v}`).join('\n')}${missing ? `\n${missing}` : ''}\n\nOpen the lead: ${lead}\n${reject ? `Reject this enquiry without logging in: ${reject}\n` : ''}`,
     html: layout({
       title: `Store snapshot: ${host}`,
       footer: false,
@@ -442,7 +452,8 @@ export function snapshotNotice({ token, host, data, image = '', missing = '' }) 
       head: ['Snapshot', host],
       body: `${facts(rows)}
 ${picture}${missing ? note(esc(missing)) : ''}
-${button(lead, 'Open this lead')}
+${button(lead, 'Open this lead', { tight: Boolean(reject) })}
+${reject ? ghostButton(reject, 'Reject this enquiry') : ''}
 ${note('Read from the homepage’s code, so an app that loads later or only sits on other pages can be missed.')}`,
     }),
   };
@@ -482,6 +493,7 @@ export async function noticeTick(env, when = new Date()) {
   // error to catch), and the picture is left out from then on: it is not even loaded. The count above is
   // saved before any of the work, so a run that is cut off still counts.
   const wanted = ready && Boolean(data.shot?.ok);
+  const reject = await rejectLink(env, row.lead_token);
   const send = async (withPicture) => {
     const shot = withPicture ? await snapshotImage(env, row.lead_token, 'phone') : null;
     const inline = Boolean(shot && shot.type === 'image/jpeg');
@@ -491,10 +503,10 @@ export async function noticeTick(env, when = new Date()) {
       const snap = ready
         ? { host, rows: snapshotRows(data), image: inline ? 'cid:snapshot' : '', late: missing }
         : { host, rows: [], late: row.status === 'failed' ? 'The store snapshot did not work for this site.' : 'The store snapshot wasn’t ready in time. It will be on the lead when it is.' };
-      await resend(env, { to, from: env.ENQUIRY_FROM, reply_to: notice.email, ...enquiryNotice(notice, snap), ...attachments });
+      await resend(env, { to, from: env.ENQUIRY_FROM, reply_to: notice.email, ...enquiryNotice({ ...notice, reject }, snap), ...attachments });
     } else {
       // A snapshot with no enquiry email waiting on it: its own short email.
-      await resend(env, { to, ...snapshotNotice({ token: row.lead_token, host, data, image: inline ? 'cid:snapshot' : '', missing }), ...attachments });
+      await resend(env, { to, ...snapshotNotice({ token: row.lead_token, host, data, image: inline ? 'cid:snapshot' : '', missing, reject }), ...attachments });
     }
     return inline;
   };

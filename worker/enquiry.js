@@ -47,6 +47,7 @@ import { enquiryNotice, enquiryReceivedEmail } from './docs/emails.js';
 import { createDoc } from './docs/bridge.js';
 import { newLead, leadFileName } from './docs/leads.js';
 import { newToken } from './docs/auth.js';
+import { rejectLink } from './docs/reject.js';
 import { queueSnapshot, safeSite } from './insights/snapshot.js';
 
 const TO = 'hello@anthonyis.uk';
@@ -218,6 +219,9 @@ export async function enquiry(request, env, ctx) {
     d.news = false;
   }
 
+  // The second button in his email: rejects this lead without logging in (docs/reject.js). Never a
+  // reason for the enquiry not to reach him.
+  d.reject = await rejectLink(env, d.token).catch(() => '');
   // The email to Anthony goes now. Nothing else decides whether he hears about an enquiry.
   const sent = await send(env, { to: [env.ENQUIRY_TO || TO], reply_to: d.email, ...enquiryNotice(d) });
   if (!sent) {
