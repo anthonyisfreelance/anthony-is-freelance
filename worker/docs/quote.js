@@ -319,6 +319,13 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
   ${legalFooter()}
   </div>`;
 
+  // The bar above the sheet stays at the top of the screen: the total, the PDF and, while the quote
+  // can be accepted (not for review, expired or signed), a small Accept button. With the proof
+  // pages in, the button at the end of the page is nine or ten phone screens down.
+  const barTotal = t.subtotal ? `<span class="bar-total">${type === 'hourly' ? '<span class="from-desk">Estimate </span><abbr class="on-phone" title="Estimate">Est. </abbr>' : ''}${money(t.total)}${q.noVat ? '' : ' inc. VAT'}</span>` : '';
+  // An estimate's total is the longer line, so its button keeps to "Accept" on every phone.
+  const barAccept = signed || expired || review ? '' : `<a class="bar-go" href="/quote/${esc(q.token)}/contract/" aria-label="Accept quote"><span>Accept<span class="${type === 'hourly' ? 'from-desk' : 'from-390'}"> quote</span></span>${ARROW}</a>`;
+
   return shell({
     title: `Quote ${q.number}`,
     base,
@@ -326,6 +333,6 @@ export function renderQuote(q, { base, pdf = false, depositInvoice } = {}) {
     // The PDF renderer's page is known, so a proof page can fill it edge to edge and the closing
     // page's small print can sit at its foot (shared.js, ".pdf .dark" and ".pdf .closing").
     bodyClass: pdf ? 'pdf' : '',
-    bar: pdf ? '' : topBar(`<span>Quote for ${esc(q.client?.name || '')}</span>${downloadLink(`/quote/${q.token}/quote.pdf`)}`),
+    bar: pdf ? '' : topBar(`<span class="bar-id">Quote for ${esc(q.client?.name || '')}</span><span class="bar-end">${barTotal}${downloadLink(`/quote/${q.token}/quote.pdf`, 'Download PDF', { compact: true })}${barAccept}</span>`, 'stick'),
   });
 }

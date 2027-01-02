@@ -132,11 +132,15 @@ ${script ? `<script>${script}</script>` : ''}
 }
 
 // A quiet line above the sheet, on screen only (for example, the download link).
-export function topBar(html) {
-  return `<div class="bar">${html}</div>`;
+// `cls` "stick" keeps the bar at the top of the screen while the page scrolls (the quote).
+export function topBar(html, cls = '') {
+  return `<div class="bar${cls ? ` ${esc(cls)}` : ''}">${html}</div>`;
 }
 export const backLink = (href, label) => `<a href="${esc(href)}">${ICON_BACK}${esc(label)}</a>`;
-export const downloadLink = (href, label = 'Download PDF') => `<a class="up" href="${esc(href)}">${esc(label)}${ICON_DOWNLOAD}</a>`;
+// `compact` lets the label drop to "PDF" where the bar is short of room (a phone), keeping its full name for screen readers.
+export const downloadLink = (href, label = 'Download PDF', { compact = false } = {}) => (compact && label.startsWith('Download ')
+  ? `<a class="up" href="${esc(href)}" aria-label="${esc(label)}"><span><span class="from-desk">Download </span>${esc(label.slice(9))}</span>${ICON_DOWNLOAD}</a>`
+  : `<a class="up" href="${esc(href)}">${esc(label)}${ICON_DOWNLOAD}</a>`);
 
 // The stage blocks' styles, kept apart so they can also sit above a signed contract's snapshot,
 // which carries the styles it was signed with.
@@ -198,6 +202,22 @@ img { max-width: 100%; }
 .bar a:hover { text-decoration: underline; }
 .bar a.up { text-transform: uppercase; }
 .bar svg { width: 18px; height: 18px; flex: none; }
+/* The quote's bar stays at the top of the screen while the page scrolls, so the total and the
+   Accept button are never a long scroll away. It sits outside the sheet, so the sheet stays the
+   same as the PDF, and it needs no script. Small on purpose: always one row, and it lets go on a
+   screen too short to spare the room. The line under it is the black pages' own rule colour. */
+.bar.stick { position: sticky; top: 0; z-index: 10; flex-wrap: nowrap; margin: -12px auto 0; padding: 12px 0; background: var(--desk); box-shadow: 0 1px 0 #393939; }
+.bar-id { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-end { flex: none; display: flex; align-items: center; gap: 24px; margin-left: auto; }
+.bar-total { white-space: nowrap; }
+.bar .on-phone { display: none; text-decoration: none; }
+.bar.stick a { min-height: 36px; white-space: nowrap; }
+.bar a.bar-go { gap: 8px; padding: 0 12px; background: var(--blue); color: #ffffff; text-transform: uppercase; }
+.bar a.bar-go:hover { text-decoration: none; opacity: 0.9; }
+.bar.stick a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+/* Anything brought into view by the keyboard or a link stops clear of the bar. */
+html:has(.bar.stick) { scroll-padding-top: 72px; }
+@media (max-height: 480px) { .bar.stick { position: static; } }
 .sheet { max-width: 794px; margin: 0 auto; background: var(--paper); padding: var(--pad); }
 .sheet > * + * { margin-top: 24px; }
 /* The closing part of a quote (next steps, small print, company details) is one block, so the PDF
@@ -353,6 +373,16 @@ ${STAGE_CSS}
 @media (max-width: 720px) {
   body { padding: 0; }
   .bar { padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+  /* On a phone the bar leads with the total (the client's name is the first line of the sheet),
+     and the labels shorten to keep it to one row: "PDF", then "Accept" on a narrower phone. The
+     total gives way last, so nothing ever wraps or runs off the screen. */
+  .bar.stick { margin: 0; padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
+  .bar.stick:has(.bar-total) .bar-id, .bar .from-desk { display: none; }
+  .bar .on-phone { display: inline; }
+  .bar.stick .bar-end { flex: 1; min-width: 0; gap: 16px; }
+  .bar.stick .bar-total { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .bar.stick a { min-height: 40px; }
+  .bar.stick a.up { margin: 0 -6px; padding: 0 6px; }
   .sheet { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 32px max(16px, env(safe-area-inset-left, 0px)); }
   .sheet > * + *, .closing > * + * { margin-top: 16px; }
   .logo { height: 38px; }
@@ -386,6 +416,9 @@ ${STAGE_CSS}
   table.kv th { width: 38%; }
   tfoot tr.grand td { font-size: 18px; }
 }
+@media (max-width: 389px) { .bar .from-390 { display: none; } }
+@media (max-width: 339px) { .bar.stick .bar-end { gap: 8px; } }
+
 @media (max-width: 420px) {
   .ticks { grid-template-columns: 1fr; }
 }
