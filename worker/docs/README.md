@@ -249,6 +249,20 @@ House rules for every quote:
   always started a new page). The closing part (next steps, small print, company details) always
   starts the last page, with the next steps at the top and the small print and company details at
   the foot of the page.
+- **The bar above a quote (agreed with Anthony from a mock-up, 2 January 2027):** on screen
+  the bar above the sheet stays at the top while the page scrolls. It carries the total, the PDF
+  and, while the quote can be accepted, a small Accept button that goes where the main button goes.
+  With the proof pages in, the main button is nine or ten phone screens down.
+  - No Accept on a review copy, an expired quote or a signed one. The total and the PDF stay.
+  - On a phone it leads with the total and shortens its labels to stay on one row: "PDF", and
+    "Accept" under 390px or on an hourly estimate ("Est."). The full names stay for screen readers.
+  - It is 56px high on a phone and 60px on a desktop, and it lets go on a screen under 480px high
+    (a phone on its side).
+  - At the top, not the bottom: pressing Accept on a sent quote records it as accepted, so the
+    button should not sit under a scrolling thumb.
+  - It sits outside the sheet, so the sheet is the same as the PDF. It is hidden in print and it
+    needs no script. Contracts and invoices keep their plain bar.
+  - On the samples pages the samples' own bar stops sticking when the document has this one.
 - **Length:** a quote's "Pages and sections included" list (`pages`) is optional. On the DOSE
   quotes it was folded into the scope lines, which already named every page, to bring the PDF from
   7 pages to 6.

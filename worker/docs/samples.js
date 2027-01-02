@@ -356,7 +356,8 @@ function relink(html, slug) {
 }
 
 const BAR_CSS = `.qa{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin:0 0 16px;padding:10px 14px;background:#111;color:#fff;font:500 12px/1.3 "Mint Grotesk Display","Arial Narrow",Arial,sans-serif;letter-spacing:.02em}
-.qa a{color:#fff}.qa b{color:#FCE233;font-weight:500}.qa span{display:flex;gap:16px;flex-wrap:wrap}`;
+.qa a{color:#fff}.qa b{color:#FCE233;font-weight:500}.qa span{display:flex;gap:16px;flex-wrap:wrap}
+body:has(.bar.stick) .qa{position:static}`;
 
 function qaBar(s, prev, next) {
   return `<style>${BAR_CSS}</style><div class="qa"><span><b>Sample</b> ${esc(s.label)}. Made-up client, safe to comment on.</span><span>${prev ? `<a href="${P}${prev.slug}/">← ${esc(prev.label)}</a>` : ''}<a href="${P}">All samples</a>${s.pdf ? `<a href="${P}${s.slug}/pdf/">PDF view</a>` : ''}${next ? `<a href="${P}${next.slug}/">${esc(next.label)} →</a>` : ''}</span></div>`;
